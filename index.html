@@ -1,0 +1,2281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"/>
+  <title>MonthWise – Monthly Task Tracker</title>
+  <meta name="description" content="MonthWise turns recurring monthly work — month-end close, project milestones and operations checklists — into one shared tracker with owners, reviewers and smart deadlines. First month free."/>
+  <meta name="theme-color" content="#0C2C5D"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+  <meta name="apple-mobile-web-app-title" content="MonthWise"/>
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="icon" type="image/png" href="assets/favicon-32.png"/>
+  <link rel="apple-touch-icon" href="assets/icon-180.png"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <script src="config.js"></script>
+  <script src="native.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script src="store.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>
+    :root{
+      --navy:#0C2C5D; --navy-2:#0A4488; --blue:#1170F3; --blue-600:#0B5BD3; --blue-50:#EEF4FF; --blue-100:#D9E6FD;
+      --bg:#F5F7FB; --card:#FFFFFF; --ink:#0F1B33; --ink-2:#344054; --muted:#667085; --faint:#98A2B3;
+      --line:#E4E8F0; --line-2:#F0F2F7;
+      --ok:#12B76A; --ok-50:#ECFDF3; --ok-ink:#067647;
+      --warn:#F79009; --warn-50:#FFFAEB; --warn-ink:#B54708;
+      --bad:#E5484D; --bad-50:#FEF3F2; --bad-ink:#B42318;
+      --violet:#7A5AF8; --violet-50:#F4F3FF; --violet-ink:#5925DC;
+      --r:14px; --r-sm:9px;
+      --shadow:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.07);
+      --shadow-md:0 6px 16px -4px rgba(16,24,40,.10),0 2px 6px -2px rgba(16,24,40,.06);
+      --shadow-lg:0 24px 48px -12px rgba(12,44,93,.28);
+      --font:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+      color-scheme:light;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html{-webkit-text-size-adjust:100%}
+    body{font-family:var(--font);background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+    button,input,select,textarea{font:inherit;color:inherit}
+    button{cursor:pointer;background:none;border:none}
+    button:disabled{cursor:not-allowed}
+    a{color:var(--blue);text-decoration:none}
+    img{display:block;max-width:100%}
+    :focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:6px}
+    ::-webkit-scrollbar{width:8px;height:8px} ::-webkit-scrollbar-thumb{background:#cfd6e3;border-radius:8px}
+    .sm-only{display:none}
+    .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+    .muted{color:var(--muted)} .faint{color:var(--faint)}
+    .row{display:flex;align-items:center;gap:8px} .grow{flex:1;min-width:0} .wrap{flex-wrap:wrap}
+    .stack{display:flex;flex-direction:column;gap:14px}
+
+    /* ── Buttons ─────────────────────────────────────────── */
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:38px;padding:0 16px;border-radius:10px;font-weight:600;font-size:14px;white-space:nowrap;transition:background .15s,border-color .15s,box-shadow .15s,transform .05s}
+    .btn:active:not(:disabled){transform:translateY(1px)}
+    .btn-primary{background:var(--blue);color:#fff;box-shadow:0 1px 2px rgba(17,112,243,.3)}
+    .btn-primary:hover:not(:disabled){background:var(--blue-600)}
+    .btn-navy{background:var(--navy);color:#fff} .btn-navy:hover:not(:disabled){background:#0a2450}
+    .btn-outline{background:#fff;border:1px solid var(--line);color:var(--ink-2)} .btn-outline:hover:not(:disabled){border-color:#c9d1df;background:#fafbfd}
+    .btn-ghost{color:var(--ink-2)} .btn-ghost:hover:not(:disabled){background:var(--line-2)}
+    .btn-danger{background:#fff;border:1px solid #f5c2c0;color:var(--bad-ink)} .btn-danger:hover:not(:disabled){background:var(--bad-50)}
+    .btn-danger-solid{background:var(--bad);color:#fff}
+    .btn-sm{height:32px;padding:0 12px;font-size:13px;border-radius:8px}
+    .btn-lg{height:48px;padding:0 24px;font-size:16px;border-radius:12px}
+    .btn-block{width:100%}
+    .btn:disabled{opacity:.5}
+    .icon-btn{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;color:var(--muted)}
+    .icon-btn:hover:not(:disabled){background:var(--line-2);color:var(--ink)}
+    .link-btn{color:var(--blue);font-weight:600;font-size:13px}
+    .link-btn:hover{text-decoration:underline}
+
+    /* ── Forms ───────────────────────────────────────────── */
+    .field{display:flex;flex-direction:column;gap:6px}
+    .label{font-size:12.5px;font-weight:600;color:var(--ink-2)}
+    .hint{font-size:12px;color:var(--muted)}
+    .input,.select,.textarea{width:100%;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:14px;transition:border-color .15s,box-shadow .15s}
+    .textarea{height:auto;min-height:84px;padding:10px 12px;resize:vertical}
+    .input:focus,.select:focus,.textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(17,112,243,.14)}
+    .input:disabled,.select:disabled{background:var(--line-2);color:var(--muted)}
+    .select{appearance:none;padding-right:32px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23667085' stroke-width='2' stroke-linecap='round' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 11px center}
+    .select-sm{height:34px;font-size:13px;border-radius:9px}
+    .check-row{display:flex;align-items:flex-start;gap:9px;font-size:13px;color:var(--ink-2);cursor:pointer}
+    .check-row input{margin-top:2px;width:16px;height:16px;accent-color:var(--blue)}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .error-box{background:var(--bad-50);color:var(--bad-ink);border:1px solid #fcd2cf;padding:10px 12px;border-radius:10px;font-size:13px}
+    .info-box{background:var(--blue-50);color:var(--navy-2);border:1px solid var(--blue-100);padding:10px 12px;border-radius:10px;font-size:13px}
+    .seg{display:inline-flex;gap:4px;padding:4px;background:var(--line-2);border-radius:11px;flex-wrap:wrap}
+    .seg button{height:32px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:600;color:var(--muted)}
+    .seg button.on{background:#fff;color:var(--ink);box-shadow:var(--shadow)}
+    .toggle{position:relative;width:40px;height:22px;border-radius:22px;background:#cfd6e3;transition:background .2s;flex-shrink:0}
+    .toggle::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+    .toggle.on{background:var(--blue)} .toggle.on::after{transform:translateX(18px)}
+
+    /* ── Cards & chips ───────────────────────────────────── */
+    .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+    .card-pad{padding:20px}
+    .card-title{font-size:15px;font-weight:700;color:var(--ink)}
+    .card-sub{font-size:13px;color:var(--muted);margin-top:2px}
+    .section-title{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+    .chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:600;background:var(--line-2);color:var(--ink-2);white-space:nowrap}
+    .chip-blue{background:var(--blue-50);color:var(--navy-2)}
+    .chip-ok{background:var(--ok-50);color:var(--ok-ink)}
+    .chip-warn{background:var(--warn-50);color:var(--warn-ink)}
+    .chip-bad{background:var(--bad-50);color:var(--bad-ink)}
+    .chip-violet{background:var(--violet-50);color:var(--violet-ink)}
+    .dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0}
+    .avatar{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:#fff;font-weight:700;flex-shrink:0;letter-spacing:.02em}
+    .progress{height:6px;background:var(--line-2);border-radius:6px;overflow:hidden}
+    .progress>span{display:block;height:100%;border-radius:6px;background:var(--blue);transition:width .4s}
+
+    /* ── App shell ───────────────────────────────────────── */
+    .topbar{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+    .topbar-in{display:flex;align-items:center;gap:14px;height:60px;padding:0 20px;max-width:1320px;margin:0 auto}
+    .brand{display:flex;align-items:center;gap:10px;min-width:0}
+    .brand img{height:30px;width:auto}
+    .org-btn{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:9px;font-weight:700;font-size:14px;min-width:0;max-width:220px}
+    .org-btn:hover{background:var(--line-2)}
+    .org-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .tabs{display:flex;gap:2px;margin-left:8px}
+    .tab{display:flex;align-items:center;gap:7px;height:36px;padding:0 12px;border-radius:9px;font-weight:600;color:var(--muted);font-size:14px}
+    .tab:hover{color:var(--ink);background:var(--line-2)}
+    .tab.on{color:var(--blue);background:var(--blue-50)}
+    .topbar-right{margin-left:auto;display:flex;align-items:center;gap:6px}
+    .trial-chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:999px;font-size:12.5px;font-weight:700;background:var(--blue-50);color:var(--navy-2);border:1px solid var(--blue-100)}
+    .trial-chip.warn{background:var(--warn-50);color:var(--warn-ink);border-color:#fedf89}
+    .trial-chip.bad{background:var(--bad-50);color:var(--bad-ink);border-color:#fcd2cf}
+    .demo-chip{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--violet-ink);background:var(--violet-50);padding:4px 8px;border-radius:6px}
+    .bottom-nav{display:none}
+    .main{max-width:1320px;margin:0 auto;padding:20px 20px 40px}
+    .banner{display:flex;align-items:center;gap:10px;padding:10px 20px;font-size:13px;font-weight:500;justify-content:center;flex-wrap:wrap;text-align:center}
+    .banner-warn{background:var(--warn-50);color:var(--warn-ink);border-bottom:1px solid #fedf89}
+    .banner-bad{background:var(--bad-50);color:var(--bad-ink);border-bottom:1px solid #fcd2cf}
+    .banner-demo{background:var(--violet-50);color:var(--violet-ink);border-bottom:1px solid #d9d6fe}
+
+    /* ── Menus ───────────────────────────────────────────── */
+    .menu-wrap{position:relative}
+    .menu{position:absolute;top:calc(100% + 6px);right:0;min-width:230px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-lg);padding:6px;z-index:80;animation:pop .14s ease}
+    .menu.left{left:0;right:auto}
+    .menu-item{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:8px;font-size:14px;color:var(--ink-2);text-align:left}
+    .menu-item:hover{background:var(--line-2);color:var(--ink)}
+    .menu-item.on{color:var(--blue);font-weight:600}
+    .menu-sep{height:1px;background:var(--line);margin:6px 4px}
+    .menu-head{padding:8px 10px 6px;font-size:12px;color:var(--muted)}
+    @keyframes pop{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
+
+    /* ── Month bar ───────────────────────────────────────── */
+    .monthbar{background:#fff;border-bottom:1px solid var(--line)}
+    .monthbar-in{max-width:1320px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+    .month-nav{display:flex;align-items:center;gap:6px}
+    .month-btn{padding:4px 12px;border-radius:10px;text-align:left;min-width:150px}
+    .month-btn:hover{background:var(--line-2)}
+    .month-eyebrow{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+    .month-title{font-size:19px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:6px}
+    .month-sub{font-size:12px;color:var(--muted)}
+    .stats{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+    .stat{display:flex;flex-direction:column;align-items:flex-start;min-width:52px;flex-shrink:0}
+    .stat b{font-size:20px;font-weight:800;line-height:1.1}
+    .stat span{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+    .mb-actions{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+    /* ── Checklist ───────────────────────────────────────── */
+    .group{margin-bottom:16px;overflow:hidden}
+    .group-hd{display:flex;align-items:center;gap:10px;padding:12px 18px;background:#fbfcfe;border-bottom:1px solid var(--line)}
+    .group-hd h3{font-size:14px;font-weight:700;flex:1;min-width:0}
+    .task{display:grid;grid-template-columns:auto minmax(0,1fr) 150px 190px auto;align-items:center;gap:14px;padding:12px 18px;border-bottom:1px solid var(--line-2);transition:background .15s}
+    .task:last-child{border-bottom:none}
+    .task:hover{background:#fafbfd}
+    .task.done{background:#fbfefc}
+    .task.overdue{background:#fffafa}
+    .check{width:24px;height:24px;border-radius:7px;border:2px solid #c6cedb;display:flex;align-items:center;justify-content:center;color:#fff;transition:all .15s;flex-shrink:0}
+    .check:hover:not(:disabled){border-color:var(--blue)}
+    .check.on{background:var(--ok);border-color:var(--ok)}
+    .check.on.late{background:var(--warn);border-color:var(--warn)}
+    .check.half{border-color:var(--violet);background:var(--violet-50);color:var(--violet)}
+    .task-name{font-size:14.5px;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .task.done .task-name>.t{color:var(--faint);text-decoration:line-through}
+    .task-meta{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+    .due{padding:6px 10px;border-radius:10px;background:var(--line-2);text-align:left}
+    .due .l{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+    .due .d{font-size:13px;font-weight:700}
+    .due .s{font-size:11px;color:var(--muted)}
+    .due.over{background:var(--bad-50)} .due.over .d{color:var(--bad-ink)}
+    .due.moved{background:var(--violet-50)} .due.moved .d{color:var(--violet-ink)}
+    .pills{display:flex;gap:6px;flex-wrap:wrap}
+    .pill{display:flex;flex-direction:column;gap:2px;min-width:84px}
+    .pill .l{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--faint)}
+    .task-actions{display:flex;gap:4px;align-items:center}
+    .task-note{grid-column:2 / -1;font-size:12.5px;color:var(--ink-2);background:#f8f9fc;border:1px dashed var(--line);padding:6px 10px;border-radius:8px;display:flex;gap:6px;align-items:flex-start}
+    .empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:56px 20px}
+    .empty h2{font-size:22px;font-weight:800;letter-spacing:-.02em}
+    .empty p{max-width:460px;color:var(--muted);font-size:15px}
+    .empty-art{width:84px;height:84px;border-radius:24px;background:var(--blue-50);display:flex;align-items:center;justify-content:center;color:var(--blue)}
+
+    /* ── Getting started ─────────────────────────────────── */
+    .gs{margin-bottom:18px;padding:18px 20px;background:linear-gradient(135deg,#0C2C5D 0%,#0A4488 60%,#1170F3 130%);color:#fff;border:none}
+    .gs-steps{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin-top:14px}
+    .gs-step{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:11px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);text-align:left;color:#fff;font-weight:600;font-size:13px}
+    .gs-step:hover:not(:disabled){background:rgba(255,255,255,.14)}
+    .gs-step.done{opacity:.65}
+    .gs-step .c{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .gs-step.done .c{background:#12B76A;border-color:#12B76A}
+
+    /* ── Modals ──────────────────────────────────────────── */
+    .backdrop{position:fixed;inset:0;background:rgba(8,22,48,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:200;animation:fade .15s ease}
+    .modal{background:#fff;border-radius:18px;width:min(560px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;box-shadow:var(--shadow-lg);animation:pop .18s ease}
+    .modal.wide{width:min(980px,100%)}
+    .modal-hd{padding:20px 22px 14px;display:flex;align-items:flex-start;gap:12px;border-bottom:1px solid var(--line-2)}
+    .modal-hd h2{font-size:18px;font-weight:800;letter-spacing:-.01em}
+    .modal-bd{padding:18px 22px;overflow-y:auto;display:flex;flex-direction:column;gap:16px}
+    .modal-ft{padding:14px 22px;border-top:1px solid var(--line-2);display:flex;align-items:center;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+    @keyframes fade{from{opacity:0}to{opacity:1}}
+
+    .toasts{position:fixed;bottom:20px;right:20px;z-index:400;display:flex;flex-direction:column;gap:8px;max-width:calc(100vw - 40px)}
+    .toast{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:12px;background:var(--navy);color:#fff;font-size:14px;font-weight:500;box-shadow:var(--shadow-lg);animation:pop .2s ease}
+    .toast.success{background:#05603A} .toast.error{background:#912018}
+
+    /* ── Tour ────────────────────────────────────────────── */
+    .tour-layer{position:fixed;inset:0;z-index:500}
+    .tour-spot{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(8,22,48,.62);transition:all .3s cubic-bezier(.3,.7,.3,1);pointer-events:none;outline:2px solid rgba(255,255,255,.9);outline-offset:2px}
+    .tour-dim{position:fixed;inset:0;background:rgba(8,22,48,.62)}
+    .tour-tip{position:fixed;background:#fff;border-radius:16px;box-shadow:var(--shadow-lg);padding:18px 18px 14px;transition:top .3s,left .3s;animation:pop .2s ease}
+    .tour-tip h3{font-size:16px;font-weight:800;margin-bottom:6px;letter-spacing:-.01em}
+    .tour-tip p{font-size:14px;color:var(--ink-2)}
+    .tour-dots{display:flex;gap:5px}
+    .tour-dots i{width:6px;height:6px;border-radius:6px;background:var(--line)}
+    .tour-dots i.on{width:16px;background:var(--blue)}
+
+    /* ── Auth & setup ────────────────────────────────────── */
+    .auth{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
+    .auth-side{background:radial-gradient(1200px 600px at -10% -10%,#1170F3 0%,transparent 55%),linear-gradient(160deg,#0C2C5D 0%,#0A2A57 60%,#081F42 100%);color:#fff;padding:48px;display:flex;flex-direction:column;gap:32px;position:relative;overflow:hidden}
+    .auth-side h1{font-size:38px;line-height:1.1;font-weight:800;letter-spacing:-.03em;max-width:460px}
+    .auth-side ul{list-style:none;display:flex;flex-direction:column;gap:14px;max-width:440px}
+    .auth-side li{display:flex;gap:12px;align-items:flex-start;font-size:15px;color:rgba(255,255,255,.88)}
+    .auth-side li .i{width:26px;height:26px;border-radius:8px;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .auth-main{display:flex;align-items:center;justify-content:center;padding:40px 24px;background:#fff}
+    .auth-card{width:100%;max-width:400px;display:flex;flex-direction:column;gap:18px}
+    .auth-card h2{font-size:26px;font-weight:800;letter-spacing:-.02em}
+    .setup{min-height:100vh;background:var(--bg);display:flex;flex-direction:column;align-items:center;padding:28px 16px 48px}
+    .setup-card{width:100%;max-width:720px;padding:28px}
+    .stepper{display:flex;gap:6px;margin:4px 0 22px}
+    .stepper i{flex:1;height:5px;border-radius:5px;background:var(--line)}
+    .stepper i.on{background:var(--blue)}
+    .choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .choice{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1.5px solid var(--line);border-radius:14px;text-align:left;background:#fff;transition:border-color .15s,background .15s}
+    .choice:hover:not(:disabled){border-color:#b9c7de}
+    .choice.on,.choice.on:hover{border-color:var(--blue);background:var(--blue-50);box-shadow:0 0 0 3px rgba(17,112,243,.12)}
+    .choice:disabled{cursor:default}
+    .choice .ic{width:36px;height:36px;border-radius:10px;background:var(--line-2);display:flex;align-items:center;justify-content:center;color:var(--navy-2);flex-shrink:0}
+    .choice.on .ic{background:var(--blue);color:#fff}
+    .choice b{display:block;font-size:14.5px}
+    .choice small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+    .sugg{display:flex;flex-wrap:wrap;gap:8px}
+    .sugg button{height:32px;padding:0 12px;border-radius:999px;border:1.5px dashed #c6cedb;font-size:13px;font-weight:600;color:var(--ink-2);display:inline-flex;align-items:center;gap:6px}
+    .sugg button.on{border-style:solid;border-color:var(--blue);background:var(--blue-50);color:var(--navy-2)}
+
+    /* ── Splash ──────────────────────────────────────────── */
+    .splash{position:fixed;inset:0;z-index:900;background:#fff;display:flex;align-items:center;justify-content:center;flex-direction:column;animation:fade .2s ease}
+    .splash video{width:min(560px,86vw);height:auto;background:#fff}
+    .splash-skip{position:absolute;right:max(20px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));}
+    .anim-logo{position:relative;width:min(420px,80vw);aspect-ratio:1200/186}
+    .anim-logo img{position:absolute;inset:0;width:100%;height:100%}
+    .anim-logo .mk{clip-path:inset(0 73.5% 0 0);animation:mkIn .9s cubic-bezier(.2,.8,.2,1) both}
+    .anim-logo .wd{clip-path:inset(0 0 0 29%);animation:wdIn .9s .35s cubic-bezier(.2,.8,.2,1) both}
+    @keyframes mkIn{from{opacity:0;transform:scale(.6) rotate(-8deg)}to{opacity:1;transform:none}}
+    @keyframes wdIn{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+    .loader{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:spin .7s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    /* ── Dashboard ───────────────────────────────────────── */
+    .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
+    .kpi{padding:16px 18px}
+    .kpi .v{font-size:28px;font-weight:800;letter-spacing:-.02em;margin-top:4px}
+    .year-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px}
+    .year-cell{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border-radius:12px;border:1px solid var(--line-2)}
+    .year-cell:hover{border-color:var(--blue-100);background:#fafcff}
+    .year-cell.on{border:2px solid var(--blue);background:var(--blue-50)}
+    .dash-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+    .bar-row{display:flex;align-items:center;gap:10px;padding:7px 0}
+    table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+    .tbl th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700;text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
+    .tbl td{padding:11px 12px;border-bottom:1px solid var(--line-2);vertical-align:middle}
+    .tbl tr:last-child td{border-bottom:none}
+
+    /* ── Settings ────────────────────────────────────────── */
+    .settings{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;align-items:start}
+    .side-nav{display:flex;flex-direction:column;gap:2px;position:sticky;top:80px}
+    .side-nav button{display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;border-radius:10px;font-weight:600;color:var(--muted);text-align:left}
+    .side-nav button:hover{background:#fff;color:var(--ink)}
+    .side-nav button.on{background:#fff;color:var(--blue);box-shadow:var(--shadow)}
+    .list-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line-2)}
+    .list-row:last-child{border-bottom:none}
+    .color-in{width:30px;height:30px;border:1px solid var(--line);border-radius:8px;padding:2px;background:#fff;cursor:pointer}
+    .swatches{display:flex;gap:8px;flex-wrap:wrap}
+    .swatches button{width:28px;height:28px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line)}
+    .swatches button.on{box-shadow:0 0 0 2px var(--ink)}
+    .danger-zone{border-color:#fcd2cf}
+
+    /* ── Pricing ─────────────────────────────────────────── */
+    .plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}
+    .plan{position:relative;display:flex;flex-direction:column;gap:14px;padding:24px;border:1px solid var(--line);border-radius:18px;background:#fff}
+    .plan.pop{border:2px solid var(--blue);box-shadow:0 20px 40px -20px rgba(17,112,243,.45)}
+    .plan .badge{position:absolute;top:-12px;left:24px;background:var(--blue);color:#fff;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;letter-spacing:.02em}
+    .plan h3{font-size:18px;font-weight:800}
+    .price{display:flex;align-items:baseline;gap:4px}
+    .price b{font-size:38px;font-weight:800;letter-spacing:-.03em}
+    .plan ul{list-style:none;display:flex;flex-direction:column;gap:9px;font-size:14px;color:var(--ink-2);flex:1}
+    .plan li{display:flex;gap:8px;align-items:flex-start}
+    .plan li svg{color:var(--ok);flex-shrink:0;margin-top:2px}
+
+    /* ── Landing ─────────────────────────────────────────── */
+    .lp{background:#fff}
+    .lp-nav{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid transparent;transition:border-color .2s;padding-top:env(safe-area-inset-top)}
+    .lp-nav.scrolled{border-color:var(--line)}
+    .lp-wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+    .lp-nav .lp-wrap{display:flex;align-items:center;gap:28px;height:70px}
+    .lp-nav img{height:32px}
+    .lp-links{display:flex;gap:24px;font-weight:600;color:var(--ink-2);font-size:14.5px}
+    .lp-links a{color:inherit} .lp-links a:hover{color:var(--blue)}
+    .lp-hero{padding:64px 0 72px;background:radial-gradient(900px 480px at 85% 10%,#EAF2FF 0%,transparent 60%),radial-gradient(700px 400px at 0% 100%,#F1F6FF 0%,transparent 60%)}
+    .lp-hero .lp-wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:48px;align-items:center}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:var(--blue-50);color:var(--navy-2);font-weight:700;font-size:13px;border:1px solid var(--blue-100)}
+    .lp-hero h1{font-size:clamp(36px,5.2vw,60px);line-height:1.04;font-weight:800;letter-spacing:-.035em;color:var(--navy);margin:18px 0 18px}
+    .lp-hero h1 em{font-style:normal;background:linear-gradient(90deg,#0A4488,#1170F3);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .lp-hero p.lead{font-size:18px;color:var(--ink-2);max-width:540px}
+    .lp-cta{display:flex;gap:12px;margin-top:28px;flex-wrap:wrap}
+    .lp-note{margin-top:14px;font-size:13.5px;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap}
+    .lp-note span{display:inline-flex;align-items:center;gap:6px}
+    .mock{background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 40px 80px -30px rgba(12,44,93,.35),0 0 0 8px rgba(17,112,243,.05);overflow:hidden}
+    .mock-hd{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line-2)}
+    .mock-row{display:flex;align-items:center;gap:12px;padding:11px 18px;border-bottom:1px solid var(--line-2);font-size:13.5px}
+    .mock-row:last-child{border-bottom:none}
+    .lp-section{padding:84px 0}
+    .lp-section.alt{background:var(--bg)}
+    .lp-h2{font-size:clamp(28px,3.6vw,40px);font-weight:800;letter-spacing:-.03em;color:var(--navy);line-height:1.1}
+    .lp-sub{font-size:17px;color:var(--muted);margin-top:12px;max-width:620px}
+    .center{text-align:center;margin-left:auto;margin-right:auto}
+    .feat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:44px}
+    .feat{padding:24px;border-radius:18px;border:1px solid var(--line);background:#fff}
+    .feat .ic{width:44px;height:44px;border-radius:12px;background:var(--blue-50);color:var(--blue);display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+    .feat h3{font-size:17px;font-weight:700;margin-bottom:6px}
+    .feat p{color:var(--muted);font-size:14.5px}
+    .uses{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:18px}
+    .uses span{padding:9px 16px;border-radius:999px;background:#fff;border:1px solid var(--line);font-weight:600;font-size:14px;color:var(--ink-2);display:inline-flex;gap:8px;align-items:center}
+    .steps3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:44px}
+    .step3{padding:26px;border-radius:18px;background:#fff;border:1px solid var(--line)}
+    .step3 .n{width:34px;height:34px;border-radius:10px;background:var(--navy);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+    .step3 h3{font-size:17px;font-weight:700;margin-bottom:6px}
+    .step3 p{color:var(--muted);font-size:14.5px}
+    .faq{max-width:780px;margin:40px auto 0;display:flex;flex-direction:column;gap:10px}
+    .faq details{border:1px solid var(--line);border-radius:14px;background:#fff;padding:0 20px}
+    .faq summary{cursor:pointer;list-style:none;padding:18px 0;font-weight:700;font-size:15.5px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+    .faq summary::-webkit-details-marker{display:none}
+    .faq details[open] summary svg{transform:rotate(180deg)}
+    .faq details p{padding:0 0 18px;color:var(--ink-2);font-size:15px}
+    .cta-band{background:linear-gradient(135deg,#0C2C5D,#0A4488 55%,#1170F3);border-radius:26px;padding:56px 32px;text-align:center;color:#fff}
+    .cta-band h2{font-size:clamp(26px,3.4vw,38px);font-weight:800;letter-spacing:-.03em}
+    .lp-foot{padding:36px 0 calc(36px + env(safe-area-inset-bottom));border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+    .lp-foot .lp-wrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+    .interval{display:flex;justify-content:center;margin:28px 0 36px;align-items:center;gap:10px}
+
+    /* ── Responsive ──────────────────────────────────────── */
+    @media (max-width:1100px){
+      .task{grid-template-columns:auto minmax(0,1fr) 140px auto}
+      .task .pills{display:none}
+      .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .year-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+    }
+    @media (max-width:900px){
+      .tabs{display:none}
+      .bottom-nav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:60;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+      .bottom-nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:var(--muted);padding:6px 0;border-radius:10px}
+      .bottom-nav button.on{color:var(--blue)}
+      .main{padding:16px 14px 110px}
+      .monthbar-in{padding:12px 14px;gap:14px}
+      .mb-actions{margin-left:0;width:100%}
+      .settings{grid-template-columns:1fr}
+      .side-nav{position:static;flex-direction:row;overflow-x:auto;gap:4px;padding-bottom:4px}
+      .side-nav button{flex-shrink:0}
+      .dash-cols{grid-template-columns:1fr}
+      .plans{grid-template-columns:1fr}
+      .auth{grid-template-columns:1fr}
+      .auth-side{display:none}
+      .lp-hero .lp-wrap{grid-template-columns:1fr}
+      .lp-links{display:none}
+      .feat-grid,.steps3{grid-template-columns:1fr}
+      .topbar-in{padding:0 14px;gap:8px}
+      .toasts{left:14px;right:14px;bottom:calc(84px + env(safe-area-inset-bottom))}
+      .hide-sm{display:none !important}
+      .sm-only{display:inline !important}
+    }
+    @media (max-width:640px){
+      .task{grid-template-columns:auto minmax(0,1fr) auto;gap:10px;padding:12px 14px}
+      .task .due{grid-column:2;grid-row:2;justify-self:start;padding:3px 8px;display:flex;gap:6px;align-items:baseline}
+      .task .due .l{display:block;font-size:10px}
+      .task .due .s{display:none}
+      .task .done-on{display:none}
+      .stats{flex-wrap:nowrap;overflow-x:auto;width:100%;gap:16px;padding-bottom:2px}
+      .gs{padding:16px}
+      .gs-steps{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:2px}
+      .gs-step{flex:0 0 190px;scroll-snap-align:start}
+      .task .task-actions{grid-column:3;grid-row:1 / span 2}
+      .task-note{grid-column:1 / -1}
+      .grid-2,.choice-grid{grid-template-columns:1fr}
+      .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .year-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+      .stats{gap:14px}
+      .stat b{font-size:17px}
+      .modal{border-radius:18px 18px 0 0;max-height:calc(100vh - 24px);align-self:flex-end}
+      .backdrop{padding:0;padding-top:24px}
+      .setup-card{padding:20px}
+      .lp-section{padding:60px 0}
+      .lp-hero{padding:36px 0 56px}
+      .lp-wrap{padding:0 16px}
+      .lp-nav .lp-wrap{gap:10px}
+      .lp-nav img{height:22px !important}
+      .lp-nav .btn{height:34px;padding:0 12px;font-size:13.5px;border-radius:9px}
+      .org-btn{max-width:130px}
+      .brand img{height:26px}
+    }
+    @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<noscript><p style="padding:24px">MonthWise needs JavaScript enabled.</p></noscript>
+
+<script type="text/babel" data-presets="react">
+const {useState,useEffect,useRef,useMemo,useCallback,useLayoutEffect}=React;
+const CFG=window.MONTHWISE_CONFIG||{};
+const MW=window.MonthWise;
+const IS_NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+const IS_STANDALONE=IS_NATIVE||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+
+// ── Per-device preferences (never business data) ─────────────────────────────
+const prefs={
+  get(k,d){try{const v=localStorage.getItem('mw:pref:'+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},
+  set(k,v){try{localStorage.setItem('mw:pref:'+k,JSON.stringify(v));}catch(e){}},
+};
+const session={
+  get(k){try{return sessionStorage.getItem('mw:'+k);}catch(e){return null;}},
+  set(k,v){try{v==null?sessionStorage.removeItem('mw:'+k):sessionStorage.setItem('mw:'+k,v);}catch(e){}},
+};
+
+// ── Dates & deadlines ─────────────────────────────────────────────────────────
+const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const DOWS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const ord=n=>(!n&&n!==0)?"—":n+([11,12,13].includes(n%100)?"th":n%10===1?"st":n%10===2?"nd":n%10===3?"rd":"th");
+const daysInMonth=(y,m)=>new Date(y,m+1,0).getDate();
+const fmtDue=d=>d===0?"End of month":ord(d);           // 0 = "end of month" sentinel
+const monthKey=(y,m)=>`${y}-${m}`;
+const monthIdx=key=>{const [y,m]=key.split('-').map(Number);return y*12+m;};
+const shiftMonth=(y,m,d)=>{const i=y*12+m+d;return {y:Math.floor(i/12),m:((i%12)+12)%12};};
+const fmtDate=(d,opts={month:'short',day:'numeric',year:'numeric'})=>d.toLocaleDateString('en-US',opts);
+function localDateStr(d=new Date()){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+// Day a raw deadline points to before weekend/holiday skipping (clamped to the month length).
+const naiveDay=(raw,y,m)=>raw===0?daysInMonth(y,m):Math.min(raw,daysInMonth(y,m));
+function calcEffDay(baseDay,adjDay,year,mi,holidays,skipWeekends=true){
+  let y=year,m=mi,day=naiveDay(adjDay!=null?adjDay:baseDay,y,m);
+  for(let g=0;g<60;g++){
+    const d=new Date(y,m,day); y=d.getFullYear(); m=d.getMonth(); day=d.getDate();
+    const dow=d.getDay(); const hols=((holidays||{})[monthKey(y,m)]||[]).map(h=>h.day);
+    if((skipWeekends&&(dow===0||dow===6))||hols.includes(day)) day++; else break;
+  }
+  return {day,mi:m,year:y};
+}
+const effDate=e=>new Date(e.year,e.mi,e.day);
+function isLate(st,eff){
+  if(!st.completionDate) return false;
+  const [y,m,d]=st.completionDate.split('-').map(Number);
+  return y*10000+m*100+d > eff.year*10000+(eff.mi+1)*100+eff.day;
+}
+const isDoneVal=v=>v==="DONE"||v==="N/A";
+// open | pending | review | overdue | done | late (done after deadline)
+function taskState(task,st,eff,today){
+  const ownerDone=isDoneVal(st.ownerStatus);
+  const revDone=!task.reviewerId||isDoneVal(st.reviewerStatus);
+  if(ownerDone&&revDone) return isLate(st,eff)?'late':'done';
+  const t0=new Date(today.getFullYear(),today.getMonth(),today.getDate());
+  if(t0>effDate(eff)) return 'overdue';
+  if(ownerDone) return 'review';
+  if(st.ownerStatus==='PENDING') return 'pending';
+  return 'open';
+}
+const STATE_LABEL={open:'To do',pending:'In progress',review:'In review',overdue:'Overdue',done:'Done',late:'Done late'};
+function nthDow(y,m,dow,n){
+  if(n>0){const first=new Date(y,m,1).getDay();return 1+((dow-first+7)%7)+(n-1)*7;}
+  const last=daysInMonth(y,m);const ld=new Date(y,m,last).getDay();return last-((ld-dow+7)%7);
+}
+const US_HOLIDAYS=y=>[[0,1,"New Year's Day"],[0,nthDow(y,0,1,3),"Martin Luther King Jr. Day"],[1,nthDow(y,1,1,3),"Presidents' Day"],[4,nthDow(y,4,1,-1),"Memorial Day"],[5,19,"Juneteenth"],[6,4,"Independence Day"],[8,nthDow(y,8,1,1),"Labor Day"],[9,nthDow(y,9,1,2),"Columbus Day"],[10,11,"Veterans Day"],[10,nthDow(y,10,4,4),"Thanksgiving"],[11,25,"Christmas Day"]];
+
+// ── Per-month task lists ──────────────────────────────────────────────────────
+// Every month keeps its OWN copy of the task list; the template seeds new months.
+// scope 'forward' → selected month + later months (this year) + template; 'month' → selected month only.
+const TASK_FIELDS=['name','category','ownerId','reviewerId','startDay','deadlineDay'];
+function planTaskChange({cur,next,mtasks,tpl,scope,selKey}){
+  const curById=new Map(cur.map(t=>[t.id,t]));
+  const nextIds=new Set(next.map(t=>t.id));
+  const removedIds=cur.filter(t=>!nextIds.has(t.id)).map(t=>t.id);
+  const added=next.filter(t=>!curById.has(t.id));
+  const changes=new Map();
+  next.forEach(t=>{const o=curById.get(t.id);if(!o)return;const d={};TASK_FIELDS.forEach(f=>{if((t[f]??'')!==(o[f]??''))d[f]=t[f];});if(Object.keys(d).length)changes.set(t.id,d);});
+  const keptCur=cur.filter(t=>nextIds.has(t.id)).map(t=>t.id).join();
+  const keptNext=next.filter(t=>curById.has(t.id)).map(t=>t.id).join();
+  if(!removedIds.length&&!added.length&&!changes.size&&keptCur===keptNext) return null;
+  const order=new Map(next.map((t,i)=>[t.id,i]));
+  const rmSet=new Set(removedIds);
+  const applyTo=arr=>{
+    const out=arr.filter(t=>!rmSet.has(t.id)).map(t=>changes.has(t.id)?{...t,...changes.get(t.id)}:t);
+    added.forEach(t=>{if(!out.some(x=>x.id===t.id))out.push({...t});});
+    return out.map((t,i)=>({t,k:order.has(t.id)?order.get(t.id):1e9+i})).sort((a,b)=>a.k-b.k).map(x=>x.t);
+  };
+  const selIdx=monthIdx(selKey); const keys=[];
+  if(mtasks[selKey]||scope==='month') keys.push(selKey);
+  if(scope==='forward') Object.keys(mtasks).forEach(k=>{if(monthIdx(k)>selIdx)keys.push(k);});
+  const months={}; keys.forEach(k=>{months[k]=applyTo(mtasks[k]||tpl);});
+  return {removedIds,months,tpl:scope==='forward'?applyTo(tpl):null};
+}
+
+// ── Use cases offered at sign-up ──────────────────────────────────────────────
+const USE_CASES=[
+  {id:'accounting',icon:'calc',title:'Accounting close',desc:'Month-end close, reconciliations, reporting',mode:'next',
+   cats:['Cash & Banking','Accounts Payable','Accounts Receivable','Payroll','Accruals & Journals','Fixed Assets','Inventory','Financial Reporting','Tax & Compliance']},
+  {id:'projects',icon:'briefcase',title:'Projects',desc:'Monthly milestones, deliverables, client work',mode:'same',
+   cats:['Planning','Design','Build','Review & QA','Client Deliverables','Status Reporting']},
+  {id:'operations',icon:'layers',title:'Operations',desc:'Recurring checks, compliance, admin routines',mode:'same',
+   cats:['Compliance','HR & People','IT & Security','Facilities','Vendors','Reporting']},
+  {id:'other',icon:'grid',title:'Something else',desc:'Any recurring monthly checklist',mode:'same',
+   cats:['General','Admin','Follow-ups']},
+];
+const CAT_COLORS=['#1170F3','#0A4488','#12B76A','#F79009','#7A5AF8','#E5484D','#0BA5EC','#DD2590','#15B79E','#6172F3','#667085','#B54708'];
+const money=n=>`${CFG.currencySymbol||'$'}${Number.isInteger(n)?n:n.toFixed(2)}`;
+
+// ── Icons ─────────────────────────────────────────────────────────────────────
+const ICONS={
+  check:['M20 6L9 17l-5-5'], x:['M18 6L6 18M6 6l12 12'], plus:['M12 5v14M5 12h14'],
+  left:['M15 18l-6-6 6-6'], right:['M9 18l6-6-6-6'], down:['M6 9l6 6 6-6'],
+  list:['M9 6h11M9 12h11M9 18h11','M4 6h.01M4 12h.01M4 18h.01'],
+  chart:['M4 20V10M10 20V4M16 20v-7M21 20H3'],
+  users:['M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2',{c:[9,7,4]},'M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75'],
+  sliders:['M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6'],
+  help:[{c:[12,12,10]},'M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01'],
+  logout:['M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9'],
+  download:['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3'],
+  calendar:[{r:[3,4,18,18,2]},'M16 2v4M8 2v4M3 10h18'],
+  message:['M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'],
+  edit:['M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z'],
+  trash:['M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2'],
+  copy:[{r:[9,9,13,13,2]},'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'],
+  mail:['M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z','M22 6l-10 7L2 6'],
+  clock:[{c:[12,12,10]},'M12 6v6l4 2'],
+  alert:['M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01'],
+  star:['M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z'],
+  lock:[{r:[3,11,18,11,2]},'M7 11V7a5 5 0 0 1 10 0v4'],
+  filter:['M22 3H2l8 9.46V19l4 2v-8.54L22 3z'],
+  play:['M6 4l14 8-14 8V4z'],
+  card:[{r:[1,4,22,16,2]},'M1 10h22'],
+  building:['M3 21h18M5 21V7l8-4v18M19 21V11l-6-4M9 9v.01M9 12v.01M9 15v.01M9 18v.01'],
+  flag:['M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7'],
+  refresh:['M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15'],
+  briefcase:[{r:[2,7,20,14,2]},'M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16'],
+  calc:[{r:[4,2,16,20,2]},'M8 6h8M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01'],
+  layers:['M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'],
+  grid:[{r:[3,3,7,7,1]},{r:[14,3,7,7,1]},{r:[14,14,7,7,1]},{r:[3,14,7,7,1]}],
+  user:['M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2',{c:[12,7,4]}],
+  eye:['M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z',{c:[12,12,3]}],
+  eyeoff:['M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19M1 1l22 22M14.12 14.12a3 3 0 1 1-4.24-4.24'],
+  up:['M18 15l-6-6-6 6'], dots:[{c:[12,5,1]},{c:[12,12,1]},{c:[12,19,1]}],
+  sparkle:['M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z','M19 17l.8 2.2L22 20l-2.2.8L19 23l-.8-2.2L16 20l2.2-.8z'],
+  book:['M4 19.5A2.5 2.5 0 0 1 6.5 17H20','M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z'],
+  shield:['M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'],
+  zap:['M13 2L3 14h9l-1 8 10-12h-9l1-8z'],
+  link:['M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71','M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'],
+};
+function Icon({name,size=18,stroke=2,style,className}){
+  const els=ICONS[name]||[];
+  return(
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" style={style} className={className} aria-hidden="true">
+      {els.map((e,i)=>typeof e==='string'?<path key={i} d={e}/>:e.c?<circle key={i} cx={e.c[0]} cy={e.c[1]} r={e.c[2]}/>:<rect key={i} x={e.r[0]} y={e.r[1]} width={e.r[2]} height={e.r[3]} rx={e.r[4]}/>)}
+    </svg>
+  );
+}
+const Logo=({white,height=32,style})=><img src={white?"assets/logo-full-white.png":"assets/logo-full.png"} alt="MonthWise" style={{height,width:'auto',...style}}/>;
+function Avatar({m,size=26}){
+  if(!m) return <span className="avatar" style={{width:size,height:size,background:'#cfd6e3',fontSize:size*.38}}>?</span>;
+  return <span className="avatar" title={m.name} style={{width:size,height:size,background:m.color||'#667085',fontSize:size*.38}}>{m.initials||'?'}</span>;
+}
+function Ring({pct,size=44,stroke=5,color}){
+  const r=(size-stroke)/2,c=2*Math.PI*r;
+  const col=color||(pct>=100?'var(--ok)':pct>0?'var(--blue)':'var(--line)');
+  return(
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{flexShrink:0}}>
+      <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="var(--line-2)" strokeWidth={stroke}/>
+      <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={col} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${c*Math.min(pct,100)/100} ${c}`} transform={`rotate(-90 ${size/2} ${size/2})`} style={{transition:'stroke-dasharray .5s'}}/>
+      <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle" fontSize={size*.26} fontWeight="800" fill="var(--ink)">{pct}%</text>
+    </svg>
+  );
+}
+
+// ── Toasts & confirm dialogs (promise-based, no window.confirm) ───────────────
+const ui={toast:()=>{},confirm:async()=>true};
+function UIHost(){
+  const [toasts,setToasts]=useState([]);const [dlg,setDlg]=useState(null);
+  useEffect(()=>{
+    ui.toast=(msg,type='info')=>{const id=Math.random();setToasts(t=>[...t.slice(-2),{id,msg,type}]);setTimeout(()=>setToasts(t=>t.filter(x=>x.id!==id)),4000);};
+    ui.confirm=o=>new Promise(res=>setDlg({...o,res}));
+  },[]);
+  const close=v=>{dlg.res(v);setDlg(null);};
+  return(<>
+    <div className="toasts" role="status" aria-live="polite">
+      {toasts.map(t=><div key={t.id} className={`toast ${t.type}`}><Icon name={t.type==='error'?'alert':t.type==='success'?'check':'sparkle'} size={16}/>{t.msg}</div>)}
+    </div>
+    {dlg&&(
+      <Modal onClose={()=>close(false)} title={dlg.title} small footer={<>
+        <button className="btn btn-outline" onClick={()=>close(false)}>{dlg.cancelText||'Cancel'}</button>
+        <button className={`btn ${dlg.danger?'btn-danger-solid':'btn-primary'}`} onClick={()=>close(true)} autoFocus>{dlg.confirmText||'Confirm'}</button>
+      </>}>
+        <p style={{color:'var(--ink-2)',fontSize:14.5}}>{dlg.body}</p>
+      </Modal>
+    )}
+  </>);
+}
+function Modal({title,sub,onClose,children,footer,wide,small,head}){
+  useEffect(()=>{const h=e=>{if(e.key==='Escape')onClose&&onClose();};window.addEventListener('keydown',h);return()=>window.removeEventListener('keydown',h);},[onClose]);
+  return(
+    <div className="backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)onClose&&onClose();}}>
+      <div className={`modal ${wide?'wide':''}`} style={small?{width:'min(440px,100%)'}:null} role="dialog" aria-modal="true" aria-label={typeof title==='string'?title:undefined}>
+        <div className="modal-hd">
+          <div className="grow">{head}{title&&<h2>{title}</h2>}{sub&&<div className="card-sub">{sub}</div>}</div>
+          {onClose&&<button className="icon-btn" onClick={onClose} aria-label="Close"><Icon name="x"/></button>}
+        </div>
+        <div className="modal-bd">{children}</div>
+        {footer&&<div className="modal-ft">{footer}</div>}
+      </div>
+    </div>
+  );
+}
+function Menu({button,children,align='right'}){
+  const [open,setOpen]=useState(false);const ref=useRef();
+  useEffect(()=>{if(!open)return;const h=e=>{if(ref.current&&!ref.current.contains(e.target))setOpen(false);};document.addEventListener('mousedown',h);document.addEventListener('touchstart',h);return()=>{document.removeEventListener('mousedown',h);document.removeEventListener('touchstart',h);};},[open]);
+  return(
+    <div className="menu-wrap" ref={ref}>
+      {button(()=>setOpen(o=>!o),open)}
+      {open&&<div className={`menu ${align==='left'?'left':''}`} onClick={()=>setOpen(false)}>{children}</div>}
+    </div>
+  );
+}
+function Field({label,hint,children}){return <label className="field"><span className="label">{label}</span>{children}{hint&&<span className="hint">{hint}</span>}</label>;}
+function Toggle({on,onChange,disabled}){return <button type="button" className={`toggle ${on?'on':''}`} onClick={()=>!disabled&&onChange(!on)} aria-pressed={on} disabled={disabled}/>;}
+
+// ── Splash / intro video ──────────────────────────────────────────────────────
+function AnimatedLogo(){return <div className="anim-logo"><img className="mk" src="assets/logo-full.png" alt=""/><img className="wd" src="assets/logo-full.png" alt="MonthWise"/></div>;}
+function IntroSplash({onDone}){
+  const vref=useRef();const [fallback,setFallback]=useState(false);const doneRef=useRef(false);
+  const finish=useCallback(()=>{if(doneRef.current)return;doneRef.current=true;onDone();},[onDone]);
+  useEffect(()=>{
+    // If the video can't start (e.g. a browser without HEVC support) show the animated logo instead.
+    const t=setTimeout(()=>{const v=vref.current;if(!v||v.currentTime===0)setFallback(true);},2600);
+    return()=>clearTimeout(t);
+  },[]);
+  useEffect(()=>{if(fallback){const t=setTimeout(finish,2200);return()=>clearTimeout(t);}},[fallback,finish]);
+  return(
+    <div className="splash" onClick={e=>e.stopPropagation()}>
+      {!fallback?(
+        <video ref={vref} autoPlay muted playsInline preload="auto" onEnded={finish} onError={()=>setFallback(true)}>
+          <source src="assets/monthwise-intro.mp4" type='video/mp4; codecs="hvc1"'/>
+          <source src="assets/monthwise-intro-h264.mp4" type="video/mp4"/>
+          <source src="assets/monthwise-intro.mp4" type="video/mp4" onError={()=>setFallback(true)}/>
+        </video>
+      ):<AnimatedLogo/>}
+      <button className="btn btn-ghost splash-skip" onClick={finish}>Skip <Icon name="right" size={16}/></button>
+    </div>
+  );
+}
+function BootSplash(){return <div className="splash"><AnimatedLogo/><div className="loader" style={{marginTop:28}}/></div>;}
+
+// ── Pricing ───────────────────────────────────────────────────────────────────
+function IntervalToggle({interval,setInterval}){
+  return(
+    <div className="interval">
+      <div className="seg">
+        <button className={interval==='monthly'?'on':''} onClick={()=>setInterval('monthly')}>Monthly</button>
+        <button className={interval==='yearly'?'on':''} onClick={()=>setInterval('yearly')}>Yearly</button>
+      </div>
+      <span className="chip chip-ok">2 months free yearly</span>
+    </div>
+  );
+}
+function PlansGrid({interval,onChoose,current,cta,disabled}){
+  return(
+    <div className="plans">
+      {(CFG.plans||[]).map(p=>{
+        const isCur=current===p.id;
+        const price=interval==='yearly'?p.yearly/12:p.monthly;
+        return(
+          <div key={p.id} className={`plan ${p.popular?'pop':''}`}>
+            {p.popular&&<div className="badge">Most popular</div>}
+            <div><h3>{p.name}</h3><div className="muted" style={{fontSize:13.5,marginTop:4}}>{p.blurb}</div></div>
+            <div>
+              <div className="price"><b>{money(Math.round(price*100)/100)}</b><span className="muted">/ month</span></div>
+              <div className="faint" style={{fontSize:12.5}}>{interval==='yearly'?`Billed ${money(p.yearly)} yearly`:'Billed monthly'} · per workspace</div>
+            </div>
+            <ul>{p.features.map(f=><li key={f}><Icon name="check" size={16}/>{f}</li>)}</ul>
+            <button className={`btn btn-block ${p.popular?'btn-primary':'btn-outline'}`} disabled={disabled||isCur} onClick={()=>onChoose(p.id,interval)}>
+              {isCur?'Current plan':(cta||'Start free month')}
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// Apple requires Terms (EULA) and Privacy links next to in-app subscription purchases.
+function LegalLinks(){
+  const terms=CFG.termsUrl||(IS_NATIVE?'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/':'');
+  if(!terms&&!CFG.privacyUrl)return null;
+  return <p className="hint" style={{textAlign:'center',marginTop:6}}>
+    {terms&&<a href={terms} target="_blank" rel="noopener">Terms of Use</a>}{terms&&CFG.privacyUrl&&' · '}{CFG.privacyUrl&&<a href={CFG.privacyUrl} target="_blank" rel="noopener">Privacy Policy</a>}
+  </p>;
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  LANDING PAGE
+// ══════════════════════════════════════════════════════════════════════════════
+function Landing({onStart,onSignIn}){
+  const [scrolled,setScrolled]=useState(false);const [interval,setInterval]=useState('monthly');
+  useEffect(()=>{const h=()=>setScrolled(window.scrollY>8);window.addEventListener('scroll',h);return()=>window.removeEventListener('scroll',h);},[]);
+  const go=id=>e=>{e.preventDefault();document.getElementById(id)?.scrollIntoView({behavior:'smooth'});};
+  const features=[
+    ['refresh','Recurring monthly checklists','Build your task list once. Every new month starts with a fresh copy — and past months keep their history.'],
+    ['users','Owner & reviewer sign-off','Every task has an owner and an optional reviewer, so nothing counts as done until it has been checked.'],
+    ['calendar','Smart deadlines','Due dates skip weekends and your holidays automatically. Move a single month’s deadline without touching the rest.'],
+    ['zap','Real-time for the whole team','Everyone works from the same live checklist. Filter by person, category or status in one tap.'],
+    ['chart','Dashboard & late tracking','Year-at-a-glance progress, per-person workload and every overdue or late task in one place.'],
+    ['download','One-click Excel export','Hand auditors, managers or clients a clean workbook of the month — and the full year.'],
+  ];
+  const faqs=[
+    ['How does the free month work?',`Every new workspace gets ${CFG.trialDays||30} days of full access to MonthWise. No credit card is needed to start. Pick a plan any time before the trial ends to keep going — your data stays exactly where it is.`],
+    ['What happens if I don’t subscribe?','Your workspace becomes read-only. Nothing is deleted, you can still view and export everything, and you can subscribe whenever you’re ready to pick up where you left off.'],
+    ['Is MonthWise only for accounting?','Not at all. It was born in a finance team’s month-end close, but it works for any work that repeats monthly: project milestones, client deliverables, compliance checks, HR and payroll routines, IT maintenance and more.'],
+    ['Can I add people who don’t need a login?','Yes. Add anyone to your team just to assign them tasks. Invite them to sign in later, whenever you like — only people with an email count toward your seats.'],
+    ['Can I cancel any time?','Yes. Plans are month-to-month (or yearly with two months free). Cancel whenever you like and keep access until the end of your billing period.'],
+    ['Does it work on my phone?','Yes. MonthWise works in any modern browser on phone, tablet and desktop, and you can add it to your home screen like an app.'],
+  ];
+  return(
+    <div className="lp">
+      <nav className={`lp-nav ${scrolled?'scrolled':''}`}>
+        <div className="lp-wrap">
+          <Logo height={32}/>
+          <div className="lp-links"><a href="#features" onClick={go('features')}>Features</a><a href="#how" onClick={go('how')}>How it works</a><a href="#pricing" onClick={go('pricing')}>Pricing</a><a href="#faq" onClick={go('faq')}>FAQ</a></div>
+          <div className="row" style={{marginLeft:'auto'}}>
+            <button className="btn btn-ghost" onClick={onSignIn}>Sign in</button>
+            <button className="btn btn-primary" onClick={onStart}><span>Start free<span className="hide-sm"> trial</span></span></button>
+          </div>
+        </div>
+      </nav>
+
+      <header className="lp-hero">
+        <div className="lp-wrap">
+          <div>
+            <span className="eyebrow"><Icon name="sparkle" size={15}/>Your first month is free</span>
+            <h1>Close every month.<br/><em>On time, every time.</em></h1>
+            <p className="lead">MonthWise turns your recurring monthly work — month-end close, project milestones, operations checklists — into one shared tracker with owners, reviewers and deadlines that plan around weekends and holidays.</p>
+            <div className="lp-cta">
+              <button className="btn btn-primary btn-lg" onClick={onStart}>Start your free month <Icon name="right" size={18}/></button>
+              <button className="btn btn-outline btn-lg" onClick={go('how')}>See how it works</button>
+            </div>
+            <div className="lp-note"><span><Icon name="check" size={15}/>No credit card required</span><span><Icon name="check" size={15}/>Set up in 5 minutes</span><span><Icon name="check" size={15}/>Cancel anytime</span></div>
+          </div>
+          <HeroMock/>
+        </div>
+      </header>
+
+      <section className="lp-section alt" style={{padding:'48px 0'}}>
+        <div className="lp-wrap center" style={{textAlign:'center'}}>
+          <div className="section-title">Built for teams that run on a monthly rhythm</div>
+          <div className="uses">
+            {[['calc','Accounting & finance'],['briefcase','Project delivery'],['shield','Operations & compliance'],['users','HR & payroll'],['building','Agencies & client services']].map(([i,l])=><span key={l}><Icon name={i} size={16}/>{l}</span>)}
+          </div>
+        </div>
+      </section>
+
+      <section className="lp-section" id="features">
+        <div className="lp-wrap">
+          <div className="center" style={{textAlign:'center'}}>
+            <div className="lp-h2">Everything your month needs.<br/>Nothing it doesn’t.</div>
+            <p className="lp-sub center">Replace the spreadsheet everyone is afraid to edit with a checklist your whole team actually enjoys closing.</p>
+          </div>
+          <div className="feat-grid">
+            {features.map(([i,t,d])=><div className="feat" key={t}><div className="ic"><Icon name={i} size={22}/></div><h3>{t}</h3><p>{d}</p></div>)}
+          </div>
+        </div>
+      </section>
+
+      <section className="lp-section alt" id="how">
+        <div className="lp-wrap">
+          <div className="center" style={{textAlign:'center'}}>
+            <div className="lp-h2">Up and running before your coffee cools</div>
+            <p className="lp-sub center">Start with a clean workspace — no clutter, no sample data to delete. A guided walkthrough shows you around the first time you sign in.</p>
+          </div>
+          <div className="steps3">
+            <div className="step3"><div className="n">1</div><h3>Create your workspace</h3><p>Name it, tell us what you track, and choose how deadlines work — same month, or the month after for accounting close.</p></div>
+            <div className="step3"><div className="n">2</div><h3>Add tasks & your team</h3><p>Add each recurring task once with an owner, reviewer and due day. Invite teammates now or whenever you’re ready.</p></div>
+            <div className="step3"><div className="n">3</div><h3>Track every month</h3><p>Tick things off, sign off reviews and watch progress live. Next month starts automatically with a fresh checklist.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section className="lp-section" id="pricing">
+        <div className="lp-wrap">
+          <div className="center" style={{textAlign:'center'}}>
+            <div className="lp-h2">Simple pricing. First month on us.</div>
+            <p className="lp-sub center">Every plan starts with a free {CFG.trialDays||30}-day trial with full access. One price per workspace — not per user.</p>
+          </div>
+          <IntervalToggle interval={interval} setInterval={setInterval}/>
+          <PlansGrid interval={interval} onChoose={()=>onStart()}/>
+        </div>
+      </section>
+
+      <section className="lp-section alt" id="faq">
+        <div className="lp-wrap">
+          <div className="lp-h2 center" style={{textAlign:'center'}}>Questions, answered</div>
+          <div className="faq">
+            {faqs.map(([q,a])=><details key={q}><summary>{q}<Icon name="down" size={18}/></summary><p>{a}</p></details>)}
+          </div>
+        </div>
+      </section>
+
+      <section className="lp-section">
+        <div className="lp-wrap">
+          <div className="cta-band">
+            <h2>Ready for a calmer month-end?</h2>
+            <p style={{opacity:.85,fontSize:17,margin:'10px auto 26px',maxWidth:520}}>Create your workspace in minutes. Your first month is free — no credit card required.</p>
+            <button className="btn btn-lg" style={{background:'#fff',color:'var(--navy)'}} onClick={onStart}>Start your free month <Icon name="right" size={18}/></button>
+          </div>
+        </div>
+      </section>
+
+      <footer className="lp-foot">
+        <div className="lp-wrap">
+          <Logo height={24}/>
+          <span>© {new Date().getFullYear()} MonthWise. All rights reserved.</span>
+          <span style={{marginLeft:'auto',display:'flex',gap:18}}>
+            {CFG.privacyUrl&&<a href={CFG.privacyUrl}>Privacy</a>}
+            {CFG.termsUrl&&<a href={CFG.termsUrl}>Terms</a>}
+            {CFG.supportEmail&&<a href={`mailto:${CFG.supportEmail}`}>Contact</a>}
+          </span>
+        </div>
+      </footer>
+    </div>
+  );
+}
+function HeroMock(){
+  const rows=[
+    ['Bank reconciliations','AK','#1170F3','done','Wed Sep 2'],
+    ['Accounts payable cut-off','JM','#12B76A','review','Thu Sep 3'],
+    ['Payroll journal entry','RS','#7A5AF8','pending','Fri Sep 4'],
+    ['Fixed asset roll-forward','AK','#1170F3','open','Tue Sep 8'],
+    ['Management report pack','LT','#F79009','open','Thu Sep 10'],
+  ];
+  const chip={done:['chip-ok','Done'],review:['chip-violet','In review'],pending:['chip-warn','In progress'],open:['','To do']};
+  return(
+    <div className="mock" aria-hidden="true">
+      <div className="mock-hd">
+        <img src="assets/logo-mark.png" alt="" style={{height:26}}/>
+        <div className="grow"><div style={{fontWeight:800}}>August close</div><div className="muted" style={{fontSize:12}}>Deadlines in September</div></div>
+        <Ring pct={68} size={46}/>
+      </div>
+      <div style={{padding:'10px 18px',display:'flex',gap:18,borderBottom:'1px solid var(--line-2)'}}>
+        {[['12','Done','var(--ok)'],['3','In review','var(--violet)'],['2','Overdue','var(--bad)'],['4','To do','var(--muted)']].map(([n,l,c])=><div className="stat" key={l}><b style={{color:c}}>{n}</b><span>{l}</span></div>)}
+      </div>
+      {rows.map(([n,i,c,s,d])=>(
+        <div className="mock-row" key={n}>
+          <span className={`check ${s==='done'?'on':s==='review'?'half':''}`} style={{width:20,height:20}}>{s==='done'&&<Icon name="check" size={13} stroke={3}/>}{s==='review'&&<Icon name="check" size={13} stroke={3}/>}</span>
+          <span className="grow" style={{fontWeight:600,textDecoration:s==='done'?'line-through':'none',color:s==='done'?'var(--faint)':'var(--ink)'}}>{n}</span>
+          <span className="avatar" style={{width:24,height:24,background:c,fontSize:10}}>{i}</span>
+          <span className="muted hide-sm" style={{fontSize:12,minWidth:74}}>{d}</span>
+          <span className={`chip ${chip[s][0]}`}>{chip[s][1]}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  AUTH
+// ══════════════════════════════════════════════════════════════════════════════
+function AuthLayout({children}){
+  return(
+    <div className="auth">
+      <aside className="auth-side">
+        <Logo white height={34}/>
+        <h1>The calm, shared checklist for everything your team does monthly.</h1>
+        <ul>
+          <li><span className="i"><Icon name="sparkle" size={15}/></span><span><b style={{color:'#fff'}}>First month free.</b> Full access, no credit card.</span></li>
+          <li><span className="i"><Icon name="refresh" size={15}/></span>Tasks repeat every month automatically.</li>
+          <li><span className="i"><Icon name="users" size={15}/></span>Owners, reviewers and live progress for the whole team.</li>
+          <li><span className="i"><Icon name="calendar" size={15}/></span>Deadlines that skip weekends and holidays.</li>
+        </ul>
+        <div style={{marginTop:'auto',fontSize:13,opacity:.6}}>© {new Date().getFullYear()} MonthWise</div>
+      </aside>
+      <main className="auth-main">{children}</main>
+    </div>
+  );
+}
+function PasswordInput({value,onChange,placeholder,autoComplete,onEnter}){
+  const [show,setShow]=useState(false);
+  return(
+    <div style={{position:'relative'}}>
+      <input className="input" type={show?'text':'password'} value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder} autoComplete={autoComplete} style={{paddingRight:42}} onKeyDown={e=>e.key==='Enter'&&onEnter&&onEnter()}/>
+      <button type="button" className="icon-btn" style={{position:'absolute',right:3,top:3}} onClick={()=>setShow(s=>!s)} aria-label={show?'Hide password':'Show password'}><Icon name={show?'eyeoff':'eye'} size={17}/></button>
+    </div>
+  );
+}
+function AuthScreen({mode,setMode,onDone,onBack,invite}){
+  const [f,setF]=useState({name:'',email:'',password:'',agree:false});
+  const [busy,setBusy]=useState(false);const [err,setErr]=useState('');const [info,setInfo]=useState('');
+  useEffect(()=>{setErr('');setInfo('');},[mode]);
+  const set=k=>v=>setF(p=>({...p,[k]:v}));
+  const submit=async()=>{
+    setErr('');setInfo('');
+    const email=f.email.trim();
+    if(!/^\S+@\S+\.\S+$/.test(email)) return setErr('Please enter a valid email address.');
+    try{
+      setBusy(true);
+      if(mode==='signup'){
+        if(!f.name.trim()) return setErr('Please enter your name.');
+        if(f.password.length<8) return setErr('Your password needs at least 8 characters.');
+        if(!f.agree&&(CFG.termsUrl||CFG.privacyUrl)) return setErr('Please accept the terms to continue.');
+        const r=await MW.auth.signUp({name:f.name.trim(),email,password:f.password});
+        if(r.needsConfirm){setInfo('Almost there! We sent a confirmation link to '+email+'. Open it on this device to finish creating your account.');return;}
+        onDone();
+      }else if(mode==='signin'){
+        if(!f.password) return setErr('Please enter your password.');
+        await MW.auth.signIn({email,password:f.password}); onDone();
+      }else{
+        await MW.auth.resetPassword(email); setInfo('If an account exists for '+email+', a reset link is on its way.');
+      }
+    }catch(e){setErr(e.message||'Something went wrong. Please try again.');}
+    finally{setBusy(false);}
+  };
+  const titles={signup:['Create your account',`Start your free ${CFG.trialDays||30}-day trial. No credit card required.`],signin:['Welcome back','Sign in to your MonthWise workspace.'],forgot:['Reset your password','Enter your email and we’ll send you a reset link.']};
+  return(
+    <AuthLayout>
+      <div className="auth-card">
+        <div className="row" style={{justifyContent:'space-between'}}>
+          <Logo height={28}/>
+          {onBack&&<button className="btn btn-ghost btn-sm" onClick={onBack}><Icon name="left" size={16}/>Home</button>}
+        </div>
+        {invite&&<div className="info-box"><b>You’ve been invited to a team.</b> Create an account (or sign in) with your email to join.</div>}
+        <div><h2>{titles[mode][0]}</h2><p className="muted" style={{marginTop:6}}>{titles[mode][1]}</p></div>
+        <form className="stack" onSubmit={e=>{e.preventDefault();submit();}}>
+          {mode==='signup'&&<Field label="Full name"><input className="input" value={f.name} onChange={e=>set('name')(e.target.value)} placeholder="Jane Cooper" autoComplete="name" autoFocus/></Field>}
+          <Field label="Work email"><input className="input" type="email" value={f.email} onChange={e=>set('email')(e.target.value)} placeholder="you@company.com" autoComplete="email" autoFocus={mode!=='signup'}/></Field>
+          {mode!=='forgot'&&(
+            <Field label="Password" hint={mode==='signup'?'At least 8 characters.':null}>
+              <PasswordInput value={f.password} onChange={set('password')} placeholder={mode==='signup'?'Create a password':'Your password'} autoComplete={mode==='signup'?'new-password':'current-password'} onEnter={submit}/>
+            </Field>
+          )}
+          {mode==='signin'&&<div style={{textAlign:'right',marginTop:-6}}><button type="button" className="link-btn" onClick={()=>setMode('forgot')}>Forgot password?</button></div>}
+          {mode==='signup'&&(CFG.termsUrl||CFG.privacyUrl)&&(
+            <label className="check-row"><input type="checkbox" checked={f.agree} onChange={e=>set('agree')(e.target.checked)}/>
+              <span>I agree to the {CFG.termsUrl&&<a href={CFG.termsUrl} target="_blank" rel="noopener">Terms of Service</a>}{CFG.termsUrl&&CFG.privacyUrl&&' and '}{CFG.privacyUrl&&<a href={CFG.privacyUrl} target="_blank" rel="noopener">Privacy Policy</a>}.</span>
+            </label>
+          )}
+          {err&&<div className="error-box" role="alert">{err}</div>}
+          {info&&<div className="info-box">{info}</div>}
+          <button className="btn btn-primary btn-lg btn-block" disabled={busy} type="submit">
+            {busy?'Please wait…':mode==='signup'?'Create account':mode==='signin'?'Sign in':'Send reset link'}
+          </button>
+        </form>
+        <div style={{textAlign:'center',fontSize:14}} className="muted">
+          {mode==='signup'&&<>Already have an account? <button className="link-btn" onClick={()=>setMode('signin')}>Sign in</button></>}
+          {mode==='signin'&&<>New to MonthWise? <button className="link-btn" onClick={()=>setMode('signup')}>Start your free month</button></>}
+          {mode==='forgot'&&<button className="link-btn" onClick={()=>setMode('signin')}>Back to sign in</button>}
+        </div>
+        {MW.mode==='local'&&<div className="hint" style={{textAlign:'center'}}><span className="demo-chip">Demo mode</span>&nbsp; Accounts and data are stored only in this browser.</div>}
+      </div>
+    </AuthLayout>
+  );
+}
+function SetPasswordScreen({onDone}){
+  const [a,setA]=useState('');const [b,setB]=useState('');const [err,setErr]=useState('');const [busy,setBusy]=useState(false);
+  const save=async()=>{
+    if(a.length<8) return setErr('Your password needs at least 8 characters.');
+    if(a!==b) return setErr('The passwords don’t match.');
+    setBusy(true);
+    try{await MW.auth.updatePassword(a);history.replaceState(null,'',location.pathname+location.search);ui.toast('Password saved','success');onDone();}
+    catch(e){setErr(e.message);}finally{setBusy(false);}
+  };
+  return(
+    <AuthLayout>
+      <div className="auth-card">
+        <Logo height={28}/>
+        <div><h2>Choose a new password</h2><p className="muted" style={{marginTop:6}}>You’ll use it to sign in from now on.</p></div>
+        <Field label="New password"><PasswordInput value={a} onChange={setA} autoComplete="new-password" placeholder="At least 8 characters"/></Field>
+        <Field label="Confirm password"><PasswordInput value={b} onChange={setB} autoComplete="new-password" placeholder="Re-enter password" onEnter={save}/></Field>
+        {err&&<div className="error-box">{err}</div>}
+        <button className="btn btn-primary btn-lg btn-block" disabled={busy} onClick={save}>{busy?'Saving…':'Save password & continue'}</button>
+      </div>
+    </AuthLayout>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  SETUP WIZARD (runs once after sign-up — the workspace starts completely empty)
+// ══════════════════════════════════════════════════════════════════════════════
+function SetupWizard({user,onDone,onCancel,onSignOut}){
+  const [step,setStep]=useState(0);
+  const [name,setName]=useState('');
+  const [useCase,setUseCase]=useState('');
+  const [mode,setMode]=useState('same');
+  const [cats,setCats]=useState([]);
+  const [customCat,setCustomCat]=useState('');
+  const [people,setPeople]=useState([{name:'',email:'',role:'member'}]);
+  const [busy,setBusy]=useState(false);const [err,setErr]=useState('');
+  const [created,setCreated]=useState(null);
+  const uc=USE_CASES.find(u=>u.id===useCase);
+  const pickUse=id=>{setUseCase(id);setMode(USE_CASES.find(u=>u.id===id).mode);};
+  const toggleCat=c=>setCats(p=>p.includes(c)?p.filter(x=>x!==c):[...p,c]);
+  const addCustom=()=>{const c=customCat.trim();if(c&&!cats.includes(c))setCats(p=>[...p,c]);setCustomCat('');};
+  const today=new Date();
+  const ex=mode==='next'?shiftMonth(today.getFullYear(),today.getMonth(),-1):{y:today.getFullYear(),m:today.getMonth()};
+  const exDue=shiftMonth(ex.y,ex.m,mode==='next'?1:0);
+  const validPeople=people.filter(p=>p.name.trim());
+  const badEmail=validPeople.find(p=>p.email.trim()&&!/^\S+@\S+\.\S+$/.test(p.email.trim()));
+
+  const create=async(skipTeam)=>{
+    setErr('');setBusy(true);
+    try{
+      const org=await MW.orgs.create({name:name.trim(),useCase,deadlineMode:mode,ownerName:user.name});
+      await MW.config.save(org.id,'cats',cats.map((c,i)=>({name:c,color:CAT_COLORS[i%CAT_COLORS.length]})));
+      await MW.config.save(org.id,'template',[]);
+      await MW.config.save(org.id,'holidays',{});
+      let invited=0;
+      if(!skipTeam) for(const p of validPeople){
+        try{await MW.members.add(org.id,{name:p.name.trim(),email:p.email.trim(),role:p.role});invited++;}
+        catch(e){ui.toast(`${p.name}: ${e.message}`,'error');}
+      }
+      setCreated({org,invited});setStep(4);
+    }catch(e){setErr(e.message||'Could not create your workspace.');}
+    finally{setBusy(false);}
+  };
+  const titles=['Create your workspace','How do deadlines work?','Group your tasks','Invite your team','You’re all set'];
+  return(
+    <div className="setup">
+      <div className="row" style={{width:'100%',maxWidth:720,marginBottom:18}}>
+        <Logo height={28}/>
+        <div className="row" style={{marginLeft:'auto'}}>
+          {onCancel&&step<4&&<button className="btn btn-ghost btn-sm" onClick={onCancel}>Cancel</button>}
+          {!onCancel&&step<4&&<button className="btn btn-ghost btn-sm" onClick={onSignOut}><Icon name="logout" size={16}/>Sign out</button>}
+        </div>
+      </div>
+      <div className="card setup-card">
+        <div className="stepper">{[0,1,2,3,4].map(i=><i key={i} className={i<=step?'on':''}/>)}</div>
+        <div className="section-title">Step {Math.min(step+1,5)} of 5</div>
+        <h1 style={{fontSize:26,fontWeight:800,letterSpacing:'-.02em',margin:'4px 0 6px'}}>{titles[step]}</h1>
+
+        {step===0&&(
+          <div className="stack" style={{marginTop:10}}>
+            <p className="muted">Hi {user.name.split(' ')[0]} 👋 A workspace is where your team’s monthly tasks live. It starts empty — you’ll add your own tasks in a moment.</p>
+            <Field label="Company or team name"><input className="input" value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. Acme Finance" autoFocus/></Field>
+            <div className="field"><span className="label">What will you track in MonthWise?</span>
+              <div className="choice-grid">
+                {USE_CASES.map(u=>(
+                  <button key={u.id} className={`choice ${useCase===u.id?'on':''}`} onClick={()=>pickUse(u.id)}>
+                    <span className="ic"><Icon name={u.icon} size={18}/></span><span><b>{u.title}</b><small>{u.desc}</small></span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {step===1&&(
+          <div className="stack" style={{marginTop:10}}>
+            <p className="muted">Pick what fits your work. You can change this later in Settings.</p>
+            <div className="choice-grid">
+              <button className={`choice ${mode==='same'?'on':''}`} onClick={()=>setMode('same')}>
+                <span className="ic"><Icon name="calendar" size={18}/></span>
+                <span><b>Due in the same month</b><small>{MONTHS[ex.m]} tasks are due during {MONTHS[ex.m]}. Best for projects & operations.</small></span>
+              </button>
+              <button className={`choice ${mode==='next'?'on':''}`} onClick={()=>setMode('next')}>
+                <span className="ic"><Icon name="calc" size={18}/></span>
+                <span><b>Due the following month</b><small>Closing {MONTHS[ex.m]}? Those tasks are due in {MONTHS[exDue.m]}. Best for month-end close.</small></span>
+              </button>
+            </div>
+            <div className="info-box row" style={{alignItems:'flex-start'}}><Icon name="sparkle" size={16} style={{marginTop:2,flexShrink:0}}/>
+              <span>Deadlines that land on a weekend or one of your holidays automatically move to the next working day.</span>
+            </div>
+          </div>
+        )}
+
+        {step===2&&(
+          <div className="stack" style={{marginTop:10}}>
+            <p className="muted">Categories group related tasks (e.g. “Payroll” or “Client Deliverables”). Pick any that fit — or skip and add them later.</p>
+            <div className="sugg">
+              {[...new Set([...(uc?uc.cats:[]),...cats])].map(c=><button key={c} className={cats.includes(c)?'on':''} onClick={()=>toggleCat(c)}><Icon name={cats.includes(c)?'check':'plus'} size={14}/>{c}</button>)}
+            </div>
+            <div className="row">
+              <input className="input" value={customCat} onChange={e=>setCustomCat(e.target.value)} placeholder="Add your own category" onKeyDown={e=>e.key==='Enter'&&addCustom()}/>
+              <button className="btn btn-outline" onClick={addCustom} disabled={!customCat.trim()}>Add</button>
+            </div>
+            <div className="hint">{cats.length?`${cats.length} selected.`:'Nothing selected — that’s fine, your tasks will be listed as “General”.'}</div>
+          </div>
+        )}
+
+        {step===3&&(
+          <div className="stack" style={{marginTop:10}}>
+            <p className="muted">Add the people who own or review tasks. With an email they get an invite link to sign in; without one they can still be assigned tasks. <b>You can also skip this and add people later.</b></p>
+            {people.map((p,i)=>(
+              <div key={i} className="row wrap" style={{alignItems:'flex-end'}}>
+                <div className="grow" style={{minWidth:150}}><Field label={i===0?'Name':''}><input className="input" value={p.name} placeholder="Full name" onChange={e=>setPeople(ps=>ps.map((x,j)=>j===i?{...x,name:e.target.value}:x))}/></Field></div>
+                <div className="grow" style={{minWidth:180}}><Field label={i===0?'Email (optional)':''}><input className="input" type="email" value={p.email} placeholder="name@company.com" onChange={e=>setPeople(ps=>ps.map((x,j)=>j===i?{...x,email:e.target.value}:x))}/></Field></div>
+                <div style={{width:120}}><Field label={i===0?'Role':''}><select className="select" value={p.role} onChange={e=>setPeople(ps=>ps.map((x,j)=>j===i?{...x,role:e.target.value}:x))}><option value="member">Member</option><option value="admin">Admin</option></select></Field></div>
+                <button className="icon-btn" onClick={()=>setPeople(ps=>ps.length>1?ps.filter((_,j)=>j!==i):[{name:'',email:'',role:'member'}])} aria-label="Remove"><Icon name="trash" size={16}/></button>
+              </div>
+            ))}
+            <div><button className="btn btn-ghost btn-sm" onClick={()=>setPeople(ps=>[...ps,{name:'',email:'',role:'member'}])}><Icon name="plus" size={16}/>Add another person</button></div>
+            <div className="hint"><b>Admins</b> can manage the team, workspace settings and billing. <b>Members</b> can work on tasks, categories and holidays.</div>
+            {badEmail&&<div className="error-box">Please check the email for {badEmail.name}.</div>}
+            {err&&<div className="error-box">{err}</div>}
+          </div>
+        )}
+
+        {step===4&&created&&(
+          <div className="stack" style={{marginTop:10,alignItems:'flex-start'}}>
+            <p className="muted" style={{fontSize:15}}><b style={{color:'var(--ink)'}}>{created.org.name}</b> is ready{created.invited?` and ${created.invited} teammate${created.invited>1?'s were':' was'} added`:''}. Your free month runs until <b style={{color:'var(--ink)'}}>{fmtDate(new Date(created.org.trialEndsAt),{month:'long',day:'numeric',year:'numeric'})}</b> — no card needed.</p>
+            <div className="info-box" style={{width:'100%'}}>
+              <b>Next:</b> a one-minute guided tour shows you how to add tasks, assign owners and reviewers, and track the month. You can replay it anytime from the <b>?</b> menu.
+            </div>
+          </div>
+        )}
+
+        <div className="row" style={{marginTop:26,justifyContent:'space-between'}}>
+          {step>0&&step<4?<button className="btn btn-ghost" onClick={()=>setStep(s=>s-1)}><Icon name="left" size={16}/>Back</button>:<span/>}
+          <div className="row">
+            {step===0&&<button className="btn btn-primary" disabled={!name.trim()||!useCase} onClick={()=>setStep(1)}>Continue<Icon name="right" size={16}/></button>}
+            {step===1&&<button className="btn btn-primary" onClick={()=>setStep(2)}>Continue<Icon name="right" size={16}/></button>}
+            {step===2&&<button className="btn btn-primary" onClick={()=>setStep(3)}>{cats.length?'Continue':'Skip for now'}<Icon name="right" size={16}/></button>}
+            {step===3&&<>
+              <button className="btn btn-outline" disabled={busy} onClick={()=>create(true)}>Add later</button>
+              <button className="btn btn-primary" disabled={busy||!!badEmail} onClick={()=>create(false)}>{busy?'Creating…':validPeople.length?`Add ${validPeople.length} & create workspace`:'Create workspace'}</button>
+            </>}
+            {step===4&&<>
+              <button className="btn btn-outline" onClick={()=>onDone(created.org.id,false)}>Skip tour</button>
+              <button className="btn btn-primary" onClick={()=>onDone(created.org.id,true)}><Icon name="play" size={15}/>Start the tour</button>
+            </>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  GUIDED TOUR — spotlight + tooltip that walks through the real UI
+// ══════════════════════════════════════════════════════════════════════════════
+function Tour({steps,onClose}){
+  const [i,setI]=useState(0);const [rect,setRect]=useState(null);const [vp,setVp]=useState({w:window.innerWidth,h:window.innerHeight});
+  const step=steps[i];const last=i===steps.length-1;const target=step.target;
+  const findEl=useCallback(()=>{
+    if(!target) return null;
+    return [...document.querySelectorAll(`[data-tour="${target}"]`)].find(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0;})||null;
+  },[target]);
+  const measure=useCallback(()=>{
+    setVp({w:window.innerWidth,h:window.innerHeight});
+    const el=findEl();if(!el){setRect(null);return;}
+    const r=el.getBoundingClientRect();const pad=6;
+    const top=Math.max(r.top-pad,8),bottom=Math.min(r.bottom+pad,window.innerHeight-8);
+    setRect({x:r.left-pad,y:top,w:r.width+pad*2,h:Math.max(bottom-top,24)});
+  },[findEl]);
+  useLayoutEffect(()=>{
+    const el=findEl();
+    if(el){const r=el.getBoundingClientRect();if(r.top<70||r.bottom>window.innerHeight-20)el.scrollIntoView({block:r.height>window.innerHeight*.6?'start':'center',behavior:'smooth'});}
+    measure();const t=setTimeout(measure,400);
+    window.addEventListener('resize',measure);window.addEventListener('scroll',measure,true);
+    return()=>{clearTimeout(t);window.removeEventListener('resize',measure);window.removeEventListener('scroll',measure,true);};
+  },[i,findEl,measure]);
+  useEffect(()=>{
+    const h=e=>{if(e.key==='Escape')onClose(false);if(e.key==='ArrowRight')next();if(e.key==='ArrowLeft')setI(x=>Math.max(0,x-1));};
+    window.addEventListener('keydown',h);return()=>window.removeEventListener('keydown',h);
+  });
+  const next=()=>{if(last)onClose(true);else setI(x=>x+1);};
+  const tipW=Math.min(360,vp.w-24);
+  let pos;
+  if(!rect) pos={left:(vp.w-tipW)/2,top:Math.max(20,vp.h/2-120)};
+  else{
+    const below=rect.y+rect.h+12, spaceBelow=vp.h-below, spaceAbove=rect.y-12;
+    const left=Math.min(Math.max(12,rect.x+rect.w/2-tipW/2),vp.w-tipW-12);
+    if(spaceBelow>=210) pos={left,top:below};
+    else if(spaceAbove>=210) pos={left,bottom:vp.h-rect.y+12};
+    else pos={left,top:Math.max(12,vp.h-240)};
+  }
+  return(
+    <div className="tour-layer" role="dialog" aria-modal="true" aria-label="Guided tour">
+      {rect?<div className="tour-spot" style={{left:rect.x,top:rect.y,width:rect.w,height:rect.h}}/>:<div className="tour-dim"/>}
+      <div className="tour-tip" style={{width:tipW,...pos}} key={i}>
+        {step.icon&&<div style={{width:40,height:40,borderRadius:12,background:'var(--blue-50)',color:'var(--blue)',display:'flex',alignItems:'center',justifyContent:'center',marginBottom:10}}><Icon name={step.icon} size={20}/></div>}
+        <h3>{step.title}</h3>
+        <p>{step.body}</p>
+        <div className="row" style={{marginTop:16}}>
+          <div className="tour-dots">{steps.map((_,j)=><i key={j} className={j===i?'on':''}/>)}</div>
+          <div className="row" style={{marginLeft:'auto'}}>
+            {i===0?<button className="btn btn-ghost btn-sm" onClick={()=>onClose(false)}>Skip</button>:<button className="btn btn-ghost btn-sm" onClick={()=>setI(x=>x-1)}>Back</button>}
+            <button className="btn btn-primary btn-sm" onClick={next} autoFocus>{last?'Finish':i===0?'Show me':'Next'}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  WORKSPACE (the app)
+// ══════════════════════════════════════════════════════════════════════════════
+function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,onTourStarted,onReplayIntro,onUserChanged,onOrgDeleted}){
+  const orgId=mship.org.id;
+  const today=useMemo(()=>new Date(),[]);
+  const [org,setOrg]=useState(mship.org);
+  const [members,setMembers]=useState([]);
+  const [cfg,setCfg]=useState({cats:[],template:[],holidays:{}});
+  const [mtasks,setMtasks]=useState({});
+  const [statuses,setStatuses]=useState({});
+  const [ready,setReady]=useState(false);
+  const start=mship.org.deadlineMode==='next'?shiftMonth(today.getFullYear(),today.getMonth(),-1):{y:today.getFullYear(),m:today.getMonth()};
+  const [year,setYear]=useState(start.y);const [mi,setMi]=useState(start.m);
+  const [view,setView]=useState(()=>prefs.get('view:'+orgId,'checklist'));
+  const [settingsTab,setSettingsTab]=useState('workspace');
+  const [fCat,setFCat]=useState('All');const [fPerson,setFPerson]=useState('All');const [fState,setFState]=useState('All');
+  const [scope,setScope]=useState('forward');
+  const [statusTask,setStatusTask]=useState(null);const [editTask,setEditTask]=useState(null);
+  const [monthPick,setMonthPick]=useState(false);const [help,setHelp]=useState(false);const [paywall,setPaywall]=useState(false);
+  const [tour,setTour]=useState(false);
+  const [gsHidden,setGsHidden]=useState(()=>prefs.get('gs:'+orgId,false));
+  const yearRef=useRef(year);yearRef.current=year;
+  const materialized=useRef({});
+
+  const me=members.find(m=>m.userId===user.id)||mship.member;
+  const isAdmin=me.role==='owner'||me.role==='admin';
+  const acc=MW.accessOf(org);const ro=!acc.canWrite;
+  const byId=useMemo(()=>Object.fromEntries(members.map(m=>[m.id,m])),[members]);
+  const tpl=cfg.template||[];
+  const tasksFor=(m,y=year)=>mtasks[monthKey(y,m)]||tpl;
+  const tasks=tasksFor(mi);
+  const nowIdx=today.getFullYear()*12+today.getMonth();
+
+  useEffect(()=>{prefs.set('view:'+orgId,view);if(view==='dashboard')prefs.set('visitedDash:'+orgId,true);},[view,orgId]);
+
+  // ── Load & real-time sync ──────────────────────────────────────────────────
+  const loadAll=useCallback(async(y)=>{
+    const [o,ms,c,mt,st]=await Promise.all([MW.orgs.get(orgId),MW.members.list(orgId),MW.config.load(orgId),MW.tasks.loadYear(orgId,y),MW.statuses.loadYear(orgId,y)]);
+    if(y!==yearRef.current) return;
+    if(o&&o.id) setOrg(o);
+    setMembers(ms);setCfg({cats:c.cats||[],template:c.template||[],holidays:c.holidays||{}});setMtasks(mt);setStatuses(st);setReady(true);
+  },[orgId]);
+  useEffect(()=>{loadAll(year).catch(e=>{console.error(e);ui.toast('Could not load your workspace: '+e.message,'error');setReady(true);});},[year,loadAll]);
+  useEffect(()=>{
+    let t;const un=MW.subscribe(orgId,()=>{clearTimeout(t);t=setTimeout(()=>loadAll(yearRef.current).catch(()=>{}),400);});
+    return()=>{clearTimeout(t);un();};
+  },[orgId,loadAll]);
+  useEffect(()=>{if(ready&&acc.state==='expired'&&!session.get('pw:'+orgId)){setPaywall(true);session.set('pw:'+orgId,'1');}},[ready,acc.state,orgId]);
+  useEffect(()=>{if(ready&&startTour){setView('checklist');setTimeout(()=>setTour(true),350);onTourStarted();}},[ready,startTour]);
+
+  // Give recent months their own copy of the task list the first time they are opened.
+  useEffect(()=>{
+    if(!ready||ro||tpl.length===0)return;
+    const key=monthKey(year,mi);
+    if(mtasks[key]||materialized.current[key])return;
+    const idx=year*12+mi; if(idx<nowIdx-1||idx>nowIdx)return;
+    materialized.current[key]=true;
+    MW.tasks.ensureMonth(orgId,year,mi,tpl).then(()=>MW.tasks.loadYear(orgId,year)).then(mt=>{if(year===yearRef.current)setMtasks(mt);}).catch(e=>console.error(e));
+  },[ready,year,mi,mtasks,tpl,ro]);
+
+  // ── Writes ─────────────────────────────────────────────────────────────────
+  const guard=()=>{if(ro){setPaywall(true);return false;}return true;};
+  const saveCfg=async(key,value)=>{
+    if(!guard())return;
+    setCfg(c=>({...c,[key]:value}));
+    try{await MW.config.save(orgId,key,value);}catch(e){ui.toast('Save failed: '+e.message,'error');loadAll(year);}
+  };
+  const setTasks=async(next,sc=scope)=>{
+    if(!guard())return false;
+    const selKey=monthKey(year,mi);
+    const plan=planTaskChange({cur:tasks,next,mtasks,tpl,scope:sc,selKey});
+    if(!plan) return true;
+    if(monthIdx(selKey)<nowIdx-1&&!(await ui.confirm({title:'Edit a past month?',body:`${MONTHS[mi]} ${year} is in the past. This changes its history${sc==='forward'?' and every later month':''}.`,confirmText:'Yes, change it'}))) return false;
+    setMtasks(p=>({...p,...plan.months}));
+    if(plan.tpl) setCfg(c=>({...c,template:plan.tpl}));
+    try{
+      for(const k of Object.keys(plan.months)){const [y,m]=k.split('-').map(Number);await MW.tasks.saveMonth(orgId,y,m,plan.months[k],plan.removedIds);}
+      if(plan.tpl) await MW.config.save(orgId,'template',plan.tpl);
+      return true;
+    }catch(e){ui.toast('Save failed — your change was not stored ('+e.message+')','error');loadAll(year);return false;}
+  };
+  const getSt=(tid,m=mi,y=year)=>statuses[`${y}-${m}-${tid}`]||{};
+  const patch=async(tid,p)=>{
+    if(!guard())return;
+    const k=`${year}-${mi}-${tid}`;
+    setStatuses(prev=>({...prev,[k]:{...(prev[k]||{}),...p}}));
+    try{
+      const key=monthKey(year,mi);
+      if(!mtasks[key]&&tpl.length){await MW.tasks.ensureMonth(orgId,year,mi,tpl);setMtasks(prev=>prev[key]?prev:{...prev,[key]:tpl.map(t=>({...t}))});}
+      await MW.statuses.patch(orgId,year,mi,tid,p);
+    }catch(e){ui.toast('Save failed — your last change was not stored ('+e.message+')','error');loadAll(year);}
+  };
+  const saveTask=async(t,sc)=>{
+    const isNew=!t.id;
+    const next=isNew?[...tasks,{...t,id:MW.uuid()}]:tasks.map(x=>x.id===t.id?t:x);
+    if(await setTasks(next,sc)){setEditTask(null);ui.toast(isNew?'Task added':'Task updated','success');}
+  };
+  const deleteTask=async(t,sc)=>{
+    const ok=await ui.confirm({title:'Delete this task?',body:`“${t.name}” will be removed from ${MONTHS[mi]} ${year}${sc==='forward'?' and all later months':''}. Earlier months keep it.`,confirmText:'Delete task',danger:true});
+    if(!ok)return;
+    if(await setTasks(tasks.filter(x=>x.id!==t.id),sc)){setEditTask(null);ui.toast('Task deleted');}
+  };
+  const reloadOrg=async()=>{const o=await MW.orgs.get(orgId);setOrg(o);};
+
+  // ── Deadlines ──────────────────────────────────────────────────────────────
+  const dl=org.deadlineMode==='next'?shiftMonth(year,mi,1):{y:year,m:mi};
+  const holidays=cfg.holidays||{};
+  const skipW=org.skipWeekends!==false;
+  const effD=(task,st=getSt(task.id))=>calcEffDay(task.deadlineDay,st.adjustedDeadline,dl.y,dl.m,holidays,skipW);
+  const stateOf=task=>taskState(task,getSt(task.id),effD(task),today);
+
+  // ── Month navigation ───────────────────────────────────────────────────────
+  const goMonth=(y,m)=>{setYear(y);setMi(m);};
+  const nav=d=>{const n=shiftMonth(year,mi,d);goMonth(n.y,n.m);};
+  const isStart=year===start.y&&mi===start.m;
+
+  // ── Derived numbers ────────────────────────────────────────────────────────
+  const catNames=[...new Set([...cfg.cats.map(c=>c.name),...tasks.map(t=>t.category||'')])];
+  const filtered=tasks.filter(t=>(fCat==='All'||(t.category||'')===fCat)&&(fPerson==='All'||t.ownerId===fPerson||t.reviewerId===fPerson)&&(fState==='All'||stateOf(t)===fState||(fState==='done'&&stateOf(t)==='late')));
+  const counts={open:0,pending:0,review:0,overdue:0,done:0,late:0};
+  tasks.forEach(t=>{counts[stateOf(t)]++;});
+  const doneAll=counts.done+counts.late;
+  const pct=tasks.length?Math.round(doneAll/tasks.length*100):0;
+  const seatsUsed=members.filter(m=>m.email).length;const seatMax=MW.seatLimit(org);
+
+  // ── Getting started checklist ──────────────────────────────────────────────
+  const anyDone=Object.values(statuses).some(s=>isDoneVal(s.ownerStatus));
+  const gsSteps=[
+    {k:'ws',label:'Create your workspace',done:true},
+    {k:'cat',label:'Add a category',done:cfg.cats.length>0,act:()=>{setSettingsTab('categories');setView('settings');}},
+    {k:'task',label:'Add your first task',done:tpl.length>0||Object.keys(mtasks).some(k=>mtasks[k].length),act:()=>{setView('checklist');setEditTask(false);}},
+    {k:'team',label:'Invite a teammate',done:members.length>1,act:()=>setView('team')},
+    {k:'complete',label:'Complete a task',done:anyDone,act:()=>setView('checklist')},
+    {k:'dash',label:'Explore the dashboard',done:prefs.get('visitedDash:'+orgId,false)||view==='dashboard',act:()=>setView('dashboard')},
+  ];
+  const gsDone=gsSteps.filter(s=>s.done).length;
+  const hideGs=()=>{setGsHidden(true);prefs.set('gs:'+orgId,true);};
+
+  // ── Billing ────────────────────────────────────────────────────────────────
+  const choosePlan=async(planId,interval)=>{
+    if(!isAdmin){ui.toast('Only the workspace owner or an admin can manage billing.','error');return;}
+    const plan=(CFG.plans||[]).find(p=>p.id===planId);
+    try{
+      if(window.MonthWiseNativeBilling){ // Apple In-App Purchase (native.js → RevenueCat)
+        const r=await window.MonthWiseNativeBilling.purchase({orgId,planId,interval,email:user.email});
+        if(r&&r.cancelled)return;
+        await waitForActivation();return;
+      }
+      if(IS_NATIVE){ui.toast('In-app purchases are not set up in this build yet.','error');return;}
+      if(MW.mode==='local'){
+        const ok=await ui.confirm({title:`Activate ${plan.name} (demo)`,body:'You are in demo mode, so no payment is taken. In the live app this button opens secure checkout.',confirmText:'Activate plan'});
+        if(!ok)return;
+        await MW.billing.subscribe(org,planId,interval);await reloadOrg();setPaywall(false);ui.toast(`${plan.name} plan active — thank you!`,'success');return;
+      }
+      await MW.billing.subscribe(org,planId,interval,user.email);
+    }catch(e){ui.toast(e.message,'error');}
+  };
+
+  // Store purchases are confirmed by a webhook, so poll briefly until the workspace turns active.
+  const waitForActivation=async()=>{
+    ui.toast('Purchase complete — activating your plan…','success');
+    for(let i=0;i<15;i++){
+      const o=await MW.orgs.get(orgId);setOrg(o);
+      if(MW.accessOf(o).state==='active'){setPaywall(false);ui.toast('Your subscription is active — thank you!','success');return;}
+      await new Promise(r=>setTimeout(r,2000));
+    }
+    ui.toast('Payment received. Your plan will activate in a moment — pull to refresh if needed.');
+  };
+  const restorePurchases=async()=>{
+    try{await window.MonthWiseNativeBilling.restore({orgId});await waitForActivation();}catch(e){ui.toast(e.message,'error');}
+  };
+
+  // ── Excel export ───────────────────────────────────────────────────────────
+  const doExport=async()=>{
+    try{
+      const XLSX=await loadXLSX();
+      const wb=XLSX.utils.book_new();const nm=m=>byId[m]?.name||'';
+      const hdr=['#','Task','Category','Owner','Reviewer','Start day','Due (base)','Due (effective)','Status','Owner status','Reviewer status','Completed on','Notes'];
+      const rows=tasks.map((t,i)=>{const st=getSt(t.id);const e=effD(t);return[i+1,t.name,t.category||'General',nm(t.ownerId),nm(t.reviewerId),ord(t.startDay||1),fmtDue(t.deadlineDay),fmtDate(effDate(e),{weekday:'short',month:'short',day:'numeric',year:'numeric'}),STATE_LABEL[stateOf(t)],st.ownerStatus||'',st.reviewerStatus||'',st.completionDate||'',st.notes||''];});
+      const title=org.deadlineMode==='next'?`${org.name} — ${MONTHS[mi]} ${year} close (due ${MONTHS[dl.m]} ${dl.y})`:`${org.name} — ${MONTHS[mi]} ${year}`;
+      const ws=XLSX.utils.aoa_to_sheet([[title],[`Exported ${new Date().toLocaleString()}`],[],hdr,...rows]);
+      ws['!cols']=[{wch:4},{wch:44},{wch:22},{wch:22},{wch:22},{wch:10},{wch:14},{wch:20},{wch:12},{wch:13},{wch:15},{wch:14},{wch:40}];
+      XLSX.utils.book_append_sheet(wb,ws,`${MONTHS[mi].slice(0,3)} ${year}`);
+      const seen=new Map();[mi,...MONTHS.map((_,i)=>i)].forEach(i=>tasksFor(i).forEach(t=>{if(!seen.has(t.id))seen.set(t.id,t);}));
+      const yr=[...seen.values()].map(t=>[t.name,t.category||'General',nm(t.ownerId),...MONTHS.map((_,i)=>{const s=statuses[`${year}-${i}-${t.id}`];return s?.ownerStatus||'';})]);
+      const wsY=XLSX.utils.aoa_to_sheet([[`${org.name} — ${year} summary (owner status by month)`],[],['Task','Category','Owner',...MONTHS.map(m=>m.slice(0,3))],...yr]);
+      wsY['!cols']=[{wch:44},{wch:22},{wch:22},...MONTHS.map(()=>({wch:8}))];
+      XLSX.utils.book_append_sheet(wb,wsY,`${year} summary`);
+      const fileName=`MonthWise_${org.name.replace(/[^\w]+/g,'_')}_${MONTHS[mi]}_${year}.xlsx`;
+      if(window.MonthWiseNative){await window.MonthWiseNative.shareFile(fileName,XLSX.write(wb,{bookType:'xlsx',type:'base64'}));return;}
+      XLSX.writeFile(wb,fileName);
+      ui.toast('Excel file downloaded','success');
+    }catch(e){ui.toast(e.message,'error');}
+  };
+
+  // ── Tour steps ─────────────────────────────────────────────────────────────
+  const tourSteps=[
+    {icon:'sparkle',title:`Welcome to ${org.name}!`,body:'This one-minute tour shows you how MonthWise works. Use the arrow keys or the buttons below — press Esc to leave at any time.'},
+    {target:'month',title:'Every month is its own checklist',body:org.deadlineMode==='next'?`You’re looking at the month you are closing. Its deadlines fall in the following month — e.g. closing ${MONTHS[mi]}, due in ${MONTHS[dl.m]}. Use the arrows, or tap the month to jump anywhere.`:'Each month gets a fresh copy of your checklist. Use the arrows, or tap the month to jump anywhere — past months keep their history.'},
+    {target:'add-task',title:'Add a task once — it repeats monthly',body:'Give it a name, an owner, an optional reviewer and a due day. New months copy your task list automatically.'},
+    {target:'list',title:'Work through the checklist',body:'Tick the box to complete a task. Open Status for reviewer sign-off, completion dates, a one-off deadline change or notes.'},
+    {target:'stats',title:'Progress at a glance',body:'See what’s done, in review, in progress, overdue and still to do — plus your overall completion.'},
+    {target:'filters',title:'Focus on what matters',body:'Filter by category, person or status. Tip: choose your own name to see just your tasks.'},
+    {target:'nav-dashboard',title:'Dashboard',body:'Year-at-a-glance progress, workload per person and everything overdue or late — perfect for managers.'},
+    {target:'nav-team',title:'Bring your team',body:'Invite teammates now or later. You can also add people without a login just to assign them tasks.'},
+    {target:'nav-settings',title:'Make it yours',body:'Categories, holidays, deadline rules, billing and your account all live in Settings.'},
+    ...(acc.state==='trial'?[{target:'trial',title:'Your first month is free',body:`Your trial runs until ${fmtDate(new Date(org.trialEndsAt),{month:'long',day:'numeric'})}. No card needed — choose a plan whenever you’re ready.`}]:[]),
+    {target:'help',title:'Help is always one tap away',body:'Replay this tour, open the getting-started checklist or read quick guides from the ? menu. Now, let’s add your first task!'},
+  ];
+  const closeTour=finished=>{setTour(false);prefs.set('tour:'+user.id,true);if(finished&&tasks.length===0&&!ro)setTimeout(()=>setEditTask(false),250);};
+  const openTour=()=>{setView('checklist');window.scrollTo({top:0});setTimeout(()=>setTour(true),150);};
+
+  if(!ready) return <BootSplash/>;
+
+  const navItems=[['checklist','list','Checklist'],['dashboard','chart','Dashboard'],['team','users','Team'],['settings','sliders','Settings']];
+  const trialCls=acc.state==='expired'?'bad':(acc.state==='trial'&&acc.daysLeft<=7)?'warn':'';
+  return(
+    <div>
+      <header className="topbar">
+        <div className="topbar-in">
+          <div className="brand">
+            <img src="assets/logo-mark.png" alt="MonthWise"/>
+            <Menu align="left" button={(t)=><button className="org-btn" onClick={t}><span>{org.name}</span><Icon name="down" size={15}/></button>}>
+              <div className="menu-head">Workspaces</div>
+              {mships.map(x=><button key={x.org.id} className={`menu-item ${x.org.id===orgId?'on':''}`} onClick={()=>onSwitchOrg(x.org.id)}><Icon name="building" size={16}/><span className="grow">{x.org.name}</span>{x.org.id===orgId&&<Icon name="check" size={16}/>}</button>)}
+              <div className="menu-sep"/>
+              <button className="menu-item" onClick={onNewOrg}><Icon name="plus" size={16}/>Create a new workspace</button>
+            </Menu>
+          </div>
+          <nav className="tabs">
+            {navItems.map(([v,i,l])=><button key={v} data-tour={'nav-'+v} className={`tab ${view===v?'on':''}`} onClick={()=>setView(v)}><Icon name={i} size={17}/>{l}</button>)}
+          </nav>
+          <div className="topbar-right">
+            {MW.mode==='local'&&<span className="demo-chip hide-sm" title="Data is stored only in this browser">Demo</span>}
+            {acc.state!=='active'&&acc.state!=='past_due'&&(
+              <button data-tour="trial" className={`trial-chip ${trialCls}`} onClick={()=>{setSettingsTab('billing');setView('settings');}}>
+                <Icon name={acc.state==='expired'?'lock':'sparkle'} size={14}/>
+                {acc.state==='trial'?<span>{acc.daysLeft}<span className="hide-sm"> days left in trial</span><span className="sm-only">d left</span></span>:acc.state==='canceling'?`Ends in ${acc.daysLeft}d`:'Trial ended'}
+              </button>
+            )}
+            <Menu button={(t)=><button data-tour="help" className="icon-btn" onClick={t} aria-label="Help"><Icon name="help" size={20}/></button>}>
+              <button className="menu-item" onClick={openTour}><Icon name="play" size={16}/>Take the guided tour</button>
+              <button className="menu-item" onClick={()=>{setGsHidden(false);prefs.set('gs:'+orgId,false);setView('checklist');}}><Icon name="flag" size={16}/>Getting started checklist</button>
+              <button className="menu-item" onClick={()=>setHelp(true)}><Icon name="book" size={16}/>Help & how-to guides</button>
+              <button className="menu-item" onClick={onReplayIntro}><Icon name="sparkle" size={16}/>Replay intro</button>
+              {CFG.supportEmail&&<><div className="menu-sep"/><a className="menu-item" href={`mailto:${CFG.supportEmail}`}><Icon name="mail" size={16}/>Contact support</a></>}
+            </Menu>
+            <Menu button={(t)=><button onClick={t} aria-label="Account" style={{borderRadius:'50%'}}><Avatar m={me} size={32}/></button>}>
+              <div className="menu-head"><b style={{color:'var(--ink)',fontSize:14}}>{user.name}</b><br/>{user.email}</div>
+              <div className="menu-sep"/>
+              <button className="menu-item" onClick={()=>{setSettingsTab('account');setView('settings');}}><Icon name="user" size={16}/>Account</button>
+              <button className="menu-item" onClick={()=>{setSettingsTab('billing');setView('settings');}}><Icon name="card" size={16}/>Plan & billing</button>
+              <div className="menu-sep"/>
+              <button className="menu-item" onClick={()=>onSignOut()}><Icon name="logout" size={16}/>Sign out</button>
+            </Menu>
+          </div>
+        </div>
+      </header>
+
+      {acc.state==='expired'&&<div className="banner banner-bad"><Icon name="lock" size={16}/>Your free month has ended — this workspace is read-only.{isAdmin?<button className="btn btn-sm btn-primary" onClick={()=>setPaywall(true)}>Choose a plan</button>:<span>Ask your workspace owner to subscribe.</span>}</div>}
+      {acc.state==='trial'&&acc.daysLeft<=7&&<div className="banner banner-warn"><Icon name="clock" size={16}/>{acc.daysLeft} day{acc.daysLeft>1?'s':''} left in your free trial.{isAdmin&&<button className="btn btn-sm btn-outline" onClick={()=>{setSettingsTab('billing');setView('settings');}}>See plans</button>}</div>}
+      {acc.state==='past_due'&&<div className="banner banner-warn"><Icon name="alert" size={16}/>We couldn’t process your last payment. Please update your billing details.</div>}
+
+      {(view==='checklist'||view==='dashboard')&&(
+        <section className="monthbar">
+          <div className="monthbar-in">
+            <div className="month-nav" data-tour="month">
+              <button className="icon-btn" onClick={()=>nav(-1)} aria-label="Previous month"><Icon name="left"/></button>
+              <button className="month-btn" onClick={()=>setMonthPick(true)}>
+                <div className="month-eyebrow">{org.deadlineMode==='next'?'Closing':'Month'}</div>
+                <div className="month-title">{MONTHS[mi]} {year}<Icon name="down" size={16}/></div>
+                <div className="month-sub">{org.deadlineMode==='next'?`Due in ${MONTHS[dl.m]} ${dl.y}`:(year*12+mi===nowIdx?'This month':year*12+mi<nowIdx?'Past month':'Upcoming')}</div>
+              </button>
+              <button className="icon-btn" onClick={()=>nav(1)} aria-label="Next month"><Icon name="right"/></button>
+              {!isStart&&<button className="btn btn-ghost btn-sm" onClick={()=>goMonth(start.y,start.m)}>Today</button>}
+            </div>
+            <div className="stats" data-tour="stats">
+              <Ring pct={pct} size={48}/>
+              {[[doneAll,'Done','var(--ok)'],[counts.review,'In review','var(--violet)'],[counts.pending,'In progress','var(--warn)'],[counts.overdue,'Overdue','var(--bad)'],[counts.open,'To do','var(--muted)']].map(([n,l,c])=><div className="stat" key={l}><b style={{color:n?c:'var(--faint)'}}>{n}</b><span>{l}</span></div>)}
+            </div>
+            {view==='checklist'&&(
+              <div className="mb-actions">
+                <div className="row wrap" data-tour="filters">
+                  <select className="select select-sm" style={{width:'auto'}} value={fCat} onChange={e=>setFCat(e.target.value)} aria-label="Category"><option value="All">All categories</option>{catNames.map(c=><option key={c} value={c}>{c||'General'}</option>)}</select>
+                  <select className="select select-sm" style={{width:'auto'}} value={fPerson} onChange={e=>setFPerson(e.target.value)} aria-label="Person"><option value="All">Everyone</option>{me&&<option value={me.id}>My tasks</option>}{members.filter(m=>m.id!==me?.id).map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select>
+                  <select className="select select-sm" style={{width:'auto'}} value={fState} onChange={e=>setFState(e.target.value)} aria-label="Status"><option value="All">Any status</option>{['open','pending','review','overdue','done'].map(s=><option key={s} value={s}>{STATE_LABEL[s]}</option>)}</select>
+                </div>
+                <button className="btn btn-outline btn-sm hide-sm" onClick={doExport}><Icon name="download" size={16}/>Export</button>
+                <button className="btn btn-primary btn-sm" data-tour="add-task" onClick={()=>guard()&&setEditTask(false)}><Icon name="plus" size={16}/>Add task</button>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      <main className="main">
+        {view==='checklist'&&<>
+          {!gsHidden&&gsDone<gsSteps.length&&(
+            <div className="card gs">
+              <div className="row" style={{alignItems:'flex-start'}}>
+                <div className="grow">
+                  <div style={{fontSize:17,fontWeight:800}}>Getting started · {gsDone}/{gsSteps.length}</div>
+                  <div style={{opacity:.8,fontSize:13.5,marginTop:2}}>A few quick steps to set up {org.name}. Tap any step to jump straight there.</div>
+                </div>
+                <button className="btn btn-sm" style={{background:'rgba(255,255,255,.14)',color:'#fff'}} onClick={openTour}><Icon name="play" size={14}/>Tour</button>
+                <button className="icon-btn" style={{color:'#fff'}} onClick={hideGs} aria-label="Hide getting started"><Icon name="x"/></button>
+              </div>
+              <div className="progress" style={{marginTop:12,background:'rgba(255,255,255,.18)'}}><span style={{width:`${gsDone/gsSteps.length*100}%`,background:'#12B76A'}}/></div>
+              <div className="gs-steps">
+                {gsSteps.map(s=><button key={s.k} className={`gs-step ${s.done?'done':''}`} disabled={s.done||!s.act} onClick={s.act}><span className="c">{s.done&&<Icon name="check" size={13} stroke={3}/>}</span>{s.label}</button>)}
+              </div>
+            </div>
+          )}
+          <div data-tour="list">
+            {tasks.length===0
+              ?<div className="card empty">
+                <div className="empty-art"><Icon name="list" size={38}/></div>
+                <h2>Your checklist is empty</h2>
+                <p>Add the tasks your team does every month — like “Bank reconciliation” or “Send client report”. Add each one once and it repeats every month.</p>
+                <div className="row wrap" style={{justifyContent:'center'}}>
+                  <button className="btn btn-primary btn-lg" onClick={()=>guard()&&setEditTask(false)}><Icon name="plus"/>Add your first task</button>
+                  <button className="btn btn-outline btn-lg" onClick={openTour}><Icon name="play" size={16}/>Take the tour</button>
+                </div>
+              </div>
+              :<Checklist tasks={filtered} allCount={tasks.length} cats={cfg.cats} byId={byId} getSt={getSt} effD={effD} stateOf={stateOf} dl={dl} ro={ro} patch={patch}
+                  onStatus={t=>setStatusTask(t)} onEdit={t=>guard()&&setEditTask(t)} clearFilters={()=>{setFCat('All');setFPerson('All');setFState('All');}}/>}
+          </div>
+        </>}
+        {view==='dashboard'&&<Dashboard org={org} tasks={tasks} tasksFor={tasksFor} mtasks={mtasks} statuses={statuses} year={year} mi={mi} members={members} byId={byId} cats={cfg.cats} holidays={holidays} getSt={getSt} effD={effD} stateOf={stateOf} today={today} counts={counts} pct={pct} goMonth={(m)=>{goMonth(year,m);setView('checklist');}} onStatus={setStatusTask}/>}
+        {view==='team'&&<TeamView org={org} members={members} me={me} isAdmin={isAdmin} ro={ro} seatsUsed={seatsUsed} seatMax={seatMax} tasks={tasks} reload={()=>loadAll(year)} openBilling={()=>{setSettingsTab('billing');setView('settings');}} guard={guard}/>}
+        {view==='settings'&&<SettingsView tab={settingsTab} setTab={setSettingsTab} org={org} setOrg={setOrg} user={user} me={me} isAdmin={isAdmin} ro={ro} acc={acc} cfg={cfg} saveCfg={saveCfg} tpl={tpl} mtasks={mtasks} setMtasks={setMtasks} year={year} orgId={orgId}
+          onExport={doExport} choosePlan={choosePlan} restorePurchases={restorePurchases} reloadOrg={reloadOrg} onSignOut={onSignOut} onUserChanged={onUserChanged} onOrgDeleted={onOrgDeleted} reload={()=>loadAll(year)} guard={guard}/>}
+      </main>
+
+      <nav className="bottom-nav">
+        {navItems.map(([v,i,l])=><button key={v} data-tour={'nav-'+v} className={view===v?'on':''} onClick={()=>setView(v)}><Icon name={i} size={21}/>{l}</button>)}
+      </nav>
+
+      {statusTask&&<StatusModal task={statusTask} st={getSt(statusTask.id)} byId={byId} cats={cfg.cats} dl={dl} holidays={holidays} skipW={skipW} ro={ro} onClose={()=>setStatusTask(null)} onSave={p=>{patch(statusTask.id,p);setStatusTask(null);ui.toast('Status saved','success');}}/>}
+      {editTask!==null&&<TaskModal task={editTask||null} members={members} me={me} cats={cfg.cats} defaultCat={fCat!=='All'?fCat:''} org={org} mi={mi} year={year} dl={dl} holidays={holidays} skipW={skipW} scope={scope} setScope={setScope}
+        onClose={()=>setEditTask(null)} onSave={saveTask} onDelete={deleteTask} addCategory={async name=>{if(!cfg.cats.some(c=>c.name===name))await saveCfg('cats',[...cfg.cats,{name,color:CAT_COLORS[cfg.cats.length%CAT_COLORS.length]}]);}}/>}
+      {monthPick&&<MonthPicker year={year} mi={mi} mode={org.deadlineMode} onClose={()=>setMonthPick(false)} onPick={(y,m)=>{goMonth(y,m);setMonthPick(false);}}/>}
+      {help&&<HelpCenter org={org} onClose={()=>setHelp(false)} onTour={()=>{setHelp(false);openTour();}}/>}
+      {paywall&&<Paywall acc={acc} isAdmin={isAdmin} org={org} onClose={()=>setPaywall(false)} choosePlan={choosePlan}/>}
+      {tour&&<Tour steps={tourSteps} onClose={closeTour}/>}
+    </div>
+  );
+}
+async function loadXLSX(){
+  if(window.XLSX) return window.XLSX;
+  await new Promise((res,rej)=>{const s=document.createElement('script');s.src=window.MW_XLSX_SRC||'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=res;s.onerror=()=>rej(new Error('Could not load the Excel exporter — check your internet connection.'));document.head.appendChild(s);});
+  return window.XLSX;
+}
+
+// ── Checklist ─────────────────────────────────────────────────────────────────
+function StatusChip({v}){
+  const m={DONE:['chip-ok','Done'],PENDING:['chip-warn','In progress'],'N/A':['','N/A']};
+  const [c,l]=m[v]||['','To do'];
+  return <span className={`chip ${c}`}>{l}</span>;
+}
+function Checklist({tasks,allCount,cats,byId,getSt,effD,stateOf,dl,ro,patch,onStatus,onEdit,clearFilters}){
+  const order=[...cats.map(c=>c.name),...tasks.map(t=>t.category||'')];
+  const groups={};tasks.forEach(t=>{(groups[t.category||'']=groups[t.category||'']||[]).push(t);});
+  const colorOf=c=>cats.find(x=>x.name===c)?.color||'#98A2B3';
+  if(!tasks.length) return(
+    <div className="card empty" style={{padding:40}}>
+      <div className="empty-art" style={{width:64,height:64}}><Icon name="filter" size={28}/></div>
+      <h2 style={{fontSize:18}}>No tasks match these filters</h2>
+      <p style={{fontSize:14}}>{allCount} task{allCount===1?'':'s'} are hidden by the current filters.</p>
+      <button className="btn btn-outline" onClick={clearFilters}>Clear filters</button>
+    </div>
+  );
+  const toggle=(t,st,done)=>{
+    if(done) patch(t.id,{ownerStatus:'',reviewerStatus:'',completionDate:''});
+    else patch(t.id,{ownerStatus:'DONE',reviewerStatus:t.reviewerId?'DONE':(st.reviewerStatus||''),completionDate:st.completionDate||localDateStr()});
+  };
+  return([...new Set(order)].filter(c=>groups[c]?.length).map(cat=>{
+    const list=groups[cat];const d=list.filter(t=>['done','late'].includes(stateOf(t))).length;
+    return(
+      <div className="card group" key={cat||'_'}>
+        <div className="group-hd">
+          <span className="dot" style={{background:colorOf(cat),width:10,height:10}}/>
+          <h3>{cat||'General'}</h3>
+          <div className="progress hide-sm" style={{width:90}}><span style={{width:`${d/list.length*100}%`,background:d===list.length?'var(--ok)':colorOf(cat)}}/></div>
+          <span className="muted" style={{fontSize:12.5,fontWeight:600}}>{d}/{list.length}</span>
+        </div>
+        {list.map(t=>{
+          const st=getSt(t.id);const e=effD(t);const s=stateOf(t);
+          const done=s==='done'||s==='late';const owner=byId[t.ownerId];const rev=byId[t.reviewerId];
+          const awaiting=!done&&!!t.reviewerId&&isDoneVal(st.ownerStatus);
+          const raw=st.adjustedDeadline!=null?st.adjustedDeadline:t.deadlineDay;
+          const moved=e.day!==naiveDay(raw,dl.y,dl.m)||e.mi!==dl.m;const adj=st.adjustedDeadline!=null;
+          const ed=effDate(e);
+          return(
+            <React.Fragment key={t.id}>
+              <div className={`task ${done?'done':''} ${s==='overdue'?'overdue':''}`}>
+                <button className={`check ${done?'on':''} ${s==='late'?'late':''} ${awaiting?'half':''}`} disabled={ro} onClick={()=>toggle(t,st,done)} aria-label={done?`Mark ${t.name} as not done`:`Mark ${t.name} as done`} title={awaiting?'Waiting for review — click to complete':''}>
+                  {(done||awaiting)&&<Icon name="check" size={15} stroke={3}/>}
+                </button>
+                <div style={{minWidth:0}}>
+                  <div className="task-name">
+                    <span className="t">{t.name}</span>
+                    {s==='late'&&<span className="chip chip-warn">Late</span>}
+                    {awaiting&&<span className="chip chip-violet">In review</span>}
+                    {s==='overdue'&&<span className="chip chip-bad">Overdue</span>}
+                  </div>
+                  <div className="task-meta">
+                    <Avatar m={owner} size={20}/><span>{owner?owner.name:'Unassigned'}</span>
+                    {rev&&<><Icon name="right" size={12}/><Avatar m={rev} size={20}/><span className="hide-sm">{rev.name} <span className="faint">(review)</span></span></>}
+                    {st.completionDate&&<span className="faint done-on">· done {fmtDate(new Date(st.completionDate+'T00:00:00'),{month:'short',day:'numeric'})}</span>}
+                  </div>
+                </div>
+                <div className={`due ${s==='overdue'?'over':moved?'moved':''}`}>
+                  <div className="l">Due</div>
+                  <div className="d">{DOWS[ed.getDay()]} {MONTHS[e.mi].slice(0,3)} {e.day}</div>
+                  {moved&&<div className="s">{adj?'adjusted':'moved'} from {fmtDue(t.deadlineDay)}</div>}
+                </div>
+                <div className="pills">
+                  <div className="pill"><span className="l">Owner</span><StatusChip v={st.ownerStatus}/></div>
+                  {t.reviewerId&&<div className="pill"><span className="l">Reviewer</span><StatusChip v={st.reviewerStatus}/></div>}
+                </div>
+                <div className="task-actions">
+                  <button className="btn btn-outline btn-sm" onClick={()=>onStatus(t)}>Status</button>
+                  {!ro&&<button className="icon-btn" onClick={()=>onEdit(t)} aria-label={`Edit ${t.name}`}><Icon name="edit" size={16}/></button>}
+                </div>
+                {st.notes&&<div className="task-note"><Icon name="message" size={14} style={{marginTop:2,flexShrink:0,color:'var(--muted)'}}/><span>{st.notes}</span></div>}
+              </div>
+            </React.Fragment>
+          );
+        })}
+      </div>
+    );
+  }));
+}
+
+// ── Status modal ──────────────────────────────────────────────────────────────
+function StatusModal({task,st,byId,cats,dl,holidays,skipW,ro,onClose,onSave}){
+  const [f,setF]=useState({ownerStatus:st.ownerStatus||'',reviewerStatus:st.reviewerStatus||'',completionDate:st.completionDate||'',adjustedDeadline:st.adjustedDeadline??null,notes:st.notes||''});
+  const e=calcEffDay(task.deadlineDay,f.adjustedDeadline,dl.y,dl.m,holidays,skipW);
+  const raw=f.adjustedDeadline!=null?f.adjustedDeadline:task.deadlineDay;
+  const moved=e.day!==naiveDay(raw,dl.y,dl.m)||e.mi!==dl.m;
+  const owner=byId[task.ownerId],rev=byId[task.reviewerId];
+  const setOwner=v=>setF(p=>({...p,ownerStatus:v,completionDate:v==='DONE'&&!p.completionDate?localDateStr():p.completionDate}));
+  const Seg=({value,onChange})=>(
+    <div className="seg">{[['','To do'],['PENDING','In progress'],['DONE','Done'],['N/A','N/A']].map(([v,l])=><button type="button" key={v} className={value===v?'on':''} disabled={ro} onClick={()=>onChange(v)}>{l}</button>)}</div>
+  );
+  const cat=cats.find(c=>c.name===task.category);
+  return(
+    <Modal onClose={onClose} title={task.name}
+      head={<span className="chip" style={{marginBottom:8,background:(cat?.color||'#98A2B3')+'1f',color:cat?.color||'var(--muted)'}}>{task.category||'General'}</span>}
+      sub={<>Due <b>{fmtDate(effDate(e),{weekday:'short',month:'short',day:'numeric',year:'numeric'})}</b>{moved&&<span style={{color:'var(--violet-ink)'}}> · moved from the {fmtDue(raw)} (weekend/holiday)</span>}</>}
+      footer={<><button className="btn btn-outline" onClick={onClose}>Cancel</button>{!ro&&<button className="btn btn-primary" onClick={()=>onSave(f)}>Save</button>}</>}>
+      <div className="field"><span className="label">Owner — {owner?owner.name:'Unassigned'}</span><Seg value={f.ownerStatus} onChange={setOwner}/></div>
+      {task.reviewerId&&<div className="field"><span className="label">Reviewer — {rev?rev.name:'Unassigned'}</span><Seg value={f.reviewerStatus} onChange={v=>setF(p=>({...p,reviewerStatus:v}))}/></div>}
+      <div className="grid-2">
+        <Field label="Completed on">
+          <div className="row"><input type="date" className="input" value={f.completionDate} disabled={ro} onChange={ev=>setF(p=>({...p,completionDate:ev.target.value}))}/>
+          {f.completionDate?<button className="icon-btn" disabled={ro} onClick={()=>setF(p=>({...p,completionDate:''}))} aria-label="Clear date"><Icon name="x" size={16}/></button>:<button className="btn btn-ghost btn-sm" disabled={ro} onClick={()=>setF(p=>({...p,completionDate:localDateStr()}))}>Today</button>}</div>
+        </Field>
+        <Field label="Deadline for this month only" hint="Leave blank to use the usual due day.">
+          <div className="row">
+            <input type="number" min="1" max="31" className="input" style={{width:86}} disabled={ro||f.adjustedDeadline===0} placeholder={task.deadlineDay===0?'EOM':String(task.deadlineDay)} value={f.adjustedDeadline==null||f.adjustedDeadline===0?'':f.adjustedDeadline} onChange={ev=>{const n=parseInt(ev.target.value);setF(p=>({...p,adjustedDeadline:n>=1&&n<=31?n:null}));}}/>
+            <label className="check-row"><input type="checkbox" disabled={ro} checked={f.adjustedDeadline===0} onChange={ev=>setF(p=>({...p,adjustedDeadline:ev.target.checked?0:null}))}/>End of month</label>
+          </div>
+        </Field>
+      </div>
+      <Field label="Notes"><textarea className="textarea" value={f.notes} disabled={ro} onChange={ev=>setF(p=>({...p,notes:ev.target.value}))} placeholder="Progress, blockers, or why something is late…"/></Field>
+    </Modal>
+  );
+}
+
+// ── Add / edit task modal ─────────────────────────────────────────────────────
+function TaskModal({task,members,me,cats,defaultCat,org,mi,year,dl,holidays,skipW,scope,setScope,onClose,onSave,onDelete,addCategory}){
+  const isNew=!task;
+  const [f,setF]=useState(task?{...task}:{name:'',category:defaultCat||(cats[0]?.name||''),ownerId:me?.id||members[0]?.id||'',reviewerId:'',startDay:1,deadlineDay:org.deadlineMode==='next'?5:25});
+  const [newCat,setNewCat]=useState(null);
+  const [busy,setBusy]=useState(false);
+  const valid=f.name.trim()&&(f.deadlineDay===0||(f.deadlineDay>=1&&f.deadlineDay<=31));
+  const e=valid?calcEffDay(f.deadlineDay,null,dl.y,dl.m,holidays,skipW):null;
+  const save=async()=>{
+    if(!valid)return;setBusy(true);
+    let category=f.category;
+    if(newCat!=null&&newCat.trim()){category=newCat.trim();await addCategory(category);}
+    await onSave({...f,name:f.name.trim(),category,reviewerId:f.reviewerId||null,ownerId:f.ownerId||null},scope);
+    setBusy(false);
+  };
+  const mShort=MONTHS[mi].slice(0,3);
+  return(
+    <Modal onClose={onClose} title={isNew?'Add a task':'Edit task'} sub={isNew?'Add it once — it repeats every month.':null}
+      footer={<>
+        {!isNew&&<button className="btn btn-danger" style={{marginRight:'auto'}} onClick={()=>onDelete(task,scope)}><Icon name="trash" size={16}/>Delete</button>}
+        <button className="btn btn-outline" onClick={onClose}>Cancel</button>
+        <button className="btn btn-primary" disabled={!valid||busy} onClick={save}>{busy?'Saving…':isNew?'Add task':'Save changes'}</button>
+      </>}>
+      <Field label="Task name"><input className="input" value={f.name} onChange={ev=>setF(p=>({...p,name:ev.target.value}))} placeholder={org.useCase==='accounting'?'e.g. Bank reconciliation':'e.g. Send monthly client report'} autoFocus onKeyDown={ev=>ev.key==='Enter'&&save()}/></Field>
+      <Field label="Category">
+        {newCat==null?(
+          <div className="row">
+            <select className="select" value={f.category} onChange={ev=>setF(p=>({...p,category:ev.target.value}))}>
+              <option value="">General</option>{cats.map(c=><option key={c.name} value={c.name}>{c.name}</option>)}
+            </select>
+            <button className="btn btn-outline" onClick={()=>setNewCat('')}><Icon name="plus" size={15}/>New</button>
+          </div>
+        ):(
+          <div className="row"><input className="input" value={newCat} onChange={ev=>setNewCat(ev.target.value)} placeholder="New category name" autoFocus/><button className="btn btn-ghost" onClick={()=>setNewCat(null)}>Cancel</button></div>
+        )}
+      </Field>
+      <div className="grid-2">
+        <Field label="Owner" hint="Does the work.">
+          <select className="select" value={f.ownerId||''} onChange={ev=>setF(p=>({...p,ownerId:ev.target.value}))}>
+            <option value="">Unassigned</option>{members.map(m=><option key={m.id} value={m.id}>{m.name}{m.id===me?.id?' (you)':''}</option>)}
+          </select>
+        </Field>
+        <Field label="Reviewer (optional)" hint="Signs off before it counts as done.">
+          <select className="select" value={f.reviewerId||''} onChange={ev=>setF(p=>({...p,reviewerId:ev.target.value}))}>
+            <option value="">No review needed</option>{members.map(m=><option key={m.id} value={m.id}>{m.name}{m.id===me?.id?' (you)':''}</option>)}
+          </select>
+        </Field>
+      </div>
+      <div className="grid-2">
+        <Field label="Start day" hint="When work can begin.">
+          <input type="number" min="1" max="31" className="input" value={f.startDay||''} onChange={ev=>setF(p=>({...p,startDay:Math.min(31,Math.max(1,parseInt(ev.target.value)||1))}))}/>
+        </Field>
+        <Field label={org.deadlineMode==='next'?'Due day (following month)':'Due day'} hint={e?<>This month: <b>{fmtDate(effDate(e),{weekday:'short',month:'short',day:'numeric'})}</b>{skipW?' · weekends skipped':''}</>:'Enter a day from 1 to 31.'}>
+          <div className="row">
+            <input type="number" min="1" max="31" className="input" style={{width:86}} disabled={f.deadlineDay===0} value={f.deadlineDay===0?'':f.deadlineDay} placeholder="EOM" onChange={ev=>{const n=parseInt(ev.target.value);setF(p=>({...p,deadlineDay:isNaN(n)?'':Math.min(31,Math.max(1,n))}));}}/>
+            <label className="check-row"><input type="checkbox" checked={f.deadlineDay===0} onChange={ev=>setF(p=>({...p,deadlineDay:ev.target.checked?0:(org.deadlineMode==='next'?5:25)}))}/>End of month</label>
+          </div>
+        </Field>
+      </div>
+      <div className="field">
+        <span className="label">Apply this {isNew?'task':'change'} to</span>
+        <div className="seg">
+          <button type="button" className={scope==='forward'?'on':''} onClick={()=>setScope('forward')}>{mShort} {year} & later months</button>
+          <button type="button" className={scope==='month'?'on':''} onClick={()=>setScope('month')}>{mShort} {year} only</button>
+        </div>
+        <span className="hint">Earlier months are never changed, so your history stays accurate.</span>
+      </div>
+    </Modal>
+  );
+}
+
+// ── Month picker ──────────────────────────────────────────────────────────────
+function MonthPicker({year,mi,mode,onClose,onPick}){
+  const [y,setY]=useState(year);
+  const now=new Date();
+  return(
+    <Modal onClose={onClose} small title={mode==='next'?'Jump to closing month':'Jump to month'}>
+      <div className="row" style={{justifyContent:'center'}}>
+        <button className="icon-btn" onClick={()=>setY(v=>v-1)} aria-label="Previous year"><Icon name="left"/></button>
+        <b style={{fontSize:18,minWidth:70,textAlign:'center'}}>{y}</b>
+        <button className="icon-btn" onClick={()=>setY(v=>v+1)} aria-label="Next year"><Icon name="right"/></button>
+      </div>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:8}}>
+        {MONTHS.map((m,i)=>{const on=y===year&&i===mi;const cur=y===now.getFullYear()&&i===now.getMonth();return(
+          <button key={m} className={`btn ${on?'btn-primary':'btn-outline'}`} style={cur&&!on?{borderColor:'var(--blue)',color:'var(--blue)'}:null} onClick={()=>onPick(y,i)}>{m.slice(0,3)}</button>
+        );})}
+      </div>
+    </Modal>
+  );
+}
+
+// ── Dashboard ─────────────────────────────────────────────────────────────────
+function Dashboard({org,tasks,tasksFor,mtasks,statuses,year,mi,members,byId,cats,holidays,getSt,effD,stateOf,today,counts,pct,goMonth,onStatus}){
+  const skipW=org.skipWeekends!==false;
+  const created=new Date(org.createdAt||Date.now());
+  const firstIdx=created.getFullYear()*12+created.getMonth()-(org.deadlineMode==='next'?1:0);
+  const months=MONTHS.map((m,i)=>{
+    const list=mtasks[monthKey(year,i)]||(year*12+i<firstIdx?[]:tasksFor(i));const d=org.deadlineMode==='next'?shiftMonth(year,i,1):{y:year,m:i};
+    let done=0,late=0;
+    list.forEach(t=>{
+      const s=statuses[`${year}-${i}-${t.id}`]||{};
+      const st=taskState(t,s,calcEffDay(t.deadlineDay,s.adjustedDeadline,d.y,d.m,holidays,skipW),today);
+      if(st==='done')done++;if(st==='late'){done++;late++;}
+    });
+    return{m,total:list.length,done,late,pct:list.length?Math.round(done/list.length*100):0};
+  });
+  const doneAll=counts.done+counts.late;
+  const onTime=doneAll?Math.round(counts.done/doneAll*100):null;
+  const catNames=[...new Set([...cats.map(c=>c.name),...tasks.map(t=>t.category||'')])].filter(c=>tasks.some(t=>(t.category||'')===c));
+  const people=members.map(m=>{
+    const mine=tasks.filter(t=>t.ownerId===m.id);if(!mine.length&&!tasks.some(t=>t.reviewerId===m.id))return null;
+    const st=mine.map(stateOf);
+    const toReview=tasks.filter(t=>t.reviewerId===m.id&&stateOf(t)==='review').length;
+    return{m,total:mine.length,done:st.filter(s=>s==='done'||s==='late').length,overdue:st.filter(s=>s==='overdue').length,late:st.filter(s=>s==='late').length,toReview};
+  }).filter(Boolean);
+  const t0=new Date(today.getFullYear(),today.getMonth(),today.getDate());
+  const attention=tasks.map(t=>({t,s:stateOf(t),d:effDate(effD(t))})).filter(x=>x.s==='overdue'||((x.s==='open'||x.s==='pending'||x.s==='review')&&(x.d-t0)/864e5<=3)).sort((a,b)=>a.d-b.d);
+  if(!tasks.length) return(
+    <div className="card empty"><div className="empty-art"><Icon name="chart" size={36}/></div><h2>Nothing to report yet</h2><p>Once you add tasks to your checklist, this dashboard shows progress, workload per person, and anything overdue.</p></div>
+  );
+  return(<>
+    <div className="kpis">
+      <div className="card kpi row" style={{gap:14}}><Ring pct={pct} size={56} stroke={6}/><div><div className="section-title">Completion</div><div style={{fontSize:13}} className="muted">{doneAll} of {tasks.length} tasks</div></div></div>
+      <div className="card kpi"><div className="section-title">On-time rate</div><div className="v" style={{color:onTime==null?'var(--faint)':onTime>=90?'var(--ok)':onTime>=70?'var(--warn)':'var(--bad)'}}>{onTime==null?'—':onTime+'%'}</div></div>
+      <div className="card kpi"><div className="section-title">Overdue now</div><div className="v" style={{color:counts.overdue?'var(--bad)':'var(--faint)'}}>{counts.overdue}</div></div>
+      <div className="card kpi"><div className="section-title">Awaiting review</div><div className="v" style={{color:counts.review?'var(--violet)':'var(--faint)'}}>{counts.review}</div></div>
+    </div>
+    <div className="card card-pad">
+      <div className="row" style={{marginBottom:14}}><div className="card-title grow">{year} at a glance</div><span className="hint">Tap a month to open it</span></div>
+      <div className="year-grid">
+        {months.map((x,i)=>(
+          <button key={x.m} className={`year-cell ${i===mi?'on':''}`} onClick={()=>goMonth(i)}>
+            <span className="section-title" style={{fontSize:11}}>{x.m.slice(0,3)}</span>
+            <Ring pct={x.pct} size={46} color={x.pct>=100?(x.late?'var(--warn)':'var(--ok)'):undefined}/>
+            <span className="faint" style={{fontSize:11.5}}>{x.total?`${x.done}/${x.total}`:'—'}</span>
+            {x.late>0&&<span style={{fontSize:11,color:'var(--warn-ink)',fontWeight:700}}>{x.late} late</span>}
+          </button>
+        ))}
+      </div>
+    </div>
+    <div className="dash-cols">
+      <div className="card card-pad">
+        <div className="card-title" style={{marginBottom:8}}>Needs attention</div>
+        {!attention.length&&<div className="muted" style={{padding:'18px 0'}}>Nothing overdue or due in the next 3 days. 🎉</div>}
+        {attention.slice(0,8).map(({t,s,d})=>(
+          <button key={t.id} className="bar-row" style={{width:'100%',textAlign:'left',borderBottom:'1px solid var(--line-2)'}} onClick={()=>onStatus(t)}>
+            <Avatar m={byId[t.ownerId]} size={26}/>
+            <span className="grow"><b style={{fontSize:13.5}}>{t.name}</b><br/><span className="muted" style={{fontSize:12}}>{byId[t.ownerId]?.name||'Unassigned'} · due {fmtDate(d,{weekday:'short',month:'short',day:'numeric'})}</span></span>
+            <span className={`chip ${s==='overdue'?'chip-bad':s==='review'?'chip-violet':'chip-warn'}`}>{s==='overdue'?'Overdue':s==='review'?'In review':'Due soon'}</span>
+          </button>
+        ))}
+      </div>
+      <div className="card card-pad">
+        <div className="card-title" style={{marginBottom:8}}>By category</div>
+        {catNames.map(c=>{const l=tasks.filter(t=>(t.category||'')===c);const d=l.filter(t=>['done','late'].includes(stateOf(t))).length;const col=cats.find(x=>x.name===c)?.color||'#98A2B3';return(
+          <div className="bar-row" key={c||'_'}><span className="dot" style={{background:col}}/><span className="grow" style={{fontSize:13.5,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{c||'General'}</span><div className="progress" style={{width:120}}><span style={{width:`${d/l.length*100}%`,background:d===l.length?'var(--ok)':col}}/></div><span className="muted" style={{fontSize:12.5,minWidth:38,textAlign:'right'}}>{d}/{l.length}</span></div>
+        );})}
+      </div>
+    </div>
+    <div className="card" style={{marginTop:16,overflowX:'auto'}}>
+      <div className="card-pad" style={{paddingBottom:4}}><div className="card-title">Team workload — {MONTHS[mi]}</div></div>
+      <table className="tbl">
+        <thead><tr><th>Person</th><th>Owns</th><th>Done</th><th>Overdue</th><th>Late</th><th>To review</th><th style={{width:180}}>Progress</th></tr></thead>
+        <tbody>
+          {people.map(p=>{const pc=p.total?Math.round(p.done/p.total*100):0;return(
+            <tr key={p.m.id}>
+              <td><div className="row"><Avatar m={p.m} size={28}/><b>{p.m.name}</b></div></td>
+              <td>{p.total}</td><td>{p.done}</td>
+              <td style={{color:p.overdue?'var(--bad-ink)':'inherit',fontWeight:p.overdue?700:400}}>{p.overdue}</td>
+              <td style={{color:p.late?'var(--warn-ink)':'inherit'}}>{p.late}</td>
+              <td>{p.toReview}</td>
+              <td><div className="row"><div className="progress grow"><span style={{width:`${pc}%`,background:pc===100?'var(--ok)':p.m.color}}/></div><span className="muted" style={{fontSize:12,minWidth:34}}>{pc}%</span></div></td>
+            </tr>
+          );})}
+          {!people.length&&<tr><td colSpan={7} className="muted">Assign owners to tasks to see workload here.</td></tr>}
+        </tbody>
+      </table>
+    </div>
+  </>);
+}
+
+// ── Team ──────────────────────────────────────────────────────────────────────
+function TeamView({org,members,me,isAdmin,ro,seatsUsed,seatMax,tasks,reload,openBilling,guard}){
+  const [edit,setEdit]=useState(null);   // null | false (new) | member
+  const [inviteFor,setInviteFor]=useState(null);
+  const roleChip={owner:['chip-blue','Owner'],admin:['chip-violet','Admin'],member:['','Member']};
+  const remove=async m=>{
+    if(!guard())return;
+    const n=tasks.filter(t=>t.ownerId===m.id||t.reviewerId===m.id).length;
+    const ok=await ui.confirm({title:`Remove ${m.name}?`,body:`They’ll lose access to ${org.name}.${n?` ${n} task${n>1?'s':''} assigned to them will show as unassigned.`:''}`,confirmText:'Remove',danger:true});
+    if(!ok)return;
+    try{await MW.members.remove(m.id);await reload();ui.toast(`${m.name} removed`);}catch(e){ui.toast(e.message,'error');}
+  };
+  const full=seatsUsed>=seatMax;
+  return(
+    <div className="stack" style={{gap:16}}>
+      <div className="row wrap">
+        <div className="grow"><h1 style={{fontSize:24,fontWeight:800,letterSpacing:'-.02em'}}>Team</h1><p className="muted">Everyone who owns or reviews tasks in {org.name}.</p></div>
+        {isAdmin&&<button className="btn btn-primary" onClick={()=>guard()&&setEdit(false)}><Icon name="plus" size={16}/>Add person</button>}
+      </div>
+      <div className="card card-pad row wrap" style={{gap:16}}>
+        <div className="grow" style={{minWidth:200}}>
+          <div className="row"><b>{seatsUsed} of {seatMax} seats used</b>{full&&<span className="chip chip-warn">Full</span>}</div>
+          <div className="progress" style={{marginTop:8}}><span style={{width:`${Math.min(100,seatsUsed/seatMax*100)}%`,background:full?'var(--warn)':'var(--blue)'}}/></div>
+          <div className="hint" style={{marginTop:6}}>People with an email (who can sign in) use a seat. People added without an email are free.</div>
+        </div>
+        {isAdmin&&<button className="btn btn-outline btn-sm" onClick={openBilling}>Plans & seats</button>}
+      </div>
+      <div className="card" style={{overflowX:'auto'}}>
+        <table className="tbl">
+          <thead><tr><th>Name</th><th className="hide-sm">Email</th><th>Role</th><th>Status</th><th className="hide-sm">Tasks</th><th/></tr></thead>
+          <tbody>
+            {members.map(m=>{
+              const status=m.userId?['chip-ok','Active']:m.email?['chip-warn','Invited']:['','No login'];
+              const n=tasks.filter(t=>t.ownerId===m.id).length;
+              return(
+                <tr key={m.id}>
+                  <td><div className="row"><Avatar m={m} size={32}/><div><b>{m.name}</b>{m.id===me?.id&&<span className="faint"> (you)</span>}</div></div></td>
+                  <td className="hide-sm muted">{m.email||'—'}</td>
+                  <td><span className={`chip ${roleChip[m.role][0]}`}>{roleChip[m.role][1]}</span></td>
+                  <td><span className={`chip ${status[0]}`}>{status[1]}</span></td>
+                  <td className="hide-sm">{n}</td>
+                  <td style={{textAlign:'right',whiteSpace:'nowrap'}}>
+                    {isAdmin&&!m.userId&&m.email&&<button className="btn btn-ghost btn-sm" onClick={()=>setInviteFor(m)}><Icon name="link" size={15}/><span className="hide-sm">Invite link</span></button>}
+                    {isAdmin&&<Menu button={t=><button className="icon-btn" onClick={t} aria-label={`Actions for ${m.name}`}><Icon name="dots" size={18}/></button>}>
+                      <button className="menu-item" onClick={()=>guard()&&setEdit(m)}><Icon name="edit" size={16}/>Edit</button>
+                      {!m.userId&&<button className="menu-item" onClick={()=>guard()&&setEdit({...m,_invite:true})}><Icon name="mail" size={16}/>{m.email?'Change email':'Invite to sign in'}</button>}
+                      {m.role!=='owner'&&m.id!==me?.id&&<><div className="menu-sep"/><button className="menu-item" style={{color:'var(--bad-ink)'}} onClick={()=>remove(m)}><Icon name="trash" size={16}/>Remove</button></>}
+                    </Menu>}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <div className="card card-pad">
+        <div className="card-title">Roles</div>
+        <div className="grid-2" style={{marginTop:10}}>
+          <div className="row" style={{alignItems:'flex-start'}}><span className="chip chip-violet">Admin</span><span className="muted" style={{fontSize:13.5}}>Everything members can do, plus manage the team, workspace settings and billing.</span></div>
+          <div className="row" style={{alignItems:'flex-start'}}><span className="chip">Member</span><span className="muted" style={{fontSize:13.5}}>Add and edit tasks, update statuses and notes, manage categories and holidays.</span></div>
+        </div>
+      </div>
+      {edit!==null&&<MemberModal member={edit||null} org={org} full={full} seatMax={seatMax} onClose={()=>setEdit(null)} openBilling={openBilling}
+        onSaved={async(m,isNewInvite)=>{setEdit(null);await reload();if(isNewInvite)setInviteFor(m);}}/>}
+      {inviteFor&&<InviteModal member={inviteFor} org={org} onClose={()=>setInviteFor(null)}/>}
+    </div>
+  );
+}
+function MemberModal({member,org,full,seatMax,onClose,onSaved,openBilling}){
+  const isNew=!member;
+  const [f,setF]=useState({name:member?.name||'',email:member?.email||'',role:member?.role||'member',color:member?.color||MW.PALETTE[Math.floor(Math.random()*MW.PALETTE.length)]});
+  const [busy,setBusy]=useState(false);const [err,setErr]=useState('');
+  const addsSeat=f.email.trim()&&!(member&&member.email);
+  const save=async()=>{
+    setErr('');
+    if(!f.name.trim())return setErr('Please enter a name.');
+    if(f.email.trim()&&!/^\S+@\S+\.\S+$/.test(f.email.trim()))return setErr('Please enter a valid email, or leave it blank.');
+    if(addsSeat&&full)return setErr(`All ${seatMax} seats are in use. Upgrade your plan to invite more people, or add them without an email.`);
+    setBusy(true);
+    try{
+      if(isNew){const m=await MW.members.add(org.id,{name:f.name,email:f.email,role:f.role});ui.toast(`${f.name} added`,'success');onSaved(m,!!f.email.trim());}
+      else{await MW.members.update(member.id,{name:f.name.trim(),email:f.email.trim()||null,role:f.role,color:f.color});ui.toast('Saved','success');onSaved({...member,...f},!member.userId&&!!f.email.trim()&&f.email.trim()!==member.email);}
+    }catch(e){setErr(e.message);}finally{setBusy(false);}
+  };
+  return(
+    <Modal small onClose={onClose} title={isNew?'Add a person':member._invite?'Invite to sign in':'Edit person'}
+      footer={<><button className="btn btn-outline" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy} onClick={save}>{busy?'Saving…':isNew?'Add person':'Save'}</button></>}>
+      <Field label="Full name"><input className="input" value={f.name} onChange={e=>setF(p=>({...p,name:e.target.value}))} autoFocus={!member?._invite}/></Field>
+      <Field label="Email (optional)" hint="With an email they get an invite link to sign in. Leave blank to just assign them tasks.">
+        <input className="input" type="email" value={f.email} disabled={!!member?.userId} onChange={e=>setF(p=>({...p,email:e.target.value}))} placeholder="name@company.com" autoFocus={!!member?._invite}/>
+      </Field>
+      {member?.role!=='owner'&&<Field label="Role"><select className="select" value={f.role} onChange={e=>setF(p=>({...p,role:e.target.value}))}><option value="member">Member</option><option value="admin">Admin</option></select></Field>}
+      {!isNew&&<div className="field"><span className="label">Colour</span><div className="swatches">{MW.PALETTE.map(c=><button key={c} className={f.color===c?'on':''} style={{background:c}} onClick={()=>setF(p=>({...p,color:c}))} aria-label={c}/>)}</div></div>}
+      {err&&<div className="error-box">{err}{/seats/.test(err)&&<> <button className="link-btn" onClick={()=>{onClose();openBilling();}}>See plans</button></>}</div>}
+    </Modal>
+  );
+}
+function InviteModal({member,org,onClose}){
+  const [link,setLink]=useState('');
+  useEffect(()=>{MW.members.inviteLink(member).then(setLink).catch(e=>ui.toast(e.message,'error'));},[member]);
+  const copy=async()=>{try{await navigator.clipboard.writeText(link);ui.toast('Invite link copied','success');}catch(e){ui.toast('Select the link and copy it manually','error');}};
+  const subject=`Join ${org.name} on MonthWise`;
+  const body=`Hi ${member.name.split(' ')[0]},\n\nI've added you to ${org.name} on MonthWise, where we track our monthly tasks.\n\nCreate your account with this email (${member.email}) using the link below:\n${link}\n\nThanks!`;
+  return(
+    <Modal small onClose={onClose} title={`Invite ${member.name}`} sub="Share this link. When they sign up with their email they join automatically."
+      footer={<><a className="btn btn-outline" href={`mailto:${member.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}><Icon name="mail" size={16}/>Email invite</a><button className="btn btn-primary" onClick={copy} disabled={!link}><Icon name="copy" size={16}/>Copy link</button></>}>
+      <input className="input" readOnly value={link||'Creating link…'} onFocus={e=>e.target.select()}/>
+      <div className="hint">They can also simply sign up at MonthWise with <b>{member.email}</b> — they’ll be added to {org.name} automatically.</div>
+    </Modal>
+  );
+}
+
+// ── Settings ──────────────────────────────────────────────────────────────────
+function SettingsView(props){
+  const {tab,setTab}=props;
+  const tabs=[['workspace','building','Workspace'],['categories','layers','Categories'],['holidays','calendar','Holidays'],['billing','card','Plan & billing'],['account','user','Account']];
+  return(
+    <div className="settings">
+      <nav className="side-nav">{tabs.map(([k,i,l])=><button key={k} className={tab===k?'on':''} onClick={()=>setTab(k)}><Icon name={i} size={17}/>{l}</button>)}</nav>
+      <div className="stack" style={{gap:16,minWidth:0}}>
+        {tab==='workspace'&&<WorkspaceSettings {...props}/>}
+        {tab==='categories'&&<CategorySettings {...props}/>}
+        {tab==='holidays'&&<HolidaySettings {...props}/>}
+        {tab==='billing'&&<BillingSettings {...props}/>}
+        {tab==='account'&&<AccountSettings {...props}/>}
+      </div>
+    </div>
+  );
+}
+function WorkspaceSettings({org,setOrg,isAdmin,onExport,onOrgDeleted,me,guard}){
+  const [name,setName]=useState(org.name);
+  const upd=async patch=>{if(!guard())return;try{await MW.orgs.update(org.id,patch);setOrg(o=>({...o,...patch}));ui.toast('Saved','success');}catch(e){ui.toast(e.message,'error');}};
+  const del=async()=>{
+    const ok=await ui.confirm({title:`Delete ${org.name}?`,body:'This permanently deletes the workspace, all tasks, statuses and team members for everyone. This cannot be undone.',confirmText:'Delete workspace',danger:true});
+    if(!ok)return;
+    try{await MW.orgs.remove(org.id);ui.toast('Workspace deleted');onOrgDeleted();}catch(e){ui.toast(e.message,'error');}
+  };
+  return(<>
+    <div className="card card-pad stack">
+      <div><div className="card-title">Workspace</div><div className="card-sub">{isAdmin?'Basic details and deadline rules.':'Only owners and admins can change these settings.'}</div></div>
+      <Field label="Name"><div className="row"><input className="input" value={name} disabled={!isAdmin} onChange={e=>setName(e.target.value)}/>{isAdmin&&name.trim()&&name!==org.name&&<button className="btn btn-primary" onClick={()=>upd({name:name.trim()})}>Save</button>}</div></Field>
+      <Field label="What you track"><select className="select" value={org.useCase||'other'} disabled={!isAdmin} onChange={e=>upd({useCase:e.target.value})}>{USE_CASES.map(u=><option key={u.id} value={u.id}>{u.title}</option>)}</select></Field>
+      <div className="field"><span className="label">Deadlines fall in</span>
+        <div className="choice-grid">
+          <button className={`choice ${org.deadlineMode!=='next'?'on':''}`} disabled={!isAdmin} onClick={()=>upd({deadlineMode:'same'})}><span className="ic"><Icon name="calendar" size={18}/></span><span><b>The same month</b><small>March tasks are due in March.</small></span></button>
+          <button className={`choice ${org.deadlineMode==='next'?'on':''}`} disabled={!isAdmin} onClick={()=>upd({deadlineMode:'next'})}><span className="ic"><Icon name="calc" size={18}/></span><span><b>The following month</b><small>Closing March? Due in April.</small></span></button>
+        </div>
+      </div>
+      <div className="row"><div className="grow"><b>Skip weekends</b><div className="hint">Deadlines on Saturday or Sunday move to the next working day.</div></div><Toggle on={org.skipWeekends!==false} disabled={!isAdmin} onChange={v=>upd({skipWeekends:v})}/></div>
+    </div>
+    <div className="card card-pad row wrap">
+      <div className="grow"><div className="card-title">Export</div><div className="card-sub">Download the selected month and a full-year summary as an Excel workbook.</div></div>
+      <button className="btn btn-outline" onClick={onExport}><Icon name="download" size={16}/>Export to Excel</button>
+    </div>
+    {me.role==='owner'&&<div className="card card-pad row wrap danger-zone">
+      <div className="grow"><div className="card-title" style={{color:'var(--bad-ink)'}}>Delete workspace</div><div className="card-sub">Permanently remove {org.name} and all of its data.</div></div>
+      <button className="btn btn-danger" onClick={del}><Icon name="trash" size={16}/>Delete workspace</button>
+    </div>}
+  </>);
+}
+function CategorySettings({cfg,saveCfg,tpl,mtasks,setMtasks,orgId,org,guard}){
+  const [nw,setNw]=useState('');
+  const cats=cfg.cats;
+  const used=name=>tpl.filter(t=>(t.category||'')===name).length;
+  const rename=async(i,to)=>{
+    to=to.trim();const from=cats[i].name;if(!to||to===from)return;
+    if(cats.some(c=>c.name===to))return ui.toast('That category already exists','error');
+    if(!guard())return;
+    await saveCfg('cats',cats.map((c,j)=>j===i?{...c,name:to}:c));
+    await saveCfg('template',tpl.map(t=>t.category===from?{...t,category:to}:t));
+    try{await MW.tasks.renameCategory(orgId,from,to);}catch(e){ui.toast(e.message,'error');}
+    setMtasks(p=>Object.fromEntries(Object.entries(p).map(([k,a])=>[k,a.map(t=>t.category===from?{...t,category:to}:t)])));
+  };
+  const remove=async i=>{
+    const c=cats[i];const n=used(c.name);
+    if(n&&!(await ui.confirm({title:`Delete “${c.name}”?`,body:`${n} task${n>1?'s':''} in this category will move to “General”. The tasks themselves are kept.`,confirmText:'Delete category',danger:true})))return;
+    if(!guard())return;
+    await saveCfg('cats',cats.filter((_,j)=>j!==i));
+    if(n){await saveCfg('template',tpl.map(t=>t.category===c.name?{...t,category:''}:t));try{await MW.tasks.renameCategory(orgId,c.name,'');}catch(e){}setMtasks(p=>Object.fromEntries(Object.entries(p).map(([k,a])=>[k,a.map(t=>t.category===c.name?{...t,category:''}:t)])));}
+  };
+  const move=(i,d)=>{const j=i+d;if(j<0||j>=cats.length)return;const a=[...cats];[a[i],a[j]]=[a[j],a[i]];saveCfg('cats',a);};
+  const add=name=>{name=(name||nw).trim();if(!name)return;if(cats.some(c=>c.name===name))return ui.toast('That category already exists','error');saveCfg('cats',[...cats,{name,color:CAT_COLORS[cats.length%CAT_COLORS.length]}]);setNw('');};
+  const sugg=(USE_CASES.find(u=>u.id===org.useCase)||USE_CASES[3]).cats.filter(c=>!cats.some(x=>x.name===c));
+  return(
+    <div className="card card-pad stack">
+      <div><div className="card-title">Categories</div><div className="card-sub">Group related tasks on your checklist. Drag order is the order they appear.</div></div>
+      <div>
+        {!cats.length&&<div className="muted" style={{padding:'10px 0'}}>No categories yet — tasks appear under “General”.</div>}
+        {cats.map((c,i)=>(
+          <div className="list-row" key={c.name}>
+            <input type="color" className="color-in" value={c.color} onChange={e=>saveCfg('cats',cats.map((x,j)=>j===i?{...x,color:e.target.value}:x))} aria-label="Colour"/>
+            <input className="input grow" defaultValue={c.name} onBlur={e=>rename(i,e.target.value)} onKeyDown={e=>e.key==='Enter'&&e.target.blur()}/>
+            <span className="faint hide-sm" style={{fontSize:12,minWidth:54}}>{used(c.name)} task{used(c.name)===1?'':'s'}</span>
+            <button className="icon-btn" onClick={()=>move(i,-1)} disabled={i===0} aria-label="Move up"><Icon name="up" size={16}/></button>
+            <button className="icon-btn" onClick={()=>move(i,1)} disabled={i===cats.length-1} aria-label="Move down"><Icon name="down" size={16}/></button>
+            <button className="icon-btn" onClick={()=>remove(i)} aria-label="Delete"><Icon name="trash" size={16}/></button>
+          </div>
+        ))}
+      </div>
+      <div className="row"><input className="input" value={nw} onChange={e=>setNw(e.target.value)} placeholder="New category name" onKeyDown={e=>e.key==='Enter'&&add()}/><button className="btn btn-primary" onClick={()=>add()} disabled={!nw.trim()}>Add</button></div>
+      {sugg.length>0&&<div className="stack" style={{gap:8}}><span className="hint">Suggestions</span><div className="sugg">{sugg.map(s=><button key={s} onClick={()=>add(s)}><Icon name="plus" size={14}/>{s}</button>)}</div></div>}
+    </div>
+  );
+}
+function HolidaySettings({cfg,saveCfg,year:curYear}){
+  const [y,setY]=useState(curYear);
+  const [date,setDate]=useState('');const [name,setName]=useState('');
+  const hol=cfg.holidays||{};
+  const list=[];MONTHS.forEach((_,m)=>(hol[monthKey(y,m)]||[]).forEach(h=>list.push({m,...h})));
+  const addOne=(map,m,day,nm)=>{const k=monthKey(y,m);const a=map[k]||[];if(a.some(h=>h.day===day))return map;return{...map,[k]:[...a,{day,name:nm}].sort((p,q)=>p.day-q.day)};};
+  const add=()=>{
+    if(!date||!name.trim())return;const [yy,mm,dd]=date.split('-').map(Number);
+    const k=monthKey(yy,mm-1);const a=hol[k]||[];
+    if(a.some(h=>h.day===dd))return ui.toast('There is already a holiday on that day','error');
+    saveCfg('holidays',{...hol,[k]:[...a,{day:dd,name:name.trim()}].sort((p,q)=>p.day-q.day)});setDate('');setName('');if(yy!==y)setY(yy);
+  };
+  const addUS=()=>{let map={...hol};US_HOLIDAYS(y).forEach(([m,d,n])=>{map=addOne(map,m,d,n);});saveCfg('holidays',map);ui.toast(`US holidays for ${y} added`,'success');};
+  const del=(m,day)=>{const k=monthKey(y,m);saveCfg('holidays',{...hol,[k]:(hol[k]||[]).filter(h=>h.day!==day)});};
+  return(
+    <div className="card card-pad stack">
+      <div className="row wrap"><div className="grow"><div className="card-title">Holidays</div><div className="card-sub">Deadlines that land on a holiday move to the next working day.</div></div>
+        <div className="row"><button className="icon-btn" onClick={()=>setY(v=>v-1)} aria-label="Previous year"><Icon name="left"/></button><b style={{minWidth:48,textAlign:'center'}}>{y}</b><button className="icon-btn" onClick={()=>setY(v=>v+1)} aria-label="Next year"><Icon name="right"/></button></div>
+      </div>
+      <div>
+        {!list.length&&<div className="muted" style={{padding:'10px 0'}}>No holidays for {y} yet.</div>}
+        {list.map(h=>(
+          <div className="list-row" key={h.m+'-'+h.day}>
+            <span className="chip chip-blue" style={{minWidth:86,justifyContent:'center'}}>{fmtDate(new Date(y,h.m,h.day),{weekday:'short',month:'short',day:'numeric'})}</span>
+            <span className="grow">{h.name}</span>
+            <button className="icon-btn" onClick={()=>del(h.m,h.day)} aria-label="Remove"><Icon name="trash" size={16}/></button>
+          </div>
+        ))}
+      </div>
+      <div className="row wrap" style={{alignItems:'flex-end'}}>
+        <div style={{width:170}}><Field label="Date"><input type="date" className="input" value={date} onChange={e=>setDate(e.target.value)}/></Field></div>
+        <div className="grow" style={{minWidth:160}}><Field label="Name"><input className="input" value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. Company offsite" onKeyDown={e=>e.key==='Enter'&&add()}/></Field></div>
+        <button className="btn btn-primary" onClick={add} disabled={!date||!name.trim()}>Add</button>
+      </div>
+      <div><button className="btn btn-outline btn-sm" onClick={addUS}><Icon name="flag" size={15}/>Add US federal holidays for {y}</button></div>
+    </div>
+  );
+}
+function BillingSettings({org,acc,isAdmin,choosePlan,restorePurchases,reloadOrg}){
+  const nativeBilling=window.MonthWiseNativeBilling;
+  const [interval,setInterval]=useState('monthly');
+  const plan=(CFG.plans||[]).find(p=>p.id===org.plan);
+  const statusText={trial:`Free trial — ${acc.daysLeft} day${acc.daysLeft===1?'':'s'} left (ends ${fmtDate(new Date(org.trialEndsAt),{month:'long',day:'numeric'})})`,active:`${plan?plan.name:'Paid'} plan — active`,past_due:'Payment past due',canceling:`Canceled — access until ${org.currentPeriodEnd?fmtDate(new Date(org.currentPeriodEnd)):''}`,expired:'Trial ended — workspace is read-only'}[acc.state];
+  const manage=()=>{if(CFG.customerPortalUrl)window.open(CFG.customerPortalUrl,'_blank','noopener');else ui.toast('Add your Stripe customer portal link to config.js','error');};
+  const cancelDemo=async()=>{if(await ui.confirm({title:'Cancel subscription (demo)?',body:'In demo mode this simply marks the plan as canceled.',confirmText:'Cancel plan',danger:true})){await MW.billing.cancel(org.id);await reloadOrg();}};
+  return(<>
+    <div className="card card-pad row wrap" style={{gap:16}}>
+      <div style={{width:44,height:44,borderRadius:12,background:acc.state==='expired'?'var(--bad-50)':'var(--blue-50)',color:acc.state==='expired'?'var(--bad)':'var(--blue)',display:'flex',alignItems:'center',justifyContent:'center'}}><Icon name={acc.state==='active'?'shield':acc.state==='expired'?'lock':'sparkle'} size={22}/></div>
+      <div className="grow"><div className="card-title">{statusText}</div><div className="card-sub">{acc.state==='trial'?'Full access to every feature. Choose a plan any time — you won’t lose a thing.':acc.state==='expired'?'Subscribe to unlock editing again. All your data is safe.':'Thank you for using MonthWise.'}</div></div>
+      {isAdmin&&acc.state==='active'&&MW.mode==='cloud'&&!IS_NATIVE&&<button className="btn btn-outline" onClick={manage}>Manage subscription</button>}
+      {isAdmin&&IS_NATIVE&&nativeBilling&&<>
+        <button className="btn btn-outline" onClick={restorePurchases}>Restore purchases</button>
+        {acc.state==='active'&&<a className="btn btn-outline" href={nativeBilling.manageUrl} target="_blank" rel="noopener">Manage subscription</a>}
+      </>}
+      {isAdmin&&acc.state==='active'&&MW.mode==='local'&&<button className="btn btn-outline" onClick={cancelDemo}>Cancel (demo)</button>}
+    </div>
+    <div className="card card-pad">
+      <div className="card-title">{acc.state==='active'?'Change plan':'Choose a plan'}</div>
+      {!isAdmin&&<div className="card-sub">Only the workspace owner or an admin can change the plan.</div>}
+      <IntervalToggle interval={interval} setInterval={setInterval}/>
+      <PlansGrid interval={interval} current={acc.state==='active'?org.plan:null} cta="Choose plan" disabled={!isAdmin} onChoose={choosePlan}/>
+      <p className="hint" style={{marginTop:14,textAlign:'center'}}>Prices per workspace{MW.mode==='local'?' · Demo mode: no payment is taken':IS_NATIVE?' · Billed through your Apple ID · Renews automatically until canceled in Settings':' · Secure checkout by Stripe'} · Cancel anytime</p>
+      <LegalLinks/>
+    </div>
+  </>);
+}
+function AccountSettings({user,me,org,onSignOut,onUserChanged,reload}){
+  const [name,setName]=useState(user.name);const [pw,setPw]=useState('');
+  const saveName=async()=>{try{await MW.auth.updateProfile({name:name.trim()});if(me?.id)await MW.members.update(me.id,{name:name.trim()}).catch(()=>{});onUserChanged({...user,name:name.trim()});reload();ui.toast('Saved','success');}catch(e){ui.toast(e.message,'error');}};
+  const savePw=async()=>{if(pw.length<8)return ui.toast('Use at least 8 characters','error');try{await MW.auth.updatePassword(pw);setPw('');ui.toast('Password updated','success');}catch(e){ui.toast(e.message,'error');}};
+  const delAcc=async()=>{
+    const ok=await ui.confirm({title:'Delete your account?',body:'Your login is removed permanently. Any workspace you own is deleted along with all of its data. Workspaces owned by others are not affected. This cannot be undone.',confirmText:'Delete my account',danger:true});
+    if(!ok)return;
+    try{await MW.auth.deleteAccount();ui.toast('Your account was deleted');onSignOut(true);}catch(e){ui.toast(e.message,'error');}
+  };
+  return(<>
+    <div className="card card-pad stack">
+      <div className="card-title">Profile</div>
+      <Field label="Full name"><div className="row"><input className="input" value={name} onChange={e=>setName(e.target.value)}/>{name.trim()&&name!==user.name&&<button className="btn btn-primary" onClick={saveName}>Save</button>}</div></Field>
+      <Field label="Email"><input className="input" value={user.email} disabled/></Field>
+    </div>
+    <div className="card card-pad stack">
+      <div className="card-title">Password</div>
+      <Field label="New password"><div className="row"><PasswordInput value={pw} onChange={setPw} autoComplete="new-password" placeholder="At least 8 characters"/><button className="btn btn-primary" disabled={!pw} onClick={savePw}>Update</button></div></Field>
+    </div>
+    <div className="card card-pad row wrap">
+      <div className="grow"><div className="card-title">Sign out</div><div className="card-sub">Signed in as {user.email}</div></div>
+      <button className="btn btn-outline" onClick={()=>onSignOut()}><Icon name="logout" size={16}/>Sign out</button>
+    </div>
+    <div className="card card-pad row wrap danger-zone">
+      <div className="grow"><div className="card-title" style={{color:'var(--bad-ink)'}}>Delete account</div><div className="card-sub">Permanently delete your login and any workspace you own.</div></div>
+      <button className="btn btn-danger" onClick={delAcc}><Icon name="trash" size={16}/>Delete account</button>
+    </div>
+    {MW.mode==='local'&&<div className="card card-pad row wrap">
+      <div className="grow"><div className="card-title">Reset demo</div><div className="card-sub">Erase every demo account and workspace stored in this browser.</div></div>
+      <button className="btn btn-danger" onClick={async()=>{if(await ui.confirm({title:'Erase all demo data?',body:'Every account and workspace saved in this browser will be removed.',confirmText:'Erase everything',danger:true})){await MW.resetDemo();location.reload();}}}>Erase demo data</button>
+    </div>}
+  </>);
+}
+
+// ── Paywall & help ────────────────────────────────────────────────────────────
+function Paywall({acc,isAdmin,org,onClose,choosePlan}){
+  const [interval,setInterval]=useState('monthly');
+  return(
+    <Modal wide onClose={onClose} title={acc.state==='expired'?'Your free month has ended':'Choose a plan'}
+      sub={acc.state==='expired'?`Thanks for trying MonthWise! ${org.name} is now read-only — nothing has been deleted. Pick a plan to keep closing your months.`:'Upgrade any time.'}>
+      {!isAdmin&&<div className="info-box">Only the workspace owner or an admin can subscribe. Let them know — everything is waiting right where you left it.</div>}
+      <IntervalToggle interval={interval} setInterval={setInterval}/>
+      <PlansGrid interval={interval} cta="Subscribe" disabled={!isAdmin} onChoose={choosePlan}/>
+      <div className="hint" style={{textAlign:'center'}}>Cancel anytime · Prices per workspace</div>
+      <LegalLinks/>
+    </Modal>
+  );
+}
+function HelpCenter({org,onClose,onTour}){
+  const topics=[
+    ['list','Your monthly checklist','Each month has its own copy of your task list. When a new month starts, MonthWise copies your current task list into it automatically. Past months keep their tasks, owners and statuses exactly as they were — perfect for audits.'],
+    ['plus','Adding and editing tasks','Tap “Add task”. Give it a name, category, owner, optional reviewer, start day and due day. When editing, choose whether the change applies to this month and later months, or only this month. Earlier months are never changed.'],
+    ['check','Completing tasks & reviews','Tick the box to mark a task done (owner and reviewer). For a two-step sign-off, open Status: the owner marks their part Done, and the task shows “In review” until the reviewer marks it Done too. The completion date is filled in automatically and can be changed.'],
+    ['calendar','How deadlines work',`${org.deadlineMode==='next'?'This workspace uses “following month” deadlines: when you close March, tasks are due in April.':'This workspace uses “same month” deadlines: March tasks are due in March.'} Due dates on weekends or holidays move to the next working day. Choose “End of month” to always use the last day. Need a one-off change? Open Status and set a deadline for this month only.`],
+    ['alert','Overdue vs. late','“Overdue” means the deadline passed and the task still isn’t done. “Late” means it was completed, but after its deadline. The dashboard tracks both, plus your on-time rate.'],
+    ['users','Team, roles and invites','Add people from the Team page. With an email they get an invite link — or they can simply sign up with that email and join automatically. Without an email they can still be assigned tasks. Admins manage the team, workspace settings and billing.'],
+    ['download','Exporting','Use Export (on the checklist or in Settings → Workspace) to download the month plus a full-year summary as an Excel workbook.'],
+    ['card','Trial and billing',`Every workspace starts with ${CFG.trialDays||30} days free. Choose a plan in Settings → Plan & billing. If the trial ends without a plan, the workspace turns read-only — nothing is deleted.`],
+  ];
+  return(
+    <Modal wide onClose={onClose} title="Help & how-to guides" sub="Everything you need to run your month in MonthWise."
+      footer={<>{CFG.supportEmail&&<a className="btn btn-outline" href={`mailto:${CFG.supportEmail}`}><Icon name="mail" size={16}/>Contact support</a>}<button className="btn btn-primary" onClick={onTour}><Icon name="play" size={15}/>Take the guided tour</button></>}>
+      <div className="faq" style={{margin:0,maxWidth:'none'}}>
+        {topics.map(([i,t,b],k)=><details key={t} open={k===0}><summary><span className="row"><Icon name={i} size={18} style={{color:'var(--blue)'}}/>{t}</span><Icon name="down" size={18}/></summary><p>{b}</p></details>)}
+      </div>
+    </Modal>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  ROOT — routing between landing, auth, setup and the workspace
+// ══════════════════════════════════════════════════════════════════════════════
+function Root(){
+  const [phase,setPhase]=useState('boot');     // boot | landing | auth | recovery | setup | app
+  const [authMode,setAuthMode]=useState('signin');
+  const [user,setUser]=useState(null);
+  const [mships,setMships]=useState([]);
+  const [orgId,setOrgId]=useState(null);
+  const [tourReq,setTourReq]=useState(false);
+  const [intro,setIntro]=useState(false);
+  const [creating,setCreating]=useState(false);
+  const [invite]=useState(()=>{const t=new URLSearchParams(location.search).get('invite');if(t){session.set('invite',t);history.replaceState(null,'',location.pathname+location.hash);}return t||session.get('invite');});
+  const recovery=useRef(MW.recovery);
+
+  const route=useCallback(async(opts={})=>{
+    try{
+      const u=await MW.auth.getUser();setUser(u);
+      if(!u){setPhase(invite?'auth':(IS_STANDALONE?'auth':'landing'));if(invite)setAuthMode('signup');return;}
+      if(recovery.current){setPhase('recovery');return;}
+      let joined=null;
+      const inv=session.get('invite');
+      if(inv){
+        try{joined=await MW.members.acceptInvite(inv);ui.toast('Welcome aboard — you joined the team!','success');}
+        catch(e){ui.toast(e.message,'error');}
+        session.set('invite',null);
+      }
+      const ms=await MW.orgs.mine();setMships(ms);
+      if(!ms.length){setPhase('setup');return;}
+      const want=opts.orgId||joined||prefs.get('org:'+u.id);
+      const pick=ms.find(x=>x.org.id===want)||ms[0];
+      setOrgId(pick.org.id);prefs.set('org:'+u.id,pick.org.id);
+      if(!prefs.get('tour:'+u.id,false))setTourReq(true);   // first visit on this device → offer the walkthrough
+      if(!prefs.get('introSeen',false)){setIntro(true);}
+      setPhase('app');
+    }catch(e){console.error(e);ui.toast('Something went wrong: '+(e.message||e),'error');setPhase(IS_STANDALONE?'auth':'landing');}
+  },[invite]);
+  useEffect(()=>{route();},[route]);
+
+  const signOut=async(already)=>{if(!already)await MW.auth.signOut();setUser(null);setMships([]);setOrgId(null);setAuthMode('signin');setPhase(IS_STANDALONE?'auth':'landing');window.scrollTo(0,0);};
+  const finishIntro=()=>{prefs.set('introSeen',true);setIntro(false);};
+  const mship=mships.find(x=>x.org.id===orgId);
+
+  let content=null;
+  if(phase==='boot') content=<BootSplash/>;
+  else if(phase==='landing') content=<Landing onStart={()=>{setAuthMode('signup');setPhase('auth');window.scrollTo(0,0);}} onSignIn={()=>{setAuthMode('signin');setPhase('auth');window.scrollTo(0,0);}}/>;
+  else if(phase==='auth') content=<AuthScreen mode={authMode} setMode={setAuthMode} invite={!!invite} onDone={()=>route()} onBack={IS_STANDALONE?null:()=>setPhase('landing')}/>;
+  else if(phase==='recovery') content=<SetPasswordScreen onDone={()=>{recovery.current=false;route();}}/>;
+  else if(phase==='setup'||creating) content=<SetupWizard user={user} onSignOut={()=>signOut()} onCancel={creating?()=>setCreating(false):null}
+    onDone={async(id,tour)=>{setCreating(false);setTourReq(tour);if(!tour)prefs.set('tour:'+user.id,true);await route({orgId:id});}}/>;
+  else if(phase==='app'&&mship) content=<Workspace key={orgId} user={user} mship={mship} mships={mships}
+    onSwitchOrg={id=>{prefs.set('org:'+user.id,id);setOrgId(id);}} onNewOrg={()=>setCreating(true)} onSignOut={signOut}
+    startTour={tourReq&&!intro} onTourStarted={()=>setTourReq(false)} onReplayIntro={()=>setIntro(true)}
+    onUserChanged={u=>setUser(u)} onOrgDeleted={()=>route()}/>;
+  else content=<BootSplash/>;
+
+  return(<>
+    {content}
+    {intro&&<IntroSplash onDone={finishIntro}/>}
+    <UIHost/>
+  </>);
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<Root/>);
+</script>
+<script>
+  if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+    window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});
+  }
+</script>
+</body>
+</html>

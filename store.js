@@ -1,0 +1,390 @@
+// ─────────────────────────────────────────────────────────────────────────────
+//  MonthWise data layer
+//  One API, two backends:
+//    • "cloud" – Supabase (real accounts, multi-user, real-time)  → config.js keys set
+//    • "local" – browser storage demo mode (single device)         → config.js keys blank
+//  The UI only talks to window.MonthWise, never to a backend directly.
+// ─────────────────────────────────────────────────────────────────────────────
+(function () {
+  const CFG = window.MONTHWISE_CONFIG || {};
+  // Captured before Supabase consumes the URL hash of a password-reset link.
+  const RECOVERY = /type=recovery/.test(location.hash);
+  const PALETTE = ['#1170F3', '#0A4488', '#12B76A', '#F79009', '#7A5AF8', '#E5484D', '#0BA5EC', '#DD2590', '#15B79E', '#6172F3'];
+
+  // ── Shared helpers ──────────────────────────────────────────────────────────
+  function uuid() {
+    if (window.crypto && crypto.randomUUID) { try { return crypto.randomUUID(); } catch (e) { /* insecure context */ } }
+    const b = new Uint8Array(16); crypto.getRandomValues(b);
+    b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+    const h = [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+  }
+  function initialsOf(name) {
+    const parts = (name || '?').trim().split(/\s+/).filter(Boolean);
+    return ((parts[0] || '?')[0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
+  }
+  function colorFor(seed) {
+    let h = 0; for (const ch of String(seed || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return PALETTE[h % PALETTE.length];
+  }
+  const normEmail = e => (e || '').trim().toLowerCase();
+  const addDays = (d, n) => new Date(d.getTime() + n * 864e5);
+
+  // Subscription / trial state for a workspace — the single source of truth the UI gates on.
+  function accessOf(org) {
+    if (!org) return { state: 'none', canWrite: false, daysLeft: 0 };
+    const now = Date.now();
+    const trialEnd = org.trialEndsAt ? new Date(org.trialEndsAt).getTime() : 0;
+    const periodEnd = org.currentPeriodEnd ? new Date(org.currentPeriodEnd).getTime() : 0;
+    const s = org.subscriptionStatus;
+    if (s === 'active') return { state: 'active', canWrite: true, daysLeft: null };
+    if (s === 'past_due') return { state: 'past_due', canWrite: true, daysLeft: null };
+    if (s === 'canceled' && periodEnd > now) return { state: 'canceling', canWrite: true, daysLeft: Math.ceil((periodEnd - now) / 864e5) };
+    if (s === 'trialing' && trialEnd > now) return { state: 'trial', canWrite: true, daysLeft: Math.max(1, Math.ceil((trialEnd - now) / 864e5)) };
+    return { state: 'expired', canWrite: false, daysLeft: 0 };
+  }
+  function seatLimit(org) {
+    const a = accessOf(org);
+    if (a.state === 'trial' || a.state === 'expired') return CFG.trialSeats || 15;
+    const p = (CFG.plans || []).find(x => x.id === org.plan);
+    return p ? p.seats : (CFG.trialSeats || 15);
+  }
+  // Public web address of the app. Inside the iPhone app the page runs from capacitor://localhost,
+  // so links that leave the device (invites, email confirmations, password resets) use config.appUrl.
+  const IS_WEB = /^https?:$/.test(location.protocol);
+  const WEB_BASE = IS_WEB ? `${location.origin}${location.pathname}` : (CFG.appUrl || '');
+  function inviteUrl(token) {
+    return `${CFG.appUrl || WEB_BASE}?invite=${encodeURIComponent(token)}`;
+  }
+
+  // ════════════════════════════════════════════════════════════════════════════
+  //  LOCAL (demo) BACKEND — everything lives in localStorage on this device
+  // ════════════════════════════════════════════════════════════════════════════
+  function createLocal() {
+    const KEY = 'monthwise:v1';
+    const blank = () => ({ users: [], session: null, orgs: [], members: [], config: {}, monthTasks: {}, statuses: {} });
+    let memory = null; // fallback when storage is blocked (private mode etc.)
+    const read = () => {
+      try { const raw = localStorage.getItem(KEY); return raw ? { ...blank(), ...JSON.parse(raw) } : (memory || blank()); }
+      catch (e) { return memory || blank(); }
+    };
+    const write = db => { memory = db; try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { /* memory only */ } };
+    const tx = fn => { const db = read(); const out = fn(db); write(db); return out; };
+    const authListeners = new Set();
+    const emitAuth = () => authListeners.forEach(cb => { try { cb(); } catch (e) { console.error(e); } });
+
+    async function hash(pw) {
+      try {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('mw-demo:' + pw));
+        return [...new Uint8Array(buf)].map(x => x.toString(16).padStart(2, '0')).join('');
+      } catch (e) { let h = 0; for (const c of pw) h = (h * 33 + c.charCodeAt(0)) >>> 0; return 'x' + h; }
+    }
+    const pubUser = u => u && ({ id: u.id, email: u.email, name: u.name });
+    const claimByEmail = (db, user) => {
+      db.members.forEach(m => { if (!m.userId && m.email && normEmail(m.email) === normEmail(user.email)) m.userId = user.id; });
+    };
+
+    return {
+      mode: 'local',
+      auth: {
+        async getUser() { const db = read(); return pubUser(db.users.find(u => u.id === db.session)); },
+        async signUp({ name, email, password }) {
+          const pw = await hash(password);
+          return tx(db => {
+            if (db.users.some(u => normEmail(u.email) === normEmail(email))) throw new Error('An account with this email already exists. Try signing in.');
+            const u = { id: uuid(), email: email.trim(), name: name.trim(), pw };
+            db.users.push(u); db.session = u.id; claimByEmail(db, u);
+            setTimeout(emitAuth);
+            return { user: pubUser(u), needsConfirm: false };
+          });
+        },
+        async signIn({ email, password }) {
+          const pw = await hash(password);
+          return tx(db => {
+            const u = db.users.find(x => normEmail(x.email) === normEmail(email));
+            if (!u || u.pw !== pw) throw new Error('Incorrect email or password.');
+            db.session = u.id; claimByEmail(db, u); setTimeout(emitAuth);
+            return pubUser(u);
+          });
+        },
+        async signOut() { tx(db => { db.session = null; }); emitAuth(); },
+        async resetPassword() { throw new Error('Password reset emails need the cloud backend. In demo mode, create a new account instead.'); },
+        async updatePassword(pw) { const h = await hash(pw); tx(db => { const u = db.users.find(x => x.id === db.session); if (u) u.pw = h; }); },
+        async updateProfile({ name }) { tx(db => { const u = db.users.find(x => x.id === db.session); if (u) u.name = name; }); },
+        onChange(cb) { authListeners.add(cb); return () => authListeners.delete(cb); },
+        async deleteAccount() {
+          tx(db => {
+            const uid = db.session;
+            const owned = db.members.filter(m => m.userId === uid && m.role === 'owner').map(m => m.orgId);
+            owned.forEach(id => purgeOrg(db, id));
+            db.members = db.members.filter(m => m.userId !== uid);
+            db.users = db.users.filter(u => u.id !== uid);
+            db.session = null;
+          });
+          emitAuth();
+        },
+      },
+      orgs: {
+        async mine() {
+          const db = read(); const uid = db.session; if (!uid) return [];
+          return db.members.filter(m => m.userId === uid)
+            .map(m => ({ member: { ...m }, org: db.orgs.find(o => o.id === m.orgId) }))
+            .filter(x => x.org)
+            .sort((a, b) => (a.org.createdAt < b.org.createdAt ? -1 : 1));
+        },
+        async create({ name, useCase, deadlineMode, ownerName }) {
+          return tx(db => {
+            const u = db.users.find(x => x.id === db.session);
+            const now = new Date();
+            const org = {
+              id: uuid(), name, useCase, deadlineMode, skipWeekends: true, plan: 'trial', subscriptionStatus: 'trialing',
+              trialEndsAt: addDays(now, CFG.trialDays || 30).toISOString(), currentPeriodEnd: null, createdAt: now.toISOString(),
+            };
+            db.orgs.push(org);
+            const nm = ownerName || u.name;
+            db.members.push({ id: uuid(), orgId: org.id, userId: u.id, name: nm, email: u.email, initials: initialsOf(nm), color: PALETTE[0], role: 'owner', inviteToken: uuid(), createdAt: now.toISOString() });
+            return { ...org };
+          });
+        },
+        async update(orgId, patch) { tx(db => { const o = db.orgs.find(x => x.id === orgId); if (o) Object.assign(o, patch); }); },
+        async get(orgId) { return { ...read().orgs.find(o => o.id === orgId) }; },
+        async remove(orgId) { tx(db => purgeOrg(db, orgId)); },
+      },
+      members: {
+        async list(orgId) { return read().members.filter(m => m.orgId === orgId).map(m => ({ ...m })); },
+        async add(orgId, { name, email, role }) {
+          return tx(db => {
+            if (email && db.members.some(m => m.orgId === orgId && normEmail(m.email) === normEmail(email))) throw new Error('Someone with this email is already on the team.');
+            const existing = email && db.users.find(u => normEmail(u.email) === normEmail(email));
+            const m = { id: uuid(), orgId, userId: existing ? existing.id : null, name: name.trim(), email: (email || '').trim() || null, initials: initialsOf(name), color: colorFor(name + db.members.length), role: role || 'member', inviteToken: uuid(), createdAt: new Date().toISOString() };
+            db.members.push(m); return { ...m };
+          });
+        },
+        async update(id, patch) {
+          tx(db => {
+            const m = db.members.find(x => x.id === id); if (!m) return;
+            if (m.role === 'owner' && patch.role && patch.role !== 'owner') throw new Error('The workspace owner cannot be demoted.');
+            if (patch.role === 'owner' && m.role !== 'owner') throw new Error('There can only be one owner.');
+            Object.assign(m, patch);
+            if (patch.name && !patch.initials) m.initials = initialsOf(patch.name);
+          });
+        },
+        async remove(id) {
+          tx(db => {
+            const m = db.members.find(x => x.id === id);
+            if (m && m.role === 'owner') throw new Error('The workspace owner cannot be removed.');
+            db.members = db.members.filter(x => x.id !== id);
+          });
+        },
+        async inviteLink(member) { return inviteUrl(member.inviteToken); },
+        async acceptInvite(token) {
+          return tx(db => {
+            const m = db.members.find(x => x.inviteToken === token);
+            if (!m) throw new Error('This invite link is no longer valid.');
+            if (m.userId && m.userId !== db.session) throw new Error('This invite has already been used.');
+            if (db.members.some(x => x.orgId === m.orgId && x.userId === db.session && x.id !== m.id)) return m.orgId; // already a member
+            const u = db.users.find(x => x.id === db.session);
+            m.userId = db.session; if (!m.email && u) m.email = u.email;
+            return m.orgId;
+          });
+        },
+      },
+      config: {
+        async load(orgId) { return { ...(read().config[orgId] || {}) }; },
+        async save(orgId, key, value) { tx(db => { (db.config[orgId] = db.config[orgId] || {})[key] = value; }); },
+      },
+      tasks: {
+        async loadYear(orgId, year) {
+          const all = read().monthTasks[orgId] || {}; const out = {};
+          Object.keys(all).forEach(k => { if (k.startsWith(year + '-')) out[k] = all[k].map(t => ({ ...t })); });
+          return out;
+        },
+        async saveMonth(orgId, y, m, arr) { tx(db => { (db.monthTasks[orgId] = db.monthTasks[orgId] || {})[`${y}-${m}`] = arr.map(t => ({ ...t })); }); },
+        async ensureMonth(orgId, y, m, tpl) {
+          tx(db => { const mt = (db.monthTasks[orgId] = db.monthTasks[orgId] || {}); if (!mt[`${y}-${m}`]) mt[`${y}-${m}`] = tpl.map(t => ({ ...t })); });
+        },
+        async renameCategory(orgId, from, to) {
+          tx(db => { Object.values(db.monthTasks[orgId] || {}).forEach(arr => arr.forEach(t => { if (t.category === from) t.category = to; })); });
+        },
+      },
+      statuses: {
+        async loadYear(orgId, year) {
+          const all = read().statuses[orgId] || {}; const out = {};
+          Object.keys(all).forEach(k => { if (k.startsWith(year + '-')) out[k] = { ...all[k] }; });
+          return out;
+        },
+        async patch(orgId, y, m, taskId, patch) {
+          tx(db => { const s = (db.statuses[orgId] = db.statuses[orgId] || {}); const k = `${y}-${m}-${taskId}`; s[k] = { ...(s[k] || {}), ...patch }; });
+        },
+      },
+      // Other tabs on this device write to the same storage → treat as "real-time".
+      subscribe(orgId, onChange) {
+        const h = e => { if (e.key === KEY) onChange(); };
+        window.addEventListener('storage', h);
+        return () => window.removeEventListener('storage', h);
+      },
+      billing: {
+        async subscribe(org, planId) {
+          await this._activate(org.id, planId); return { activated: true };
+        },
+        async _activate(orgId, planId) {
+          tx(db => { const o = db.orgs.find(x => x.id === orgId); if (o) { o.plan = planId; o.subscriptionStatus = 'active'; o.currentPeriodEnd = addDays(new Date(), 30).toISOString(); } });
+        },
+        async cancel(orgId) {
+          tx(db => { const o = db.orgs.find(x => x.id === orgId); if (o) { o.subscriptionStatus = 'canceled'; } });
+        },
+      },
+      async resetDemo() { try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } memory = null; },
+    };
+
+    function purgeOrg(db, orgId) {
+      db.orgs = db.orgs.filter(o => o.id !== orgId);
+      db.members = db.members.filter(m => m.orgId !== orgId);
+      delete db.config[orgId]; delete db.monthTasks[orgId]; delete db.statuses[orgId];
+    }
+  }
+
+  // ════════════════════════════════════════════════════════════════════════════
+  //  CLOUD BACKEND — Supabase (see supabase/schema.sql)
+  // ════════════════════════════════════════════════════════════════════════════
+  function createCloud() {
+    const sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey);
+    const MEMBER_COLS = 'id,org_id,user_id,name,email,initials,color,role,created_at';
+    const check = ({ data, error }) => { if (error) throw error; return data; };
+    const orgFromRow = r => r && ({
+      id: r.id, name: r.name, useCase: r.use_case, deadlineMode: r.deadline_mode, skipWeekends: r.skip_weekends,
+      plan: r.plan, subscriptionStatus: r.subscription_status, trialEndsAt: r.trial_ends_at, currentPeriodEnd: r.current_period_end, createdAt: r.created_at,
+    });
+    const memberFromRow = r => ({ id: r.id, orgId: r.org_id, userId: r.user_id, name: r.name, email: r.email, initials: r.initials, color: r.color, role: r.role, createdAt: r.created_at });
+    const taskFromRow = r => ({ id: r.task_id, name: r.name, category: r.category || '', ownerId: r.owner_id, reviewerId: r.reviewer_id, startDay: r.start_day, deadlineDay: r.deadline_day });
+    const taskToRow = (orgId, y, m, t, i) => ({ org_id: orgId, year: y, month: m, task_id: String(t.id), name: t.name, category: t.category || '', owner_id: t.ownerId || null, reviewer_id: t.reviewerId || null, start_day: t.startDay, deadline_day: t.deadlineDay, sort_order: i + 1, updated_at: new Date().toISOString() });
+    const ST = { ownerStatus: 'owner_status', reviewerStatus: 'reviewer_status', completionDate: 'completion_date', adjustedDeadline: 'adjusted_deadline', notes: 'notes' };
+    const statusFromRow = r => { const o = {}; Object.entries(ST).forEach(([k, c]) => { o[k] = r[c]; }); return o; };
+    const userOf = u => u && ({ id: u.id, email: u.email, name: (u.user_metadata && u.user_metadata.name) || u.email.split('@')[0] });
+    const redirect = () => WEB_BASE || undefined;
+
+    return {
+      mode: 'cloud',
+      client: sb,
+      auth: {
+        async getUser() { const { data } = await sb.auth.getSession(); return userOf(data.session && data.session.user); },
+        async signUp({ name, email, password }) {
+          const { data, error } = await sb.auth.signUp({ email, password, options: { data: { name }, emailRedirectTo: redirect() } });
+          if (error) throw error;
+          return { user: userOf(data.user), needsConfirm: !data.session };
+        },
+        async signIn({ email, password }) {
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) throw new Error(/invalid/i.test(error.message) ? 'Incorrect email or password.' : error.message);
+          return userOf(data.user);
+        },
+        async signOut() { await sb.auth.signOut(); },
+        async resetPassword(email) { check(await sb.auth.resetPasswordForEmail(email, { redirectTo: redirect() })); },
+        async updatePassword(password) { check(await sb.auth.updateUser({ password })); },
+        async updateProfile({ name }) { check(await sb.auth.updateUser({ data: { name } })); },
+        onChange(cb) { const { data } = sb.auth.onAuthStateChange(() => cb()); return () => data.subscription.unsubscribe(); },
+        async deleteAccount() { check(await sb.rpc('delete_my_account')); await sb.auth.signOut(); },
+      },
+      orgs: {
+        async mine() {
+          await sb.rpc('claim_invites'); // join any workspace that invited this email
+          const { data: s } = await sb.auth.getSession(); const uid = s.session && s.session.user.id;
+          const rows = check(await sb.from('members').select(MEMBER_COLS + ',organizations(*)').eq('user_id', uid));
+          return rows.map(r => ({ member: memberFromRow(r), org: orgFromRow(r.organizations) })).filter(x => x.org)
+            .sort((a, b) => (a.org.createdAt < b.org.createdAt ? -1 : 1));
+        },
+        async create({ name, useCase, deadlineMode, ownerName }) {
+          const id = check(await sb.rpc('create_organization', { p_name: name, p_use_case: useCase, p_deadline_mode: deadlineMode, p_owner_name: ownerName, p_initials: initialsOf(ownerName), p_color: PALETTE[0] }));
+          return orgFromRow(check(await sb.from('organizations').select('*').eq('id', id).single()));
+        },
+        async update(orgId, patch) {
+          const row = {};
+          if ('name' in patch) row.name = patch.name;
+          if ('useCase' in patch) row.use_case = patch.useCase;
+          if ('deadlineMode' in patch) row.deadline_mode = patch.deadlineMode;
+          if ('skipWeekends' in patch) row.skip_weekends = patch.skipWeekends;
+          check(await sb.from('organizations').update(row).eq('id', orgId));
+        },
+        async get(orgId) { return orgFromRow(check(await sb.from('organizations').select('*').eq('id', orgId).single())); },
+        async remove(orgId) { check(await sb.rpc('delete_organization', { p_org: orgId })); },
+      },
+      members: {
+        async list(orgId) { return check(await sb.from('members').select(MEMBER_COLS).eq('org_id', orgId).order('created_at')).map(memberFromRow); },
+        async add(orgId, { name, email, role }) {
+          const row = { org_id: orgId, name: name.trim(), email: (email || '').trim() || null, initials: initialsOf(name), color: colorFor(name + Date.now()), role: role || 'member' };
+          const { data, error } = await sb.from('members').insert(row).select(MEMBER_COLS).single();
+          if (error) throw new Error(/duplicate|unique/i.test(error.message) ? 'Someone with this email is already on the team.' : error.message);
+          return memberFromRow(data);
+        },
+        async update(id, patch) {
+          const row = {};
+          ['name', 'email', 'initials', 'color', 'role'].forEach(k => { if (k in patch) row[k] = patch[k]; });
+          if (patch.name && !patch.initials) row.initials = initialsOf(patch.name);
+          check(await sb.from('members').update(row).eq('id', id));
+        },
+        async remove(id) { check(await sb.from('members').delete().eq('id', id)); },
+        async inviteLink(member) { return inviteUrl(check(await sb.rpc('get_invite_token', { p_member: member.id }))); },
+        async acceptInvite(token) { return check(await sb.rpc('accept_invite', { p_token: token })); },
+      },
+      config: {
+        async load(orgId) {
+          const out = {}; check(await sb.from('org_config').select('key,value').eq('org_id', orgId)).forEach(r => { out[r.key] = r.value; });
+          return out;
+        },
+        async save(orgId, key, value) { check(await sb.from('org_config').upsert({ org_id: orgId, key, value, updated_at: new Date().toISOString() }, { onConflict: 'org_id,key' })); },
+      },
+      tasks: {
+        async loadYear(orgId, year) {
+          const out = {};
+          check(await sb.from('month_tasks').select('*').eq('org_id', orgId).eq('year', year).order('sort_order'))
+            .forEach(r => { (out[`${r.year}-${r.month}`] = out[`${r.year}-${r.month}`] || []).push(taskFromRow(r)); });
+          return out;
+        },
+        async saveMonth(orgId, y, m, arr, removedIds) {
+          if (removedIds && removedIds.length) check(await sb.from('month_tasks').delete().eq('org_id', orgId).eq('year', y).eq('month', m).in('task_id', removedIds.map(String)));
+          if (arr.length) check(await sb.from('month_tasks').upsert(arr.map((t, i) => taskToRow(orgId, y, m, t, i)), { onConflict: 'org_id,year,month,task_id' }));
+        },
+        async ensureMonth(orgId, y, m, tpl) {
+          if (!tpl.length) return;
+          check(await sb.from('month_tasks').upsert(tpl.map((t, i) => taskToRow(orgId, y, m, t, i)), { onConflict: 'org_id,year,month,task_id', ignoreDuplicates: true }));
+        },
+        async renameCategory(orgId, from, to) { check(await sb.from('month_tasks').update({ category: to }).eq('org_id', orgId).eq('category', from)); },
+      },
+      statuses: {
+        async loadYear(orgId, year) {
+          const out = {};
+          check(await sb.from('task_statuses').select('*').eq('org_id', orgId).eq('year', year))
+            .forEach(r => { out[`${r.year}-${r.month}-${r.task_id}`] = statusFromRow(r); });
+          return out;
+        },
+        async patch(orgId, y, m, taskId, patch) {
+          const row = { org_id: orgId, year: y, month: m, task_id: String(taskId), updated_at: new Date().toISOString() };
+          Object.entries(ST).forEach(([k, c]) => { if (k in patch) row[c] = k === 'completionDate' ? (patch[k] || null) : patch[k]; });
+          check(await sb.from('task_statuses').upsert(row, { onConflict: 'org_id,year,month,task_id' }));
+        },
+      },
+      subscribe(orgId, onChange) {
+        const ch = sb.channel('org-' + orgId);
+        ['task_statuses', 'month_tasks', 'org_config', 'organizations'].forEach(table => {
+          ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: table === 'organizations' ? `id=eq.${orgId}` : `org_id=eq.${orgId}` }, () => onChange(table));
+        });
+        ch.subscribe();
+        return () => sb.removeChannel(ch);
+      },
+      billing: {
+        async subscribe(org, planId, interval, email) {
+          const url = (CFG.paymentLinks || {})[`${planId}_${interval}`];
+          if (!url) throw new Error('Billing is not configured yet. Add your Stripe Payment Links to config.js.');
+          const q = `client_reference_id=${encodeURIComponent(org.id)}${email ? `&prefilled_email=${encodeURIComponent(email)}` : ''}`;
+          location.href = url + (url.includes('?') ? '&' : '?') + q;
+          return { redirected: true };
+        },
+      },
+    };
+  }
+
+  const cloud = !!(CFG.supabaseUrl && CFG.supabaseAnonKey && window.supabase);
+  const api = cloud ? createCloud() : createLocal();
+  Object.assign(api, { uuid, initialsOf, colorFor, accessOf, seatLimit, PALETTE, recovery: RECOVERY && cloud });
+  window.MonthWise = api;
+})();

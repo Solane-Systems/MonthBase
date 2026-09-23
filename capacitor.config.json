@@ -1,0 +1,10 @@
+{
+  "appId": "com.solvanesystem.monthwise",
+  "appName": "MonthWise",
+  "webDir": "dist",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#FFFFFF",
+    "limitsNavigationsToAppBoundDomains": false
+  }
+}

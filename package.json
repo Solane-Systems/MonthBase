@@ -1,0 +1,30 @@
+{
+  "name": "monthwise",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MonthWise — the shared checklist for everything your team does every month.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "serve": "npx --yes serve dist",
+    "dev": "npx --yes serve .",
+    "ios:add": "npm run build && npx cap add ios",
+    "ios": "npm run build && npx cap sync ios && npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/app": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/filesystem": "^7.0.0",
+    "@capacitor/ios": "^7.0.0",
+    "@capacitor/share": "^7.0.0",
+    "@revenuecat/purchases-capacitor": "^10.0.0",
+    "@supabase/supabase-js": "^2.57.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0",
+    "typescript": "^5.6.0"
+  },
+  "engines": { "node": ">=20" }
+}
