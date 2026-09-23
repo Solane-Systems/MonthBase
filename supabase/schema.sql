@@ -164,7 +164,7 @@ create trigger month_tasks_members before insert or update on public.month_tasks
 
 -- The owner row cannot be demoted, and nobody can be promoted to owner.
 create or replace function public.protect_owner() returns trigger
-language plpgsql as $$
+language plpgsql set search_path = public as $$
 begin
   if old.role = 'owner' and new.role <> 'owner' then raise exception 'The workspace owner cannot be demoted'; end if;
   if new.role = 'owner' and old.role <> 'owner' then raise exception 'There can only be one owner'; end if;
@@ -258,6 +258,8 @@ grant  execute on function public.is_member(uuid), public.is_admin(uuid), public
        public.create_organization(text,text,text,text,text,text), public.claim_invites(),
        public.accept_invite(uuid), public.get_invite_token(uuid), public.delete_organization(uuid),
        public.delete_my_account() to authenticated, service_role;
+-- Trigger helpers are never callable through the API.
+revoke execute on function public.protect_owner(), public.check_task_members() from authenticated;
 
 -- ═════════════════════════════════════════════════════════════════════════════
 --  Real-time: push changes to everyone viewing the workspace

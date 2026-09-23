@@ -1,94 +1,70 @@
 # MonthWise
 
-The shared checklist for everything your team does every month: month-end close, project milestones, operations routines. Teams sign up, get their **first month free**, and then pick a subscription.
+The shared checklist for everything your team does every month: month-end close, project milestones, operations routines. Teams sign up, get their **first month free**, and then pick a subscription. The same code runs as a website and as an iPhone/iPad app.
 
-## What's included
+## How it fits together
 
-| Area | What it does |
-|---|---|
-| **Marketing page** | Hero, features, how it works, pricing with a monthly/yearly toggle, FAQ, calls to action |
-| **Sign up / sign in** | Account creation, sign-in, password reset, invite links |
-| **Setup wizard** | Name the workspace, choose what you track, deadline rules, optional categories, then invite people now or **add them later**. The workspace starts **empty** |
-| **Guided walkthrough** | Spotlight tour of the real UI after setup (and for invited teammates), a getting-started checklist and a Help & how-to center. The tour can be replayed from the **?** menu |
-| **Monthly checklist** | Each month keeps its own copy of the task list. Tasks have an owner, an optional reviewer (two-step sign-off), a start day and a due day. Deadlines skip weekends and holidays, and a single month can be adjusted on its own. Notes, filters, Excel export |
-| **Dashboard** | Completion, on-time rate, overdue items, a year at a glance, team workload |
-| **Team** | Roles (owner, admin, member), invite links, people without a login, seat limits per plan |
-| **Billing** | 30-day trial with no card, then plans. When the trial ends the workspace becomes read-only and nothing is deleted |
-| **Account** | Profile, password, sign out, **delete account** (the App Store requires this) |
-| **Brand** | Your logo, app icons and the intro video as the launch splash |
+```
+GitHub (this repo) ──► GitHub Actions ──► website  (GitHub Pages: solvane-system.github.io/MonthWise)
+        │
+        └──► npm run ios ──► Xcode ──► App Store
+                                   
+Website + iPhone app ──► Supabase (accounts, data, security)  ◄── Stripe webhook (web payments)
+                                                             ◄── RevenueCat webhook (Apple payments)
+```
 
 ## Files
 
 ```
-index.html        The whole app (React, compiled in the browser)
-config.js         ← the only file you edit: backend keys, prices, payment links, legal links
-store.js          Data layer: demo mode (browser storage) or Supabase (cloud)
-manifest.json     Installable web app (PWA) settings
-sw.js             Offline cache. Bump VERSION on each deploy
-assets/           Logos, app icons (1024/512/192/180/32), intro video
-supabase/schema.sql                      Database, security rules, invite functions
-supabase/functions/stripe-webhook/       Turns Stripe payments into active subscriptions
+index.html          The whole app (React)
+config.js           ← settings: Supabase keys, web address, prices, payment links, legal links
+store.js            Data layer (Supabase, or browser-only demo mode)
+native.js           iPhone-only features: deep links, share-sheet export, Apple purchases
+scripts/build.mjs   Production build → dist/ (compiles the app, bundles all libraries locally)
+capacitor.config.json   iPhone app settings (bundle ID, name)
+.github/workflows/web.yml   Builds on every push; publishes the website from main
+.well-known/apple-app-site-association   Lets invite/reset links open the iPhone app
+supabase/schema.sql                         Database, security rules, invite functions
+supabase/functions/stripe-webhook/          Web payments → active subscription
+supabase/functions/revenuecat-webhook/      Apple payments → active subscription
+APP_STORE.md        Step-by-step App Store checklist
 ```
 
-## 1. Try it right now (demo mode)
+## Supabase (already set up)
 
-Leave `supabaseUrl` blank in `config.js` and serve the folder:
+Project `wglpkcargnkkanuddhdj` is connected in `config.js`. Its database was created from `supabase/schema.sql`, and both webhooks are deployed. Every workspace is isolated by Row Level Security. Only the webhooks can mark a workspace as paid. After the trial ends, the database blocks edits, not just the app.
+
+Still to do in the Supabase dashboard:
+1. **Authentication → URL Configuration.** Set the Site URL to `https://solvane-system.github.io/MonthWise/`, or your own domain later. Add the same URL under Redirect URLs.
+2. **Authentication → Emails.** Brand the confirmation and reset emails. For production, set up custom SMTP, because Supabase's built-in email is rate-limited.
+
+## Run it locally
 
 ```bash
-npx serve .          # or: python3 -m http.server 8080
+npm install
+npm run dev        # the source files as-is, with CDN libraries   → http://localhost:3000
+npm run build      # production build into dist/
+npm run serve      # serve the production build
 ```
 
-Open the page, click **Start free trial**, and go through setup. In demo mode, accounts and data live only in that browser. That's useful for testing and screenshots, but not for real teams. "Subscribe" buttons activate a plan without taking payment.
+Blank `supabaseUrl` in `config.js` to use the offline demo mode, where data stays in the browser.
 
-## 2. Go live: accounts and a real database (Supabase)
+## Publish the website
 
-1. Create a project at [supabase.com](https://supabase.com).
-2. Open **SQL Editor**, paste all of `supabase/schema.sql`, and run it.
-3. Go to **Authentication → URL Configuration** and set the Site URL to your domain.
-4. Go to **Settings → API** and copy the Project URL and the `anon` public key into `config.js`:
-   ```js
-   supabaseUrl: 'https://xxxx.supabase.co',
-   supabaseAnonKey: 'eyJ...',
-   ```
+1. On GitHub, open **Settings → Pages** and set **Source** to **GitHub Actions**.
+2. Merge to `main`. The workflow builds the app and publishes it to `https://solvane-system.github.io/MonthWise/`.
 
-Every workspace is isolated by Row Level Security. Only an owner or admin can manage the team. Subscription fields can only be changed by the Stripe webhook. After the trial ends, the database itself blocks edits, not just the UI.
+For a custom domain (recommended, e.g. `app.monthwise.com`), add it under Settings → Pages. Then update `appUrl` in `config.js` and the Site URL in Supabase.
 
-## 3. Take payments (Stripe, web)
+Note: GitHub Pages on a private repository requires a paid GitHub plan. Netlify or Vercel work the same way: build command `npm run build`, publish directory `dist`.
 
-1. In Stripe, create a product for each plan, with a monthly and a yearly price.
-2. Create a **Payment Link** for each price and paste the URLs into `config.js → paymentLinks`. The app adds the workspace ID automatically.
-3. Turn on the **Customer portal** and paste its link into `customerPortalUrl`.
-4. Deploy the webhook:
-   ```bash
-   supabase functions deploy stripe-webhook --no-verify-jwt
-   supabase secrets set STRIPE_SECRET_KEY=sk_live_... STRIPE_WEBHOOK_SECRET=whsec_... \
-     PRICE_PLAN_MAP='{"price_starter_m":"starter","price_starter_y":"starter","price_team_m":"team", ...}'
-   ```
-5. In Stripe, go to **Webhooks** and add `https://<project>.supabase.co/functions/v1/stripe-webhook` with the events `checkout.session.completed` and `customer.subscription.*`.
+## Take payments
 
-Prices, seat limits and plan features are all set in `config.js → plans`.
+- **Web (Stripe):** create Payment Links and paste them into `config.js → paymentLinks`. Then set the webhook secrets. See the comments at the top of `supabase/functions/stripe-webhook/index.ts`.
+- **iPhone (Apple In-App Purchase via RevenueCat):** see [APP_STORE.md](APP_STORE.md).
 
-## 4. Publish on the web
+Both write to the same subscription fields, so a customer can pay on either and use both.
 
-Upload the folder to any static host (Netlify, Vercel, Cloudflare Pages, GitHub Pages). Add your Privacy Policy and Terms URLs to `config.js`. Once they're set, the sign-up form asks users to accept them.
+## The intro video
 
-## 5. The App Store
-
-MonthWise is built mobile-first: bottom navigation on phones, safe-area support, and home-screen install. To ship it as an iPhone/iPad app:
-
-1. **Wrap it with [Capacitor](https://capacitorjs.com):** `npm i @capacitor/core @capacitor/cli @capacitor/ios`, then `npx cap init MonthWise com.yourcompany.monthwise --web-dir .`, then `npx cap add ios`, then `npx cap open ios`. In the native app the marketing page is skipped and the app opens on sign-in.
-2. **Payments:** Apple requires In-App Purchase for digital subscriptions bought inside the app. Only US storefront apps may also link out to web checkout. Use StoreKit (for example through RevenueCat) and expose it to the page as:
-   ```js
-   window.MonthWiseNativeBilling = { purchase: async ({ orgId, planId, interval, email }) => { /* StoreKit */ } };
-   ```
-   When that exists, the plan buttons use it instead of Stripe. Have your IAP server update the same `organizations` columns the Stripe webhook updates.
-3. **Checklist Apple will look for:** in-app account deletion (done), a Privacy Policy URL, a demo login for the reviewer, `assets/icon-1024.png` for the store icon, and screenshots.
-4. **Excel export** saves a file in browsers. Inside the native app, hook it up to the Capacitor Share or Filesystem plugin.
-
-## Intro video
-
-`assets/monthwise-intro.mp4` plays once as the launch splash (and can be replayed from the **?** menu). It's encoded as **HEVC/H.265**, which Safari and iOS play natively. Some desktop browsers (for example Firefox) can't. Those show an animated logo instead. To have the video play everywhere, export an H.264 copy named `assets/monthwise-intro-h264.mp4` and it will be used automatically.
-
-## Performance note
-
-`index.html` compiles its JSX in the browser with Babel, the same approach as the original app, so no build step is needed. Before launching to the public, pre-compile the `<script type="text/babel">` block (with Vite, esbuild or `tsc --jsx react`) and drop Babel for a faster first load.
+`assets/monthwise-intro.mp4` is HEVC/H.265, which plays on iPhone, iPad and Safari. Browsers that can't play it show an animated logo instead. To play it everywhere, add an H.264 export named `assets/monthwise-intro-h264.mp4`.

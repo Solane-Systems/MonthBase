@@ -16,6 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
   <script src="config.js"></script>
+  <script src="native.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="store.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
@@ -713,6 +714,15 @@ function PlansGrid({interval,onChoose,current,cta,disabled}){
   );
 }
 
+// Apple requires Terms (EULA) and Privacy links next to in-app subscription purchases.
+function LegalLinks(){
+  const terms=CFG.termsUrl||(IS_NATIVE?'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/':'');
+  if(!terms&&!CFG.privacyUrl)return null;
+  return <p className="hint" style={{textAlign:'center',marginTop:6}}>
+    {terms&&<a href={terms} target="_blank" rel="noopener">Terms of Use</a>}{terms&&CFG.privacyUrl&&' · '}{CFG.privacyUrl&&<a href={CFG.privacyUrl} target="_blank" rel="noopener">Privacy Policy</a>}
+  </p>;
+}
+
 // ══════════════════════════════════════════════════════════════════════════════
 //  LANDING PAGE
 // ══════════════════════════════════════════════════════════════════════════════
@@ -1349,9 +1359,12 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
     if(!isAdmin){ui.toast('Only the workspace owner or an admin can manage billing.','error');return;}
     const plan=(CFG.plans||[]).find(p=>p.id===planId);
     try{
-      if(window.MonthWiseNativeBilling){ // hook for an App Store in-app-purchase bridge (see README)
-        await window.MonthWiseNativeBilling.purchase({orgId,planId,interval,email:user.email});await reloadOrg();return;
+      if(window.MonthWiseNativeBilling){ // Apple In-App Purchase (native.js → RevenueCat)
+        const r=await window.MonthWiseNativeBilling.purchase({orgId,planId,interval,email:user.email});
+        if(r&&r.cancelled)return;
+        await waitForActivation();return;
       }
+      if(IS_NATIVE){ui.toast('In-app purchases are not set up in this build yet.','error');return;}
       if(MW.mode==='local'){
         const ok=await ui.confirm({title:`Activate ${plan.name} (demo)`,body:'You are in demo mode, so no payment is taken. In the live app this button opens secure checkout.',confirmText:'Activate plan'});
         if(!ok)return;
@@ -1359,6 +1372,20 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
       }
       await MW.billing.subscribe(org,planId,interval,user.email);
     }catch(e){ui.toast(e.message,'error');}
+  };
+
+  // Store purchases are confirmed by a webhook, so poll briefly until the workspace turns active.
+  const waitForActivation=async()=>{
+    ui.toast('Purchase complete — activating your plan…','success');
+    for(let i=0;i<15;i++){
+      const o=await MW.orgs.get(orgId);setOrg(o);
+      if(MW.accessOf(o).state==='active'){setPaywall(false);ui.toast('Your subscription is active — thank you!','success');return;}
+      await new Promise(r=>setTimeout(r,2000));
+    }
+    ui.toast('Payment received. Your plan will activate in a moment — pull to refresh if needed.');
+  };
+  const restorePurchases=async()=>{
+    try{await window.MonthWiseNativeBilling.restore({orgId});await waitForActivation();}catch(e){ui.toast(e.message,'error');}
   };
 
   // ── Excel export ───────────────────────────────────────────────────────────
@@ -1377,7 +1404,9 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
       const wsY=XLSX.utils.aoa_to_sheet([[`${org.name} — ${year} summary (owner status by month)`],[],['Task','Category','Owner',...MONTHS.map(m=>m.slice(0,3))],...yr]);
       wsY['!cols']=[{wch:44},{wch:22},{wch:22},...MONTHS.map(()=>({wch:8}))];
       XLSX.utils.book_append_sheet(wb,wsY,`${year} summary`);
-      XLSX.writeFile(wb,`MonthWise_${org.name.replace(/[^\w]+/g,'_')}_${MONTHS[mi]}_${year}.xlsx`);
+      const fileName=`MonthWise_${org.name.replace(/[^\w]+/g,'_')}_${MONTHS[mi]}_${year}.xlsx`;
+      if(window.MonthWiseNative){await window.MonthWiseNative.shareFile(fileName,XLSX.write(wb,{bookType:'xlsx',type:'base64'}));return;}
+      XLSX.writeFile(wb,fileName);
       ui.toast('Excel file downloaded','success');
     }catch(e){ui.toast(e.message,'error');}
   };
@@ -1518,7 +1547,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
         {view==='dashboard'&&<Dashboard org={org} tasks={tasks} tasksFor={tasksFor} mtasks={mtasks} statuses={statuses} year={year} mi={mi} members={members} byId={byId} cats={cfg.cats} holidays={holidays} getSt={getSt} effD={effD} stateOf={stateOf} today={today} counts={counts} pct={pct} goMonth={(m)=>{goMonth(year,m);setView('checklist');}} onStatus={setStatusTask}/>}
         {view==='team'&&<TeamView org={org} members={members} me={me} isAdmin={isAdmin} ro={ro} seatsUsed={seatsUsed} seatMax={seatMax} tasks={tasks} reload={()=>loadAll(year)} openBilling={()=>{setSettingsTab('billing');setView('settings');}} guard={guard}/>}
         {view==='settings'&&<SettingsView tab={settingsTab} setTab={setSettingsTab} org={org} setOrg={setOrg} user={user} me={me} isAdmin={isAdmin} ro={ro} acc={acc} cfg={cfg} saveCfg={saveCfg} tpl={tpl} mtasks={mtasks} setMtasks={setMtasks} year={year} orgId={orgId}
-          onExport={doExport} choosePlan={choosePlan} reloadOrg={reloadOrg} onSignOut={onSignOut} onUserChanged={onUserChanged} onOrgDeleted={onOrgDeleted} reload={()=>loadAll(year)} guard={guard}/>}
+          onExport={doExport} choosePlan={choosePlan} restorePurchases={restorePurchases} reloadOrg={reloadOrg} onSignOut={onSignOut} onUserChanged={onUserChanged} onOrgDeleted={onOrgDeleted} reload={()=>loadAll(year)} guard={guard}/>}
       </main>
 
       <nav className="bottom-nav">
@@ -1537,7 +1566,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
 }
 async function loadXLSX(){
   if(window.XLSX) return window.XLSX;
-  await new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=res;s.onerror=()=>rej(new Error('Could not load the Excel exporter — check your internet connection.'));document.head.appendChild(s);});
+  await new Promise((res,rej)=>{const s=document.createElement('script');s.src=window.MW_XLSX_SRC||'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=res;s.onerror=()=>rej(new Error('Could not load the Excel exporter — check your internet connection.'));document.head.appendChild(s);});
   return window.XLSX;
 }
 
@@ -2081,7 +2110,8 @@ function HolidaySettings({cfg,saveCfg,year:curYear}){
     </div>
   );
 }
-function BillingSettings({org,acc,isAdmin,choosePlan,reloadOrg}){
+function BillingSettings({org,acc,isAdmin,choosePlan,restorePurchases,reloadOrg}){
+  const nativeBilling=window.MonthWiseNativeBilling;
   const [interval,setInterval]=useState('monthly');
   const plan=(CFG.plans||[]).find(p=>p.id===org.plan);
   const statusText={trial:`Free trial — ${acc.daysLeft} day${acc.daysLeft===1?'':'s'} left (ends ${fmtDate(new Date(org.trialEndsAt),{month:'long',day:'numeric'})})`,active:`${plan?plan.name:'Paid'} plan — active`,past_due:'Payment past due',canceling:`Canceled — access until ${org.currentPeriodEnd?fmtDate(new Date(org.currentPeriodEnd)):''}`,expired:'Trial ended — workspace is read-only'}[acc.state];
@@ -2091,7 +2121,11 @@ function BillingSettings({org,acc,isAdmin,choosePlan,reloadOrg}){
     <div className="card card-pad row wrap" style={{gap:16}}>
       <div style={{width:44,height:44,borderRadius:12,background:acc.state==='expired'?'var(--bad-50)':'var(--blue-50)',color:acc.state==='expired'?'var(--bad)':'var(--blue)',display:'flex',alignItems:'center',justifyContent:'center'}}><Icon name={acc.state==='active'?'shield':acc.state==='expired'?'lock':'sparkle'} size={22}/></div>
       <div className="grow"><div className="card-title">{statusText}</div><div className="card-sub">{acc.state==='trial'?'Full access to every feature. Choose a plan any time — you won’t lose a thing.':acc.state==='expired'?'Subscribe to unlock editing again. All your data is safe.':'Thank you for using MonthWise.'}</div></div>
-      {isAdmin&&acc.state==='active'&&MW.mode==='cloud'&&<button className="btn btn-outline" onClick={manage}>Manage subscription</button>}
+      {isAdmin&&acc.state==='active'&&MW.mode==='cloud'&&!IS_NATIVE&&<button className="btn btn-outline" onClick={manage}>Manage subscription</button>}
+      {isAdmin&&IS_NATIVE&&nativeBilling&&<>
+        <button className="btn btn-outline" onClick={restorePurchases}>Restore purchases</button>
+        {acc.state==='active'&&<a className="btn btn-outline" href={nativeBilling.manageUrl} target="_blank" rel="noopener">Manage subscription</a>}
+      </>}
       {isAdmin&&acc.state==='active'&&MW.mode==='local'&&<button className="btn btn-outline" onClick={cancelDemo}>Cancel (demo)</button>}
     </div>
     <div className="card card-pad">
@@ -2099,7 +2133,8 @@ function BillingSettings({org,acc,isAdmin,choosePlan,reloadOrg}){
       {!isAdmin&&<div className="card-sub">Only the workspace owner or an admin can change the plan.</div>}
       <IntervalToggle interval={interval} setInterval={setInterval}/>
       <PlansGrid interval={interval} current={acc.state==='active'?org.plan:null} cta="Choose plan" disabled={!isAdmin} onChoose={choosePlan}/>
-      <p className="hint" style={{marginTop:14,textAlign:'center'}}>Prices per workspace{MW.mode==='local'?' · Demo mode: no payment is taken':' · Secure checkout by Stripe'} · Cancel anytime</p>
+      <p className="hint" style={{marginTop:14,textAlign:'center'}}>Prices per workspace{MW.mode==='local'?' · Demo mode: no payment is taken':IS_NATIVE?' · Billed through your Apple ID · Renews automatically until canceled in Settings':' · Secure checkout by Stripe'} · Cancel anytime</p>
+      <LegalLinks/>
     </div>
   </>);
 }
@@ -2147,6 +2182,7 @@ function Paywall({acc,isAdmin,org,onClose,choosePlan}){
       <IntervalToggle interval={interval} setInterval={setInterval}/>
       <PlansGrid interval={interval} cta="Subscribe" disabled={!isAdmin} onChoose={choosePlan}/>
       <div className="hint" style={{textAlign:'center'}}>Cancel anytime · Prices per workspace</div>
+      <LegalLinks/>
     </Modal>
   );
 }

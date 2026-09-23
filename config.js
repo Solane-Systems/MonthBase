@@ -4,12 +4,14 @@
 // ─────────────────────────────────────────────────────────────────────────────
 window.MONTHWISE_CONFIG = {
   // ── Backend ────────────────────────────────────────────────────────────────
-  // Leave both blank to run in DEMO MODE: everything is stored in this browser
-  // only (great for trying the app, NOT for real teams).
-  // To go live, create a Supabase project, run supabase/schema.sql in its SQL
-  // editor, then paste the project URL and the public "anon" key here.
-  supabaseUrl: '',
-  supabaseAnonKey: '',
+  // Connected to the MonthWise Supabase project (schema: supabase/schema.sql).
+  // Blank both values to run in DEMO MODE (data stays in the browser only).
+  supabaseUrl: 'https://wglpkcargnkkanuddhdj.supabase.co',
+  supabaseAnonKey: 'sb_publishable_DrQDh-5gWMoSTqeLmm3FVw_CfrU8Hko',   // public key — safe to ship
+
+  // Public web address of the app (used for invite links and emails, and by the iPhone app).
+  // Change this when you move to your own domain, e.g. 'https://app.monthwise.com/'.
+  appUrl: 'https://solvane-system.github.io/MonthWise/',
 
   // ── Trial & pricing ────────────────────────────────────────────────────────
   trialDays: 30,
@@ -47,6 +49,19 @@ window.MONTHWISE_CONFIG = {
   },
   // Stripe customer portal link (Settings → Billing → "Manage subscription").
   customerPortalUrl: '',
+
+  // ── Billing (iPhone app, via RevenueCat + Apple In-App Purchase) ───────────
+  // Apple requires in-app purchases for subscriptions bought inside the app.
+  // Create the products in App Store Connect, add them to RevenueCat, then paste
+  // RevenueCat's public iOS API key and your App Store product IDs here.
+  revenuecat: {
+    iosApiKey: '',   // appl_...
+    products: {
+      starter_monthly: 'monthwise.starter.monthly', starter_yearly: 'monthwise.starter.yearly',
+      team_monthly: 'monthwise.team.monthly',       team_yearly: 'monthwise.team.yearly',
+      business_monthly: 'monthwise.business.monthly', business_yearly: 'monthwise.business.yearly',
+    },
+  },
 
   // ── Company / legal ────────────────────────────────────────────────────────
   supportEmail: 'support@monthwise.app',

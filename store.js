@@ -49,8 +49,12 @@
     const p = (CFG.plans || []).find(x => x.id === org.plan);
     return p ? p.seats : (CFG.trialSeats || 15);
   }
+  // Public web address of the app. Inside the iPhone app the page runs from capacitor://localhost,
+  // so links that leave the device (invites, email confirmations, password resets) use config.appUrl.
+  const IS_WEB = /^https?:$/.test(location.protocol);
+  const WEB_BASE = IS_WEB ? `${location.origin}${location.pathname}` : (CFG.appUrl || '');
   function inviteUrl(token) {
-    return `${location.origin}${location.pathname}?invite=${encodeURIComponent(token)}`;
+    return `${CFG.appUrl || WEB_BASE}?invite=${encodeURIComponent(token)}`;
   }
 
   // ════════════════════════════════════════════════════════════════════════════
@@ -257,7 +261,7 @@
     const ST = { ownerStatus: 'owner_status', reviewerStatus: 'reviewer_status', completionDate: 'completion_date', adjustedDeadline: 'adjusted_deadline', notes: 'notes' };
     const statusFromRow = r => { const o = {}; Object.entries(ST).forEach(([k, c]) => { o[k] = r[c]; }); return o; };
     const userOf = u => u && ({ id: u.id, email: u.email, name: (u.user_metadata && u.user_metadata.name) || u.email.split('@')[0] });
-    const redirect = () => location.href.split('#')[0].split('?')[0];
+    const redirect = () => WEB_BASE || undefined;
 
     return {
       mode: 'cloud',
