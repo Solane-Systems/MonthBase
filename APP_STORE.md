@@ -48,15 +48,16 @@ At [appstoreconnect.apple.com](https://appstoreconnect.apple.com), go to **Apps 
 1. [ ] App Store Connect: open **Monetization → Subscriptions** and create a group called "MonthWise".
 2. [ ] Add six auto-renewable subscriptions. Their IDs must match `config.js → revenuecat.products`:
 
-   | Product ID | Duration | Price (web equivalent) |
+   | Product ID | Duration | Price (same as the website) |
    |---|---|---|
    | `monthwise.starter.monthly` | 1 month | $12 |
-   | `monthwise.starter.yearly` | 1 year | $120 |
-   | `monthwise.team.monthly` | 1 month | $39 |
-   | `monthwise.team.yearly` | 1 year | $390 |
-   | `monthwise.business.monthly` | 1 month | $99 |
-   | `monthwise.business.yearly` | 1 year | $990 |
+   | `monthwise.starter.yearly` | 1 year | $132 |
+   | `monthwise.team.monthly` | 1 month | $25 |
+   | `monthwise.team.yearly` | 1 year | $275 |
+   | `monthwise.business.monthly` | 1 month | $49.99 |
+   | `monthwise.business.yearly` | 1 year | $549.89 |
 
+   Apple only allows its own price points, so pick the nearest tier. Yearly is 11 × monthly (one month free).
    The 30-day free trial is handled by MonthWise itself, so don't add an Apple introductory offer.
 3. [ ] Agreements, Tax and Banking: sign the **Paid Apps** agreement. Purchases won't work without it.
 4. [ ] RevenueCat:

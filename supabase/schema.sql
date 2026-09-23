@@ -1,6 +1,7 @@
 -- ═════════════════════════════════════════════════════════════════════════════
 --  MonthWise — Supabase schema (multi-tenant, one row set per workspace)
---  Run this once in Supabase → SQL Editor on a NEW project.
+--  Run this once in Supabase → SQL Editor on a NEW project,
+--  then run migrations/002_departments.sql.
 --  Every table is protected by Row Level Security: people only ever see the
 --  workspaces they belong to.
 -- ═════════════════════════════════════════════════════════════════════════════

@@ -16,26 +16,33 @@ window.MONTHWISE_CONFIG = {
   // ── Trial & pricing ────────────────────────────────────────────────────────
   trialDays: 30,
   currencySymbol: '$',
-  // Prices are per workspace. Yearly = 2 months free. Adjust freely.
+  // One price per company account. Plans differ only by how many departments and
+  // people they allow — every plan gets every feature. Yearly = 11 months (1 month free).
   plans: [
     {
-      id: 'starter', name: 'Starter', monthly: 12, yearly: 120, seats: 3,
-      blurb: 'For freelancers and very small teams.',
-      features: ['Up to 3 team members', 'Unlimited tasks & categories', 'Owner + reviewer sign-off', 'Excel export'],
+      id: 'starter', name: 'Starter', monthly: 12, yearly: 132, seats: 5, departments: 1,
+      blurb: 'For one team getting its monthly routine in order.',
+      features: ['1 department', 'Up to 5 people'],
     },
     {
-      id: 'team', name: 'Team', monthly: 39, yearly: 390, seats: 15, popular: true,
-      blurb: 'For finance and project teams that close together.',
-      features: ['Up to 15 team members', 'Everything in Starter', 'Team dashboard & late tracking', 'Holiday-aware deadlines', 'Real-time sync'],
+      id: 'team', name: 'Team', monthly: 25, yearly: 275, seats: 20, departments: 3, popular: true,
+      blurb: 'For growing teams that run a few departments.',
+      features: ['Up to 3 departments', 'Up to 20 people', 'All-departments overview'],
     },
     {
-      id: 'business', name: 'Business', monthly: 99, yearly: 990, seats: 50,
-      blurb: 'For growing companies with multiple departments.',
-      features: ['Up to 50 team members', 'Everything in Team', 'Multiple workspaces', 'Priority support'],
+      id: 'business', name: 'Business', monthly: 49.99, yearly: 549.89, seats: 100, departments: null,
+      blurb: 'For companies running every department in one place.',
+      features: ['Unlimited departments', 'Up to 100 people', 'All-departments overview', 'Priority email support'],
     },
   ],
-  // Seats available while a workspace is on its free trial.
-  trialSeats: 15,
+  // Included in every plan (shown under the pricing cards).
+  everyPlan: [
+    'Recurring monthly checklists', 'Owner & reviewer sign-off', 'Weekend- and holiday-aware deadlines',
+    'Dashboard with overdue & late tracking', 'Real-time updates for the whole team', 'Excel export',
+    'Works on desktop, tablet and phone',
+  ],
+  // During the free month the account gets this plan's limits (everything unlocked).
+  trialPlan: 'business',
 
   // ── Billing (web) ──────────────────────────────────────────────────────────
   // Create one Stripe Payment Link per plan/interval and paste the URLs here.
