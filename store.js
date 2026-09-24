@@ -43,18 +43,21 @@
     if (s === 'trialing' && trialEnd > now) return { state: 'trial', canWrite: true, daysLeft: Math.max(1, Math.ceil((trialEnd - now) / 864e5)) };
     return { state: 'expired', canWrite: false, daysLeft: 0 };
   }
-  function seatLimit(org) {
+  // What the workspace's plan allows. During the free month everything is unlocked
+  // (the trial uses CFG.trialPlan's limits). departments: null = unlimited.
+  function limitsOf(org) {
     const a = accessOf(org);
-    if (a.state === 'trial' || a.state === 'expired') return CFG.trialSeats || 15;
-    const p = (CFG.plans || []).find(x => x.id === org.plan);
-    return p ? p.seats : (CFG.trialSeats || 15);
+    const planId = (a.state === 'trial' || a.state === 'expired') ? (CFG.trialPlan || 'business') : org.plan;
+    const p = (CFG.plans || []).find(x => x.id === planId) || (CFG.plans || [])[CFG.plans.length - 1] || {};
+    return { planId, seats: p.seats || 5, departments: p.departments === undefined ? 1 : p.departments };
   }
+  const seatLimit = org => limitsOf(org).seats;
   // Public web address of the app. Inside the iPhone app the page runs from capacitor://localhost,
   // so links that leave the device (invites, email confirmations, password resets) use config.appUrl.
   const IS_WEB = /^https?:$/.test(location.protocol);
   const WEB_BASE = IS_WEB ? `${location.origin}${location.pathname}` : (CFG.appUrl || '');
   function inviteUrl(token) {
-    return `${CFG.appUrl || WEB_BASE}?invite=${encodeURIComponent(token)}`;
+    return `${WEB_BASE || CFG.appUrl}?invite=${encodeURIComponent(token)}`;
   }
 
   // ════════════════════════════════════════════════════════════════════════════
@@ -62,10 +65,24 @@
   // ════════════════════════════════════════════════════════════════════════════
   function createLocal() {
     const KEY = 'monthwise:v1';
-    const blank = () => ({ users: [], session: null, orgs: [], members: [], config: {}, monthTasks: {}, statuses: {} });
+    const blank = () => ({ v: 2, users: [], session: null, orgs: [], members: [], departments: [], config: {}, monthTasks: {}, statuses: {} });
     let memory = null; // fallback when storage is blocked (private mode etc.)
+    // Demo data saved before departments existed: move each company's tasks into a "General" department.
+    const migrate = db => {
+      if (db.v === 2) return db;
+      db.departments = db.departments || [];
+      db.orgs.forEach(o => {
+        const d = { id: uuid(), orgId: o.id, name: 'General', color: PALETTE[0], sortOrder: 0, createdAt: o.createdAt };
+        db.departments.push(d);
+        db.monthTasks[o.id] = { [d.id]: db.monthTasks[o.id] || {} };
+        const c = db.config[o.id] || {};
+        ['cats', 'template'].forEach(k => { if (k in c) { c[`${k}:${d.id}`] = c[k]; delete c[k]; } });
+      });
+      db.members.forEach(m => { m.departments = m.departments || []; });
+      db.v = 2; return db;
+    };
     const read = () => {
-      try { const raw = localStorage.getItem(KEY); return raw ? { ...blank(), ...JSON.parse(raw) } : (memory || blank()); }
+      try { const raw = localStorage.getItem(KEY); return raw ? migrate({ ...blank(), v: 1, ...JSON.parse(raw) }) : (memory || blank()); }
       catch (e) { return memory || blank(); }
     };
     const write = db => { memory = db; try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { /* memory only */ } };
@@ -132,7 +149,7 @@
             .filter(x => x.org)
             .sort((a, b) => (a.org.createdAt < b.org.createdAt ? -1 : 1));
         },
-        async create({ name, useCase, deadlineMode, ownerName }) {
+        async create({ name, useCase, deadlineMode, ownerName, deptName }) {
           return tx(db => {
             const u = db.users.find(x => x.id === db.session);
             const now = new Date();
@@ -142,7 +159,8 @@
             };
             db.orgs.push(org);
             const nm = ownerName || u.name;
-            db.members.push({ id: uuid(), orgId: org.id, userId: u.id, name: nm, email: u.email, initials: initialsOf(nm), color: PALETTE[0], role: 'owner', inviteToken: uuid(), createdAt: now.toISOString() });
+            db.members.push({ id: uuid(), orgId: org.id, userId: u.id, name: nm, email: u.email, initials: initialsOf(nm), color: PALETTE[0], role: 'owner', departments: [], inviteToken: uuid(), createdAt: now.toISOString() });
+            db.departments.push({ id: uuid(), orgId: org.id, name: (deptName || '').trim() || 'General', color: PALETTE[0], sortOrder: 0, createdAt: now.toISOString() });
             return { ...org };
           });
         },
@@ -152,11 +170,11 @@
       },
       members: {
         async list(orgId) { return read().members.filter(m => m.orgId === orgId).map(m => ({ ...m })); },
-        async add(orgId, { name, email, role }) {
+        async add(orgId, { name, email, role, departments }) {
           return tx(db => {
             if (email && db.members.some(m => m.orgId === orgId && normEmail(m.email) === normEmail(email))) throw new Error('Someone with this email is already on the team.');
             const existing = email && db.users.find(u => normEmail(u.email) === normEmail(email));
-            const m = { id: uuid(), orgId, userId: existing ? existing.id : null, name: name.trim(), email: (email || '').trim() || null, initials: initialsOf(name), color: colorFor(name + db.members.length), role: role || 'member', inviteToken: uuid(), createdAt: new Date().toISOString() };
+            const m = { id: uuid(), orgId, userId: existing ? existing.id : null, name: name.trim(), email: (email || '').trim() || null, initials: initialsOf(name), color: colorFor(name + db.members.length), role: role || 'member', departments: departments || [], inviteToken: uuid(), createdAt: new Date().toISOString() };
             db.members.push(m); return { ...m };
           });
         },
@@ -189,22 +207,50 @@
           });
         },
       },
+      departments: {
+        async list(orgId) { return read().departments.filter(d => d.orgId === orgId).sort((a, b) => a.sortOrder - b.sortOrder || (a.createdAt < b.createdAt ? -1 : 1)).map(d => ({ ...d })); },
+        async create(orgId, { name, color }) {
+          return tx(db => {
+            const d = { id: uuid(), orgId, name: name.trim(), color: color || PALETTE[db.departments.length % PALETTE.length], sortOrder: db.departments.filter(x => x.orgId === orgId).length, createdAt: new Date().toISOString() };
+            db.departments.push(d); return { ...d };
+          });
+        },
+        async update(id, patch) { tx(db => { const d = db.departments.find(x => x.id === id); if (d) Object.assign(d, patch); }); },
+        async remove(id) {
+          tx(db => {
+            const d = db.departments.find(x => x.id === id); if (!d) return;
+            const mt = (db.monthTasks[d.orgId] || {})[id] || {};
+            const st = db.statuses[d.orgId] || {};
+            Object.values(mt).forEach(arr => arr.forEach(t => Object.keys(st).forEach(k => { if (k.endsWith('-' + t.id)) delete st[k]; })));
+            if (db.monthTasks[d.orgId]) delete db.monthTasks[d.orgId][id];
+            const c = db.config[d.orgId] || {}; delete c['cats:' + id]; delete c['template:' + id];
+            db.members.forEach(m => { if (m.departments) m.departments = m.departments.filter(x => x !== id); });
+            db.departments = db.departments.filter(x => x.id !== id);
+          });
+        },
+      },
       config: {
         async load(orgId) { return { ...(read().config[orgId] || {}) }; },
         async save(orgId, key, value) { tx(db => { (db.config[orgId] = db.config[orgId] || {})[key] = value; }); },
       },
+      // Month task lists, per department: { [deptId]: { 'YYYY-M': [tasks] } }
       tasks: {
         async loadYear(orgId, year) {
           const all = read().monthTasks[orgId] || {}; const out = {};
-          Object.keys(all).forEach(k => { if (k.startsWith(year + '-')) out[k] = all[k].map(t => ({ ...t })); });
+          Object.entries(all).forEach(([dept, months]) => {
+            out[dept] = {};
+            Object.keys(months).forEach(k => { if (k.startsWith(year + '-')) out[dept][k] = months[k].map(t => ({ ...t })); });
+          });
           return out;
         },
-        async saveMonth(orgId, y, m, arr) { tx(db => { (db.monthTasks[orgId] = db.monthTasks[orgId] || {})[`${y}-${m}`] = arr.map(t => ({ ...t })); }); },
-        async ensureMonth(orgId, y, m, tpl) {
-          tx(db => { const mt = (db.monthTasks[orgId] = db.monthTasks[orgId] || {}); if (!mt[`${y}-${m}`]) mt[`${y}-${m}`] = tpl.map(t => ({ ...t })); });
+        async saveMonth(orgId, deptId, y, m, arr) {
+          tx(db => { const o = (db.monthTasks[orgId] = db.monthTasks[orgId] || {}); (o[deptId] = o[deptId] || {})[`${y}-${m}`] = arr.map(t => ({ ...t })); });
         },
-        async renameCategory(orgId, from, to) {
-          tx(db => { Object.values(db.monthTasks[orgId] || {}).forEach(arr => arr.forEach(t => { if (t.category === from) t.category = to; })); });
+        async ensureMonth(orgId, deptId, y, m, tpl) {
+          tx(db => { const o = (db.monthTasks[orgId] = db.monthTasks[orgId] || {}); const mt = (o[deptId] = o[deptId] || {}); if (!mt[`${y}-${m}`]) mt[`${y}-${m}`] = tpl.map(t => ({ ...t })); });
+        },
+        async renameCategory(orgId, deptId, from, to) {
+          tx(db => { Object.values(((db.monthTasks[orgId] || {})[deptId]) || {}).forEach(arr => arr.forEach(t => { if (t.category === from) t.category = to; })); });
         },
       },
       statuses: {
@@ -213,7 +259,7 @@
           Object.keys(all).forEach(k => { if (k.startsWith(year + '-')) out[k] = { ...all[k] }; });
           return out;
         },
-        async patch(orgId, y, m, taskId, patch) {
+        async patch(orgId, deptId, y, m, taskId, patch) {
           tx(db => { const s = (db.statuses[orgId] = db.statuses[orgId] || {}); const k = `${y}-${m}-${taskId}`; s[k] = { ...(s[k] || {}), ...patch }; });
         },
       },
@@ -240,6 +286,7 @@
     function purgeOrg(db, orgId) {
       db.orgs = db.orgs.filter(o => o.id !== orgId);
       db.members = db.members.filter(m => m.orgId !== orgId);
+      db.departments = db.departments.filter(d => d.orgId !== orgId);
       delete db.config[orgId]; delete db.monthTasks[orgId]; delete db.statuses[orgId];
     }
   }
@@ -249,15 +296,16 @@
   // ════════════════════════════════════════════════════════════════════════════
   function createCloud() {
     const sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey);
-    const MEMBER_COLS = 'id,org_id,user_id,name,email,initials,color,role,created_at';
+    const MEMBER_COLS = 'id,org_id,user_id,name,email,initials,color,role,departments,created_at';
     const check = ({ data, error }) => { if (error) throw error; return data; };
     const orgFromRow = r => r && ({
       id: r.id, name: r.name, useCase: r.use_case, deadlineMode: r.deadline_mode, skipWeekends: r.skip_weekends,
       plan: r.plan, subscriptionStatus: r.subscription_status, trialEndsAt: r.trial_ends_at, currentPeriodEnd: r.current_period_end, createdAt: r.created_at,
     });
-    const memberFromRow = r => ({ id: r.id, orgId: r.org_id, userId: r.user_id, name: r.name, email: r.email, initials: r.initials, color: r.color, role: r.role, createdAt: r.created_at });
+    const memberFromRow = r => ({ id: r.id, orgId: r.org_id, userId: r.user_id, name: r.name, email: r.email, initials: r.initials, color: r.color, role: r.role, departments: r.departments || [], createdAt: r.created_at });
+    const deptFromRow = r => ({ id: r.id, orgId: r.org_id, name: r.name, color: r.color, sortOrder: r.sort_order, createdAt: r.created_at });
     const taskFromRow = r => ({ id: r.task_id, name: r.name, category: r.category || '', ownerId: r.owner_id, reviewerId: r.reviewer_id, startDay: r.start_day, deadlineDay: r.deadline_day });
-    const taskToRow = (orgId, y, m, t, i) => ({ org_id: orgId, year: y, month: m, task_id: String(t.id), name: t.name, category: t.category || '', owner_id: t.ownerId || null, reviewer_id: t.reviewerId || null, start_day: t.startDay, deadline_day: t.deadlineDay, sort_order: i + 1, updated_at: new Date().toISOString() });
+    const taskToRow = (orgId, deptId, y, m, t, i) => ({ org_id: orgId, dept_id: deptId, year: y, month: m, task_id: String(t.id), name: t.name, category: t.category || '', owner_id: t.ownerId || null, reviewer_id: t.reviewerId || null, start_day: t.startDay, deadline_day: t.deadlineDay, sort_order: i + 1, updated_at: new Date().toISOString() });
     const ST = { ownerStatus: 'owner_status', reviewerStatus: 'reviewer_status', completionDate: 'completion_date', adjustedDeadline: 'adjusted_deadline', notes: 'notes' };
     const statusFromRow = r => { const o = {}; Object.entries(ST).forEach(([k, c]) => { o[k] = r[c]; }); return o; };
     const userOf = u => u && ({ id: u.id, email: u.email, name: (u.user_metadata && u.user_metadata.name) || u.email.split('@')[0] });
@@ -293,8 +341,8 @@
           return rows.map(r => ({ member: memberFromRow(r), org: orgFromRow(r.organizations) })).filter(x => x.org)
             .sort((a, b) => (a.org.createdAt < b.org.createdAt ? -1 : 1));
         },
-        async create({ name, useCase, deadlineMode, ownerName }) {
-          const id = check(await sb.rpc('create_organization', { p_name: name, p_use_case: useCase, p_deadline_mode: deadlineMode, p_owner_name: ownerName, p_initials: initialsOf(ownerName), p_color: PALETTE[0] }));
+        async create({ name, useCase, deadlineMode, ownerName, deptName }) {
+          const id = check(await sb.rpc('create_organization', { p_name: name, p_use_case: useCase, p_deadline_mode: deadlineMode, p_owner_name: ownerName, p_initials: initialsOf(ownerName), p_color: PALETTE[0], p_dept_name: deptName || 'General' }));
           return orgFromRow(check(await sb.from('organizations').select('*').eq('id', id).single()));
         },
         async update(orgId, patch) {
@@ -310,21 +358,36 @@
       },
       members: {
         async list(orgId) { return check(await sb.from('members').select(MEMBER_COLS).eq('org_id', orgId).order('created_at')).map(memberFromRow); },
-        async add(orgId, { name, email, role }) {
-          const row = { org_id: orgId, name: name.trim(), email: (email || '').trim() || null, initials: initialsOf(name), color: colorFor(name + Date.now()), role: role || 'member' };
+        async add(orgId, { name, email, role, departments }) {
+          const row = { org_id: orgId, name: name.trim(), email: (email || '').trim() || null, initials: initialsOf(name), color: colorFor(name + Date.now()), role: role || 'member', departments: departments || [] };
           const { data, error } = await sb.from('members').insert(row).select(MEMBER_COLS).single();
           if (error) throw new Error(/duplicate|unique/i.test(error.message) ? 'Someone with this email is already on the team.' : error.message);
           return memberFromRow(data);
         },
         async update(id, patch) {
           const row = {};
-          ['name', 'email', 'initials', 'color', 'role'].forEach(k => { if (k in patch) row[k] = patch[k]; });
+          ['name', 'email', 'initials', 'color', 'role', 'departments'].forEach(k => { if (k in patch) row[k] = patch[k]; });
           if (patch.name && !patch.initials) row.initials = initialsOf(patch.name);
           check(await sb.from('members').update(row).eq('id', id));
         },
         async remove(id) { check(await sb.from('members').delete().eq('id', id)); },
         async inviteLink(member) { return inviteUrl(check(await sb.rpc('get_invite_token', { p_member: member.id }))); },
         async acceptInvite(token) { return check(await sb.rpc('accept_invite', { p_token: token })); },
+      },
+      departments: {
+        async list(orgId) { return check(await sb.from('departments').select('*').eq('org_id', orgId).order('sort_order').order('created_at')).map(deptFromRow); },
+        async create(orgId, { name, color, sortOrder }) {
+          return deptFromRow(check(await sb.from('departments').insert({ org_id: orgId, name: name.trim(), color: color || PALETTE[Math.floor(Math.random() * PALETTE.length)], sort_order: sortOrder || 0 }).select('*').single()));
+        },
+        async update(id, patch) {
+          const row = {}; if ('name' in patch) row.name = patch.name; if ('color' in patch) row.color = patch.color; if ('sortOrder' in patch) row.sort_order = patch.sortOrder;
+          check(await sb.from('departments').update(row).eq('id', id));
+        },
+        async remove(id) {  // tasks and statuses are removed by the database (on delete cascade)
+          const d = check(await sb.from('departments').select('org_id').eq('id', id).single());
+          check(await sb.from('departments').delete().eq('id', id));
+          await sb.from('org_config').delete().eq('org_id', d.org_id).in('key', ['cats:' + id, 'template:' + id]);
+        },
       },
       config: {
         async load(orgId) {
@@ -337,18 +400,18 @@
         async loadYear(orgId, year) {
           const out = {};
           check(await sb.from('month_tasks').select('*').eq('org_id', orgId).eq('year', year).order('sort_order'))
-            .forEach(r => { (out[`${r.year}-${r.month}`] = out[`${r.year}-${r.month}`] || []).push(taskFromRow(r)); });
+            .forEach(r => { const d = (out[r.dept_id] = out[r.dept_id] || {}); (d[`${r.year}-${r.month}`] = d[`${r.year}-${r.month}`] || []).push(taskFromRow(r)); });
           return out;
         },
-        async saveMonth(orgId, y, m, arr, removedIds) {
-          if (removedIds && removedIds.length) check(await sb.from('month_tasks').delete().eq('org_id', orgId).eq('year', y).eq('month', m).in('task_id', removedIds.map(String)));
-          if (arr.length) check(await sb.from('month_tasks').upsert(arr.map((t, i) => taskToRow(orgId, y, m, t, i)), { onConflict: 'org_id,year,month,task_id' }));
+        async saveMonth(orgId, deptId, y, m, arr, removedIds) {
+          if (removedIds && removedIds.length) check(await sb.from('month_tasks').delete().eq('org_id', orgId).eq('dept_id', deptId).eq('year', y).eq('month', m).in('task_id', removedIds.map(String)));
+          if (arr.length) check(await sb.from('month_tasks').upsert(arr.map((t, i) => taskToRow(orgId, deptId, y, m, t, i)), { onConflict: 'org_id,year,month,task_id' }));
         },
-        async ensureMonth(orgId, y, m, tpl) {
+        async ensureMonth(orgId, deptId, y, m, tpl) {
           if (!tpl.length) return;
-          check(await sb.from('month_tasks').upsert(tpl.map((t, i) => taskToRow(orgId, y, m, t, i)), { onConflict: 'org_id,year,month,task_id', ignoreDuplicates: true }));
+          check(await sb.from('month_tasks').upsert(tpl.map((t, i) => taskToRow(orgId, deptId, y, m, t, i)), { onConflict: 'org_id,year,month,task_id', ignoreDuplicates: true }));
         },
-        async renameCategory(orgId, from, to) { check(await sb.from('month_tasks').update({ category: to }).eq('org_id', orgId).eq('category', from)); },
+        async renameCategory(orgId, deptId, from, to) { check(await sb.from('month_tasks').update({ category: to }).eq('org_id', orgId).eq('dept_id', deptId).eq('category', from)); },
       },
       statuses: {
         async loadYear(orgId, year) {
@@ -357,15 +420,15 @@
             .forEach(r => { out[`${r.year}-${r.month}-${r.task_id}`] = statusFromRow(r); });
           return out;
         },
-        async patch(orgId, y, m, taskId, patch) {
-          const row = { org_id: orgId, year: y, month: m, task_id: String(taskId), updated_at: new Date().toISOString() };
+        async patch(orgId, deptId, y, m, taskId, patch) {
+          const row = { org_id: orgId, dept_id: deptId, year: y, month: m, task_id: String(taskId), updated_at: new Date().toISOString() };
           Object.entries(ST).forEach(([k, c]) => { if (k in patch) row[c] = k === 'completionDate' ? (patch[k] || null) : patch[k]; });
           check(await sb.from('task_statuses').upsert(row, { onConflict: 'org_id,year,month,task_id' }));
         },
       },
       subscribe(orgId, onChange) {
         const ch = sb.channel('org-' + orgId);
-        ['task_statuses', 'month_tasks', 'org_config', 'organizations'].forEach(table => {
+        ['task_statuses', 'month_tasks', 'org_config', 'organizations', 'departments'].forEach(table => {
           ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: table === 'organizations' ? `id=eq.${orgId}` : `org_id=eq.${orgId}` }, () => onChange(table));
         });
         ch.subscribe();
@@ -385,6 +448,6 @@
 
   const cloud = !!(CFG.supabaseUrl && CFG.supabaseAnonKey && window.supabase);
   const api = cloud ? createCloud() : createLocal();
-  Object.assign(api, { uuid, initialsOf, colorFor, accessOf, seatLimit, PALETTE, recovery: RECOVERY && cloud });
+  Object.assign(api, { uuid, initialsOf, colorFor, accessOf, limitsOf, seatLimit, PALETTE, recovery: RECOVERY && cloud });
   window.MonthWise = api;
 })();

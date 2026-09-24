@@ -1,6 +1,6 @@
 # MonthWise
 
-The shared checklist for everything your team does every month: month-end close, project milestones, operations routines. Teams sign up, get their **first month free**, and then pick a subscription. The same code runs as a website and as an iPhone/iPad app.
+The shared checklist for everything your team does every month: month-end close, project milestones, operations routines. One **company account** holds several **departments** (Accounting, Operations, HR…), and each department has its own monthly checklist, categories and people. Teams sign up, get their **first month free**, and then pick a subscription. The same code runs as a website and as an iPhone/iPad app.
 
 ## How it fits together
 
@@ -32,7 +32,7 @@ APP_STORE.md        Step-by-step App Store checklist
 
 ## Supabase (already set up)
 
-Project `wglpkcargnkkanuddhdj` is connected in `config.js`. Its database was created from `supabase/schema.sql`, and both webhooks are deployed. Every workspace is isolated by Row Level Security. Only the webhooks can mark a workspace as paid. After the trial ends, the database blocks edits, not just the app.
+Project `wglpkcargnkkanuddhdj` is connected in `config.js`. Its database was created from `supabase/schema.sql` plus `supabase/migrations/002_departments.sql`, and both webhooks are deployed. For a brand-new project, run those two files in that order. Every company account is isolated by Row Level Security, and members only see their own departments. Only the webhooks can mark an account as paid. After the trial ends, the database blocks edits, not just the app.
 
 Still to do in the Supabase dashboard:
 1. **Authentication → URL Configuration.** Set the Site URL to `https://solvane-system.github.io/MonthWise/`, or your own domain later. Add the same URL under Redirect URLs.
