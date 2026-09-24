@@ -2454,11 +2454,22 @@ function Root(){
   const [creating,setCreating]=useState(false);
   const [invite]=useState(()=>{const t=new URLSearchParams(location.search).get('invite');if(t){session.set('invite',t);history.replaceState(null,'',location.pathname+location.hash);}return t||session.get('invite');});
   const recovery=useRef(MW.recovery);
+  // Feedback for email links: expired/used links show a clear message instead of failing silently.
+  useEffect(()=>{
+    const l=MW.emailLink;if(!l)return;
+    if(l.error){
+      const expired=/expired|invalid/i.test(l.code+' '+l.error);
+      setTimeout(()=>ui.toast(expired?'That email link has expired or was already used. Sign in, or use “Forgot password?” to get a new link.':l.error,'error'),300);
+      setAuthMode('signin');
+    }else if(l.confirmed){setTimeout(()=>ui.toast('Email confirmed — welcome to MonthWise!','success'),300);}
+    // Only tidy the URL after an error; successful links are cleared by Supabase once it has signed you in.
+    if(l.error&&location.hash)history.replaceState(null,'',location.pathname+location.search);
+  },[]);
 
   const route=useCallback(async(opts={})=>{
     try{
       const u=await MW.auth.getUser();setUser(u);
-      if(!u){setPhase(invite?'auth':(IS_STANDALONE?'auth':'landing'));if(invite)setAuthMode('signup');return;}
+      if(!u){setPhase(invite||(MW.emailLink&&MW.emailLink.error)?'auth':(IS_STANDALONE?'auth':'landing'));if(invite)setAuthMode('signup');return;}
       if(recovery.current){setPhase('recovery');return;}
       let joined=null;
       const inv=session.get('invite');

@@ -5,7 +5,7 @@ The shared checklist for everything your team does every month: month-end close,
 ## How it fits together
 
 ```
-GitHub (this repo) ──► GitHub Actions ──► website  (GitHub Pages: solvane-system.github.io/MonthWise)
+GitHub (this repo) ──► GitHub Actions ──► website  (GitHub Pages: eericbam.github.io/MonthWise)
         │
         └──► npm run ios ──► Xcode ──► App Store
                                    
@@ -34,9 +34,13 @@ APP_STORE.md        Step-by-step App Store checklist
 
 Project `wglpkcargnkkanuddhdj` is connected in `config.js`. Its database was created from `supabase/schema.sql` plus `supabase/migrations/002_departments.sql`, and both webhooks are deployed. For a brand-new project, run those two files in that order. Every company account is isolated by Row Level Security, and members only see their own departments. Only the webhooks can mark an account as paid. After the trial ends, the database blocks edits, not just the app.
 
-Still to do in the Supabase dashboard:
-1. **Authentication → URL Configuration.** Set the Site URL to `https://solvane-system.github.io/MonthWise/`, or your own domain later. Add the same URL under Redirect URLs.
-2. **Authentication → Emails.** Brand the confirmation and reset emails. For production, set up custom SMTP, because Supabase's built-in email is rate-limited.
+### Before taking paying customers (in the Supabase dashboard)
+1. **Authentication → URL Configuration.** Site URL: `https://eericbam.github.io/MonthWise/`. Redirect URLs: add `https://eericbam.github.io/MonthWise/**`. Without this, email links go to `localhost:3000` and fail.
+2. **Authentication → SMTP Settings.** Connect an email service (e.g. Resend or Postmark). Supabase's built-in email is for testing only: a few emails per hour, and it may only deliver to your own team.
+3. **Billing → upgrade to Pro.** The free plan pauses after about a week of inactivity and has no daily backups.
+
+### Legal pages
+`privacy.html` and `terms.html` are linked from the sign-up form and the site footer. They read your business name, jurisdiction and support email from `config.js` (`legalName`, `legalJurisdiction`, `supportEmail`). Fill those in and have the text reviewed for your business. They are a solid starting point, not legal advice.
 
 ## Run it locally
 
@@ -52,7 +56,7 @@ Blank `supabaseUrl` in `config.js` to use the offline demo mode, where data stay
 ## Publish the website
 
 1. On GitHub, open **Settings → Pages** and set **Source** to **GitHub Actions**.
-2. Merge to `main`. The workflow builds the app and publishes it to `https://solvane-system.github.io/MonthWise/`.
+2. Merge to `main`. The workflow builds the app and publishes it to `https://eericbam.github.io/MonthWise/`.
 
 For a custom domain (recommended, e.g. `app.monthwise.com`), add it under Settings → Pages. Then update `appUrl` in `config.js` and the Site URL in Supabase.
 

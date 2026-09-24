@@ -13,7 +13,7 @@ A checklist from zero to "Ready for Sale". The code side is done. What's left ar
 ## 1. Create the iOS project (one time, on the Mac)
 
 ```bash
-git clone https://github.com/Solvane-System/MonthWise.git
+git clone https://github.com/eericbam/MonthWise.git
 cd MonthWise
 npm install
 npm run ios:add      # builds the app and creates the ios/ Xcode project
@@ -92,7 +92,7 @@ Already built in for Apple's rules:
 
 ## 6. Recommended: your own domain
 
-GitHub Pages at `solvane-system.github.io/MonthWise/` works, but invite and password-reset links will open in Safari rather than the app. That still works: people finish in the browser, then sign in to the app. To have links open the app directly:
+GitHub Pages at `eericbam.github.io/MonthWise/` works, but invite and password-reset links will open in Safari rather than the app. That still works: people finish in the browser, then sign in to the app. To have links open the app directly:
 
 1. Buy a domain (e.g. `monthwise.app`) and point `app.monthwise.app` at GitHub Pages (Settings → Pages → Custom domain).
 2. In `.well-known/apple-app-site-association`, replace `YOUR_TEAM_ID` with your Apple Team ID. You can find it at developer.apple.com → Membership.
