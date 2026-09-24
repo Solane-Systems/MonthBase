@@ -11,7 +11,7 @@ window.MONTHWISE_CONFIG = {
 
   // Public web address of the app (used for invite links and emails, and by the iPhone app).
   // Change this when you move to your own domain, e.g. 'https://app.monthwise.com/'.
-  appUrl: 'https://eericbam.github.io/MonthWise/',
+  appUrl: 'https://solvane-system.github.io/MonthWise/',
 
   // ── Trial & pricing ────────────────────────────────────────────────────────
   trialDays: 30,
