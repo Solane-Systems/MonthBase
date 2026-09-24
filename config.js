@@ -11,7 +11,7 @@ window.MONTHWISE_CONFIG = {
 
   // Public web address of the app (used for invite links and emails, and by the iPhone app).
   // Change this when you move to your own domain, e.g. 'https://app.monthwise.com/'.
-  appUrl: 'https://solvane-system.github.io/MonthWise/',
+  appUrl: 'https://eericbam.github.io/MonthWise/',
 
   // ── Trial & pricing ────────────────────────────────────────────────────────
   trialDays: 30,
@@ -71,7 +71,11 @@ window.MONTHWISE_CONFIG = {
   },
 
   // ── Company / legal ────────────────────────────────────────────────────────
+  // Shown on privacy.html and terms.html. Fill in your registered business name,
+  // a contact email you actually read, and the state/country whose laws apply.
+  legalName: 'MonthWise',          // e.g. 'Solvane Systems LLC'
+  legalJurisdiction: '',           // e.g. 'the State of Florida, USA'
   supportEmail: 'support@monthwise.app',
-  privacyUrl: '',   // required for the App Store
-  termsUrl: '',
+  privacyUrl: 'privacy.html',      // App Store Connect needs the full address: <appUrl>privacy.html
+  termsUrl: 'terms.html',
 };

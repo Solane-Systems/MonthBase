@@ -9,6 +9,14 @@
   const CFG = window.MONTHWISE_CONFIG || {};
   // Captured before Supabase consumes the URL hash of a password-reset link.
   const RECOVERY = /type=recovery/.test(location.hash);
+  // Result of an email link (confirmation, reset, invite), read before Supabase clears the URL.
+  const LINK = (() => {
+    const h = new URLSearchParams(location.hash.replace(/^#/, '')), q = new URLSearchParams(location.search);
+    const err = h.get('error_description') || q.get('error_description');
+    if (err) return { error: err.replace(/\+/g, ' '), code: h.get('error_code') || q.get('error_code') || '' };
+    if (h.get('type') === 'signup' || h.get('type') === 'email') return { confirmed: true };
+    return null;
+  })();
   const PALETTE = ['#1170F3', '#0A4488', '#12B76A', '#F79009', '#7A5AF8', '#E5484D', '#0BA5EC', '#DD2590', '#15B79E', '#6172F3'];
 
   // ── Shared helpers ──────────────────────────────────────────────────────────
@@ -448,6 +456,6 @@
 
   const cloud = !!(CFG.supabaseUrl && CFG.supabaseAnonKey && window.supabase);
   const api = cloud ? createCloud() : createLocal();
-  Object.assign(api, { uuid, initialsOf, colorFor, accessOf, limitsOf, seatLimit, PALETTE, recovery: RECOVERY && cloud });
+  Object.assign(api, { uuid, initialsOf, colorFor, accessOf, limitsOf, seatLimit, PALETTE, recovery: RECOVERY && cloud, emailLink: cloud ? LINK : null });
   window.MonthWise = api;
 })();
