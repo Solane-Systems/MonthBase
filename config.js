@@ -17,22 +17,23 @@ window.MONTHWISE_CONFIG = {
   trialDays: 30,
   currencySymbol: '$',
   // One price per company account. Plans differ only by how many departments and
-  // people they allow — every plan gets every feature. Yearly = 11 months (1 month free).
+  // people they allow — every plan gets every feature. Yearly ≈ 11 months (1 month free),
+  // rounded to prices the App Store accepts.
   plans: [
     {
-      id: 'starter', name: 'Starter', monthly: 12, yearly: 132, seats: 5, departments: 1,
+      id: 'starter', name: 'Starter', monthly: 25, yearly: 275, seats: 10, departments: 1,
       blurb: 'For one team getting its monthly routine in order.',
-      features: ['1 department', 'Up to 5 people'],
+      features: ['1 department', 'Up to 10 people'],
     },
     {
-      id: 'team', name: 'Team', monthly: 25, yearly: 275, seats: 20, departments: 3, popular: true,
+      id: 'team', name: 'Team', monthly: 49, yearly: 540, seats: 30, departments: 3, popular: true,
       blurb: 'For growing teams that run a few departments.',
-      features: ['Up to 3 departments', 'Up to 20 people', 'All-departments overview'],
+      features: ['Up to 3 departments', 'Up to 30 people', 'All-departments overview'],
     },
     {
-      id: 'business', name: 'Business', monthly: 49.99, yearly: 549.89, seats: 100, departments: null,
+      id: 'business', name: 'Business', monthly: 99, yearly: 1090, seats: 150, departments: 10,
       blurb: 'For companies running every department in one place.',
-      features: ['Unlimited departments', 'Up to 100 people', 'All-departments overview', 'Priority email support'],
+      features: ['Up to 10 departments', 'Up to 150 people', 'All-departments overview', 'Priority email support'],
     },
   ],
   // Included in every plan (shown under the pricing cards).
