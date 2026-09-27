@@ -160,6 +160,7 @@
         async create({ name, useCase, deadlineMode, ownerName, deptName }) {
           return tx(db => {
             const u = db.users.find(x => x.id === db.session);
+            if (db.members.some(m => m.userId === u.id && m.role === 'owner')) throw new Error('You already own a company account. Each login can own one company.');
             const now = new Date();
             const org = {
               id: uuid(), name, useCase, deadlineMode, skipWeekends: true, plan: 'trial', subscriptionStatus: 'trialing',

@@ -1590,7 +1590,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
               <div className="menu-sep"/>
               <div className="menu-head">Company account</div>
               {mships.map(x=><button key={x.org.id} className={`menu-item ${x.org.id===orgId?'on':''}`} onClick={()=>onSwitchOrg(x.org.id)}><Icon name="building" size={16}/><span className="grow">{x.org.name}</span>{x.org.id===orgId&&<Icon name="check" size={16}/>}</button>)}
-              <button className="menu-item" onClick={onNewOrg}><Icon name="plus" size={16}/>Create another company account</button>
+              {!mships.some(x=>x.member.role==='owner')&&<button className="menu-item" onClick={onNewOrg}><Icon name="plus" size={16}/>Create your own company account</button>}
             </Menu>
           </div>
           <nav className="tabs">
