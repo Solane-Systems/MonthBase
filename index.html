@@ -559,7 +559,7 @@ const USE_CASES=[
    cats:['General','Admin','Follow-ups']},
 ];
 const CAT_COLORS=['#1170F3','#0A4488','#12B76A','#F79009','#7A5AF8','#E5484D','#0BA5EC','#DD2590','#15B79E','#6172F3','#667085','#B54708'];
-const money=n=>`${CFG.currencySymbol||'$'}${Number.isInteger(n)?n:n.toFixed(2)}`;
+const money=n=>`${CFG.currencySymbol||'$'}${n.toLocaleString('en-US',{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2})}`;
 
 // ── Icons ─────────────────────────────────────────────────────────────────────
 const ICONS={
@@ -773,8 +773,8 @@ function Landing({onStart,onSignIn}){
     ['zap','Live for everyone, exportable anytime','The whole team works from the same live checklist. One click gives you an Excel workbook for auditors or managers.'],
   ];
   const faqs=[
-    ['How does the free month work?',`Every new company account gets ${CFG.trialDays||30} days of full access to MonthWise — every feature, unlimited departments. No credit card is needed to start. Pick a plan any time before the trial ends to keep going; your data stays exactly where it is.`],
-    ['How do departments work?','Your company account can hold several departments — for example Accounting, Operations and HR. Each one has its own monthly checklist, categories and people. Owners and admins see every department plus an all-departments overview; team members only see the departments they’re part of. Starter includes 1 department, Team up to 3, and Business unlimited.'],
+    ['How does the free month work?',`Every new company account gets ${CFG.trialDays||30} days of full access to MonthWise — every feature, up to 10 departments. No credit card is needed to start. Pick a plan any time before the trial ends to keep going; your data stays exactly where it is.`],
+    ['How do departments work?','Your company account can hold several departments — for example Accounting, Operations and HR. Each one has its own monthly checklist, categories and people. Owners and admins see every department plus an all-departments overview; team members only see the departments they’re part of. Starter includes 1 department, Team up to 3, and Business up to 10.'],
     ['Do you charge per user?','No. You pay one price for the whole company. Plans only differ by how many departments and people you have — every feature is included in every plan.'],
     ['What happens if I don’t subscribe?','Your account becomes read-only. Nothing is deleted, you can still view and export everything, and you can subscribe whenever you’re ready to pick up where you left off.'],
     ['Is MonthWise only for accounting?','Not at all. It was born in a finance team’s month-end close, but it works for any work that repeats monthly: project milestones, client deliverables, compliance checks, HR and payroll routines, IT maintenance and more.'],
@@ -1590,7 +1590,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
               <div className="menu-sep"/>
               <div className="menu-head">Company account</div>
               {mships.map(x=><button key={x.org.id} className={`menu-item ${x.org.id===orgId?'on':''}`} onClick={()=>onSwitchOrg(x.org.id)}><Icon name="building" size={16}/><span className="grow">{x.org.name}</span>{x.org.id===orgId&&<Icon name="check" size={16}/>}</button>)}
-              <button className="menu-item" onClick={onNewOrg}><Icon name="plus" size={16}/>Create another company account</button>
+              {!mships.some(x=>x.member.role==='owner')&&<button className="menu-item" onClick={onNewOrg}><Icon name="plus" size={16}/>Create your own company account</button>}
             </Menu>
           </div>
           <nav className="tabs">
