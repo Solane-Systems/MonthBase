@@ -558,6 +558,37 @@ const USE_CASES=[
   {id:'other',dept:'General',icon:'grid',title:'Something else',desc:'Any recurring monthly checklist',mode:'same',
    cats:['General','Admin','Follow-ups']},
 ];
+// Suggested tasks per category: [name, due day when deadlines fall in the same month, due day when they fall
+// in the following month]. 0 = last day of the month. Nothing is added until the user picks it.
+const TASK_IDEAS={
+  'Cash & Banking':[['Bank reconciliation',28,3],['Credit card reconciliation',28,5],['Review cash forecast',25,5]],
+  'Accounts Payable':[['Enter and approve vendor bills',20,2],['Vendor statement reconciliation',25,5],['Review AP aging',28,5]],
+  'Accounts Receivable':[['Send customer invoices',1,1],['Follow up on overdue invoices',20,5],['Review AR aging',28,4]],
+  'Payroll':[['Payroll journal entry',28,3],['Payroll reconciliation',28,5],['Benefits reconciliation',28,7]],
+  'Accruals & Journals':[['Reverse last month’s accruals',3,1],['Record accruals',28,4],['Prepaid expense amortization',28,4]],
+  'Fixed Assets':[['Record depreciation',28,4],['Update fixed asset register',28,6]],
+  'Inventory':[['Inventory count reconciliation',28,5],['Inventory valuation review',28,6]],
+  'Financial Reporting':[['Prepare P&L and balance sheet',0,8],['Variance analysis',0,10],['Management report',0,10]],
+  'Tax & Compliance':[['Sales tax filing',20,15],['Payroll tax review',15,10]],
+  'Planning':[['Plan this month’s milestones',3,3],['Capacity and resourcing check',5,5]],
+  'Design':[['Design review',15,5],['Update design files',20,5]],
+  'Build':[['Milestone delivery',20,5],['Update project tracker',0,3]],
+  'Review & QA':[['QA sign-off',22,5],['Bug triage',10,5]],
+  'Client Deliverables':[['Send monthly client report',0,5],['Client check-in meeting',15,5],['Invoice the client',0,3]],
+  'Status Reporting':[['Monthly status update',0,5],['Budget vs. actual review',25,5]],
+  'Compliance':[['Compliance checklist review',15,5],['Policy acknowledgements',20,5]],
+  'HR & People':[['Approve timesheets',0,3],['New hire onboarding check',5,5],['Update headcount report',0,5]],
+  'IT & Security':[['User access review',15,5],['Test backups',10,5],['Install software updates',20,5]],
+  'Facilities':[['Safety inspection',10,5],['Review maintenance log',20,5]],
+  'Vendors':[['Review vendor contracts',15,5],['Approve vendor invoices',20,5]],
+  'Reporting':[['Monthly operations report',0,5],['KPI review',5,5]],
+  'General':[['Monthly team meeting',10,5],['Update shared documents',20,5]],
+  'Admin':[['Renew subscriptions and licences',1,1],['File documents',0,5]],
+  'Follow-ups':[['Review last month’s open items',3,3],['Follow up on open items',15,5]],
+};
+const ideasFor=(cat,mode)=>(TASK_IDEAS[cat]||[]).map(([name,same,next])=>({name,deadlineDay:mode==='next'?next:same}));
+const dueLabel=(d,mode)=>d===0?(mode==='next'?'end of the following month':'end of month'):`day ${d}${mode==='next'?' of the following month':''}`;
+const DEPT_IDEAS=['Accounting','Operations','HR','Sales','Marketing','IT','Projects','Customer Support'];
 const CAT_COLORS=['#1170F3','#0A4488','#12B76A','#F79009','#7A5AF8','#E5484D','#0BA5EC','#DD2590','#15B79E','#6172F3','#667085','#B54708'];
 const money=n=>`${CFG.currencySymbol||'$'}${n.toLocaleString('en-US',{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2})}`;
 
@@ -1216,7 +1247,7 @@ function SetupWizard({user,onDone,onCancel,onSignOut}){
 
         {step===2&&(
           <div className="stack" style={{marginTop:10}}>
-            <p className="muted">Categories group related tasks (e.g. “Payroll” or “Client Deliverables”). Pick any that fit — or skip and add them later.</p>
+            <p className="muted">Categories group related tasks (e.g. “Payroll” or “Client Deliverables”). Your checklist starts empty — these are only suggestions. Tap the ones you want, add your own, or skip; you’ll get task suggestions for each category next.</p>
             <div className="sugg">
               {[...new Set([...(uc?uc.cats:[]),...cats])].map(c=><button key={c} className={cats.includes(c)?'on':''} onClick={()=>toggleCat(c)}><Icon name={cats.includes(c)?'check':'plus'} size={14}/>{c}</button>)}
             </div>
@@ -1224,7 +1255,7 @@ function SetupWizard({user,onDone,onCancel,onSignOut}){
               <input className="input" value={customCat} onChange={e=>setCustomCat(e.target.value)} placeholder="Add your own category" onKeyDown={e=>e.key==='Enter'&&addCustom()}/>
               <button className="btn btn-outline" onClick={addCustom} disabled={!customCat.trim()}>Add</button>
             </div>
-            <div className="hint">{cats.length?`${cats.length} selected.`:'Nothing selected — that’s fine, your tasks will be listed as “General”.'}</div>
+            <div className="hint">{cats.length?`${cats.length} selected.`:'Nothing selected yet — that’s fine, you can add categories any time.'}</div>
           </div>
         )}
 
@@ -1352,6 +1383,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
   const [year,setYear]=useState(start.y);const [mi,setMi]=useState(start.m);
   const [view,setView]=useState(()=>prefs.get('view:'+orgId,'checklist'));
   const [settingsTab,setSettingsTab]=useState('workspace');
+  const [starter,setStarter]=useState(false);
   const [fCat,setFCat]=useState('All');const [fPerson,setFPerson]=useState('All');const [fState,setFState]=useState('All');
   const [scope,setScope]=useState('forward');
   const [statusTask,setStatusTask]=useState(null);const [editTask,setEditTask]=useState(null);
@@ -1453,6 +1485,15 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
     const next=isNew?[...tasks,{...t,id:MW.uuid()}]:tasks.map(x=>x.id===t.id?t:x);
     if(await setTasks(next,sc)){setEditTask(null);ui.toast(isNew?'Task added':'Task updated','success');}
   };
+  const applyStarter=async(newCats,newTasks)=>{
+    if(!guard())return;
+    const have=new Set(cfg.cats.map(c=>c.name));
+    const add=newCats.filter(n=>!have.has(n));
+    if(add.length)await saveCfg('cats',[...cfg.cats,...add.map((name,i)=>({name,color:CAT_COLORS[(cfg.cats.length+i)%CAT_COLORS.length]}))]);
+    if(newTasks.length&&!(await setTasks([...tasks,...newTasks.map(t=>({id:MW.uuid(),ownerId:me?.id||null,reviewerId:null,startDay:1,...t}))],'forward')))return;
+    setStarter(false);
+    ui.toast(newTasks.length?`${newTasks.length} task${newTasks.length>1?'s':''} added — they repeat every month`:`${add.length} categor${add.length>1?'ies':'y'} added`,'success');
+  };
   const deleteTask=async(t,sc)=>{
     const ok=await ui.confirm({title:'Delete this task?',body:`“${t.name}” will be removed from ${MONTHS[mi]} ${year}${sc==='forward'?' and all later months':''}. Earlier months keep it.`,confirmText:'Delete task',danger:true});
     if(!ok)return;
@@ -1485,7 +1526,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
   const anyDone=Object.values(statuses).some(s=>isDoneVal(s.ownerStatus));
   const gsSteps=[
     {k:'ws',label:'Set up your company',done:true},
-    {k:'cat',label:'Add a category',done:cfg.cats.length>0,act:()=>{setSettingsTab('categories');setView('settings');}},
+    {k:'cat',label:'Set up categories and tasks',done:cfg.cats.length>0,act:()=>{setView('checklist');guard()&&setStarter(true);}},
     {k:'task',label:'Add your first task',done:tpl.length>0||Object.keys(mtasks).some(k=>mtasks[k].length),act:()=>{setView('checklist');setEditTask(false);}},
     {k:'team',label:'Invite a teammate',done:members.length>1,act:()=>setView('team')},
     {k:'complete',label:'Complete a task',done:anyDone,act:()=>setView('checklist')},
@@ -1567,7 +1608,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
     ...(acc.state==='trial'?[{target:'trial',title:'Your first month is free',body:`Your trial runs until ${fmtDate(new Date(org.trialEndsAt),{month:'long',day:'numeric'})}. No card needed — choose a plan whenever you’re ready.`}]:[]),
     {target:'help',title:'Help is always one tap away',body:'Replay this tour, open the getting-started checklist or read quick guides from the ? menu. Now, let’s add your first task!'},
   ];
-  const closeTour=finished=>{setTour(false);prefs.set('tour:'+user.id,true);if(finished&&tasks.length===0&&!ro)setTimeout(()=>setEditTask(false),250);};
+  const closeTour=finished=>{setTour(false);prefs.set('tour:'+user.id,true);if(finished&&tasks.length===0&&!ro)setTimeout(()=>setStarter(true),250);};
   const openTour=()=>{setView('checklist');window.scrollTo({top:0});setTimeout(()=>setTour(true),150);};
 
   if(!ready||!dept) return <BootSplash/>;
@@ -1652,6 +1693,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
                   <select className="select select-sm" style={{width:'auto'}} value={fState} onChange={e=>setFState(e.target.value)} aria-label="Status"><option value="All">Any status</option>{['open','pending','review','overdue','done'].map(s=><option key={s} value={s}>{STATE_LABEL[s]}</option>)}</select>
                 </div>
                 <button className="btn btn-outline btn-sm hide-sm" onClick={doExport}><Icon name="download" size={16}/>Export</button>
+                <button className="btn btn-outline btn-sm" onClick={()=>guard()&&setStarter(true)}><Icon name="sparkle" size={16}/>Suggestions</button>
                 <button className="btn btn-primary btn-sm" data-tour="add-task" onClick={()=>guard()&&setEditTask(false)}><Icon name="plus" size={16}/>Add task</button>
               </div>
             )}
@@ -1682,9 +1724,10 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
               ?<div className="card empty">
                 <div className="empty-art"><Icon name="list" size={38}/></div>
                 <h2>Your checklist is empty</h2>
-                <p>Add the tasks your team does every month — like “Bank reconciliation” or “Send client report”. Add each one once and it repeats every month.</p>
+                <p>Add the tasks your team does every month — like “Bank reconciliation” or “Send client report”. Add each one once and it repeats every month. Not sure where to start? Pick from suggestions and we’ll set up your categories and tasks with you.</p>
                 <div className="row wrap" style={{justifyContent:'center'}}>
-                  <button className="btn btn-primary btn-lg" onClick={()=>guard()&&setEditTask(false)}><Icon name="plus"/>Add your first task</button>
+                  <button className="btn btn-primary btn-lg" onClick={()=>guard()&&setStarter(true)}><Icon name="sparkle"/>Set up with suggestions</button>
+                  <button className="btn btn-outline btn-lg" onClick={()=>guard()&&setEditTask(false)}><Icon name="plus"/>Add a task myself</button>
                   <button className="btn btn-outline btn-lg" onClick={openTour}><Icon name="play" size={16}/>Take the tour</button>
                 </div>
               </div>
@@ -1704,8 +1747,9 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
         {navItems.map(([v,i,l])=><button key={v} data-tour={'nav-'+v} className={view===v?'on':''} onClick={()=>setView(v)}><Icon name={i} size={21}/>{l}</button>)}
       </nav>
 
+      {starter&&<SetupHelper org={org} cats={cfg.cats} tasks={tasks} dept={depts.length>1?dept:null} onClose={()=>setStarter(false)} onApply={applyStarter}/>}
       {statusTask&&<StatusModal task={statusTask} st={getSt(statusTask.id)} byId={byId} cats={cfg.cats} dl={dl} holidays={holidays} skipW={skipW} ro={ro} onClose={()=>setStatusTask(null)} onSave={p=>{patch(statusTask.id,p);setStatusTask(null);ui.toast('Status saved','success');}}/>}
-      {editTask!==null&&<TaskModal task={editTask||null} members={deptMembers} me={me} cats={cfg.cats} defaultCat={fCat!=='All'?fCat:''} org={org} mi={mi} year={year} dl={dl} holidays={holidays} skipW={skipW} scope={scope} setScope={setScope}
+      {editTask!==null&&<TaskModal tasks={tasks} task={editTask||null} members={deptMembers} me={me} cats={cfg.cats} defaultCat={fCat!=='All'?fCat:''} org={org} mi={mi} year={year} dl={dl} holidays={holidays} skipW={skipW} scope={scope} setScope={setScope}
         onClose={()=>setEditTask(null)} onSave={saveTask} onDelete={deleteTask} addCategory={async name=>{if(!cfg.cats.some(c=>c.name===name))await saveCfg('cats',[...cfg.cats,{name,color:CAT_COLORS[cfg.cats.length%CAT_COLORS.length]}]);}}/>}
       {monthPick&&<MonthPicker year={year} mi={mi} mode={org.deadlineMode} onClose={()=>setMonthPick(false)} onPick={(y,m)=>{goMonth(y,m);setMonthPick(false);}}/>}
       {help&&<HelpCenter org={org} onClose={()=>setHelp(false)} onTour={()=>{setHelp(false);openTour();}}/>}
@@ -1838,8 +1882,73 @@ function StatusModal({task,st,byId,cats,dl,holidays,skipW,ro,onClose,onSave}){
 }
 
 // ── Add / edit task modal ─────────────────────────────────────────────────────
-function TaskModal({task,members,me,cats,defaultCat,org,mi,year,dl,holidays,skipW,scope,setScope,onClose,onSave,onDelete,addCategory}){
+// Guided setup: pick categories, then pick suggested tasks for each one. Nothing is pre-selected.
+function SetupHelper({org,cats,tasks,dept,onClose,onApply}){
+  const mode=org.deadlineMode;
+  const uc=USE_CASES.find(u=>u.id===org.useCase)||USE_CASES[3];
+  const mine=cats.map(c=>c.name);
+  const [step,setStep]=useState(mine.length?1:0);
+  const [picked,setPicked]=useState([]);            // new categories chosen here
+  const [custom,setCustom]=useState('');
+  const [more,setMore]=useState(false);
+  const [chosen,setChosen]=useState({});            // 'cat|name' -> task
+  const [own,setOwn]=useState({});                  // cat -> text being typed
+  const [busy,setBusy]=useState(false);
+  const taken=new Set(tasks.map(t=>t.name.trim().toLowerCase()));
+  const primary=uc.cats.filter(c=>!mine.includes(c));
+  const others=[...new Set(USE_CASES.filter(u=>u.id!==uc.id).flatMap(u=>u.cats))].filter(c=>!mine.includes(c)&&!primary.includes(c));
+  const toggleCat=c=>setPicked(p=>p.includes(c)?p.filter(x=>x!==c):[...p,c]);
+  const addCustom=()=>{const c=custom.trim();if(!c)return;if(!mine.includes(c)&&!picked.includes(c))setPicked(p=>[...p,c]);setCustom('');};
+  const allCats=[...mine,...picked];
+  const key=(c,n)=>c+'|'+n;
+  const toggleTask=(c,x)=>setChosen(p=>{const k=key(c,x.name);const n={...p};if(n[k])delete n[k];else n[k]={name:x.name,category:c,deadlineDay:x.deadlineDay};return n;});
+  const addOwn=c=>{const n=(own[c]||'').trim();if(!n)return;setChosen(p=>({...p,[key(c,n)]:{name:n,category:c,deadlineDay:mode==='next'?5:25,own:true}}));setOwn(p=>({...p,[c]:''}));};
+  const picks=Object.values(chosen);
+  const apply=async()=>{setBusy(true);try{await onApply(picked,picks.map(({own,...t})=>t));}finally{setBusy(false);}};
+  const chip=c=><button key={c} className={picked.includes(c)?'on':''} onClick={()=>toggleCat(c)}><Icon name={picked.includes(c)?'check':'plus'} size={14}/>{c}</button>;
+  return(
+    <Modal wide onClose={onClose} title={step===0?'Set up your categories':'Pick your monthly tasks'}
+      sub={(dept?dept.name+' · ':'')+(step===0?'Step 1 of 2 — categories group related tasks. Nothing is added until you pick it.':'Step 2 of 2 — tick the tasks your team does every month, or type your own. You can edit owners and dates any time.')}
+      footer={step===0?<>
+        <button className="btn btn-outline" onClick={onClose}>Cancel</button>
+        <button className="btn btn-primary" onClick={()=>setStep(1)} disabled={!allCats.length}>Next: pick tasks<Icon name="right" size={16}/></button>
+      </>:<>
+        <button className="btn btn-ghost" style={{marginRight:'auto'}} onClick={()=>setStep(0)}><Icon name="left" size={16}/>Categories</button>
+        <button className="btn btn-outline" onClick={onClose}>Cancel</button>
+        <button className="btn btn-primary" onClick={apply} disabled={busy||(!picks.length&&!picked.length)}>{busy?'Adding…':picks.length?`Add ${picks.length} task${picks.length>1?'s':''}`:'Add categories'}</button>
+      </>}>
+      {step===0&&<div className="stack">
+        {mine.length>0&&<div className="stack" style={{gap:8}}><span className="label">Your categories</span><div className="sugg">{mine.map(c=><button key={c} className="on" disabled><Icon name="check" size={14}/>{c}</button>)}</div></div>}
+        <div className="stack" style={{gap:8}}><span className="label">Suggested for {uc.title.toLowerCase()}</span>
+          <div className="sugg">{[...primary,...picked.filter(c=>!primary.includes(c)&&!others.includes(c))].map(chip)}</div></div>
+        {others.length>0&&(more
+          ?<div className="stack" style={{gap:8}}><span className="label">More ideas</span><div className="sugg">{others.map(chip)}</div></div>
+          :<button className="link-btn" style={{alignSelf:'flex-start'}} onClick={()=>setMore(true)}>Show more ideas</button>)}
+        <div className="row"><input className="input" value={custom} onChange={e=>setCustom(e.target.value)} placeholder="Add your own category" onKeyDown={e=>e.key==='Enter'&&addCustom()}/><button className="btn btn-outline" onClick={addCustom}>Add</button></div>
+        <div className="hint">{picked.length?`${picked.length} new categor${picked.length>1?'ies':'y'} selected.`:mine.length?'Pick more categories, or go straight to tasks.':'Pick at least one category to continue.'}</div>
+      </div>}
+      {step===1&&<div className="stack">
+        {!allCats.length&&<div className="muted">Add a category first.</div>}
+        {allCats.map(c=>{
+          const ideas=ideasFor(c,mode).filter(x=>!taken.has(x.name.toLowerCase()));
+          const ownPicks=picks.filter(t=>t.category===c&&t.own);
+          return(
+            <div key={c} className="card card-pad stack" style={{gap:8,boxShadow:'none'}}>
+              <b>{c}</b>
+              {ideas.map(x=>{const on=!!chosen[key(c,x.name)];return(
+                <label key={x.name} className="check-row"><input type="checkbox" checked={on} onChange={()=>toggleTask(c,x)}/><span className="grow">{x.name}</span><span className="faint" style={{fontSize:12}}>due {dueLabel(x.deadlineDay,mode)}</span></label>);})}
+              {ownPicks.map(t=><label key={t.name} className="check-row"><input type="checkbox" checked onChange={()=>toggleTask(c,t)}/><span className="grow">{t.name}</span><span className="faint" style={{fontSize:12}}>due {dueLabel(t.deadlineDay,mode)}</span></label>)}
+              {!ideas.length&&!ownPicks.length&&<span className="hint">No suggestions for this category — type your own task below.</span>}
+              <div className="row"><input className="input" value={own[c]||''} onChange={e=>setOwn(p=>({...p,[c]:e.target.value}))} placeholder={`Add your own ${c} task`} onKeyDown={e=>e.key==='Enter'&&addOwn(c)}/><button className="btn btn-outline btn-sm" onClick={()=>addOwn(c)}>Add</button></div>
+            </div>);
+        })}
+      </div>}
+    </Modal>
+  );
+}
+function TaskModal({task,members,me,cats,defaultCat,org,mi,year,dl,holidays,skipW,scope,setScope,onClose,onSave,onDelete,addCategory,tasks=[]}){
   const isNew=!task;
+  const taken=new Set(tasks.map(t=>t.name.trim().toLowerCase()));
   const [f,setF]=useState(task?{...task}:{name:'',category:defaultCat||(cats[0]?.name||''),ownerId:me?.id||members[0]?.id||'',reviewerId:'',startDay:1,deadlineDay:org.deadlineMode==='next'?5:25});
   const [newCat,setNewCat]=useState(null);
   const [busy,setBusy]=useState(false);
@@ -1861,6 +1970,9 @@ function TaskModal({task,members,me,cats,defaultCat,org,mi,year,dl,holidays,skip
         <button className="btn btn-primary" disabled={!valid||busy} onClick={save}>{busy?'Saving…':isNew?'Add task':'Save changes'}</button>
       </>}>
       <Field label="Task name"><input className="input" value={f.name} onChange={ev=>setF(p=>({...p,name:ev.target.value}))} placeholder={org.useCase==='accounting'?'e.g. Bank reconciliation':'e.g. Send monthly client report'} autoFocus onKeyDown={ev=>ev.key==='Enter'&&save()}/></Field>
+      {isNew&&!f.name.trim()&&(()=>{const ids=ideasFor(f.category,org.deadlineMode).filter(x=>!taken.has(x.name.toLowerCase()));return ids.length>0&&(
+        <div className="stack" style={{gap:6}}><span className="hint">Ideas for {f.category}</span>
+          <div className="sugg">{ids.map(x=><button key={x.name} type="button" onClick={()=>setF(p=>({...p,name:x.name,deadlineDay:x.deadlineDay}))}><Icon name="plus" size={14}/>{x.name}</button>)}</div></div>);})()}
       <Field label="Category">
         {newCat==null?(
           <div className="row">
@@ -2216,11 +2328,16 @@ function WorkspaceSettings({org,setOrg,isAdmin,onExport,onOrgDeleted,me,guard}){
 }
 function DepartmentSettings({orgId,depts,deptId,switchDept,isAdmin,limits,conf,members,reload,guard,openBilling}){
   const [name,setName]=useState('');const [busy,setBusy]=useState(false);
+  const [editing,setEditing]=useState(null);const [draft,setDraft]=useState('');
+  const inputRef=useRef(null);
   const max=limits.departments;const full=max!=null&&depts.length>=max;
   const taskCount=id=>(conf['template:'+id]||[]).length;
   const peopleCount=id=>members.filter(m=>m.role==='member'&&(m.departments||[]).includes(id)).length;
-  const add=async()=>{
-    const n=name.trim();if(!n||!guard())return;
+  const ideas=DEPT_IDEAS.filter(n=>!depts.some(d=>d.name.toLowerCase()===n.toLowerCase()));
+  const add=async(n=name)=>{
+    n=(n||'').trim();
+    if(!n){ui.toast('Type a name for the new department first','error');inputRef.current&&inputRef.current.focus();return;}
+    if(!guard())return;
     if(full)return ui.toast(`Your plan includes ${max} department${max>1?'s':''}. Upgrade to add more.`,'error');
     if(depts.some(d=>d.name.toLowerCase()===n.toLowerCase()))return ui.toast('That department already exists','error');
     setBusy(true);
@@ -2228,37 +2345,48 @@ function DepartmentSettings({orgId,depts,deptId,switchDept,isAdmin,limits,conf,m
     catch(e){ui.toast(e.message,'error');}finally{setBusy(false);}
   };
   const upd=async(d,patch)=>{if(!guard())return;try{await MW.departments.update(d.id,patch);await reload();}catch(e){ui.toast(e.message,'error');}};
-  const rename=(d,v)=>{v=v.trim();if(v&&v!==d.name)upd(d,{name:v});};
+  const startEdit=d=>{setEditing(d.id);setDraft(d.name);};
+  const saveName=async d=>{const v=draft.trim();setEditing(null);if(!v||v===d.name)return;if(depts.some(x=>x.id!==d.id&&x.name.toLowerCase()===v.toLowerCase()))return ui.toast('That department already exists','error');await upd(d,{name:v});ui.toast('Department renamed','success');};
   const remove=async d=>{
     if(depts.length<=1)return ui.toast('A company needs at least one department.','error');
     const ok=await ui.confirm({title:`Delete ${d.name}?`,body:`This permanently deletes the ${d.name} department with all of its tasks, statuses and history. People stay on your team. This cannot be undone.`,confirmText:'Delete department',danger:true});
     if(!ok||!guard())return;
     try{await MW.departments.remove(d.id);if(d.id===deptId)switchDept(depts.find(x=>x.id!==d.id).id);await reload();ui.toast(`${d.name} deleted`);}catch(e){ui.toast(e.message,'error');}
   };
-  return(
-    <div className="card card-pad stack">
+  return(<>
+    {isAdmin&&<div className="card card-pad stack">
       <div className="row wrap">
-        <div className="grow"><div className="card-title">Departments</div>
-          <div className="card-sub">Each department has its own checklist, categories and people — all under one company account. {isAdmin?'':'Only owners and admins can change departments.'}</div></div>
-        <span className="chip chip-blue">{depts.length} of {max==null?'unlimited':max}</span>
+        <div className="grow"><div className="card-title">Add a department</div>
+          <div className="card-sub">Each department gets its own checklist, categories and people — all under one company account.</div></div>
+        <span className="chip chip-blue">{depts.length} of {max==null?'unlimited':max} used</span>
       </div>
+      {full
+        ?<div className="info-box row wrap"><span className="grow">Your plan includes {max} department{max>1?'s':''}. Upgrade to add more.</span><button className="btn btn-primary btn-sm" onClick={openBilling}>See plans</button></div>
+        :<>
+          <div className="row"><input ref={inputRef} className="input" value={name} onChange={e=>setName(e.target.value)} placeholder="New department name, e.g. Operations" onKeyDown={e=>e.key==='Enter'&&add()} aria-label="New department name"/><button className="btn btn-primary" onClick={()=>add()} disabled={busy}><Icon name="plus" size={16}/>Add department</button></div>
+          {ideas.length>0&&<div className="stack" style={{gap:8}}><span className="hint">Suggestions — tap to add</span><div className="sugg">{ideas.map(n=><button key={n} onClick={()=>add(n)} disabled={busy}><Icon name="plus" size={14}/>{n}</button>)}</div></div>}
+        </>}
+    </div>}
+    <div className="card card-pad stack">
+      <div><div className="card-title">Your departments</div>
+        <div className="card-sub">{isAdmin?'Rename, recolour, open or delete a department. Assign people to departments on the Team page.':'Only owners and admins can change departments.'}</div></div>
       <div>
         {depts.map(d=>(
           <div className="list-row" key={d.id}>
-            <input type="color" className="color-in" value={d.color||'#1170F3'} disabled={!isAdmin} onChange={e=>upd(d,{color:e.target.value})} aria-label="Colour"/>
-            <input className="input grow" defaultValue={d.name} disabled={!isAdmin} onBlur={e=>rename(d,e.target.value)} onKeyDown={e=>e.key==='Enter'&&e.target.blur()}/>
-            <span className="faint hide-sm" style={{fontSize:12,minWidth:130}}>{taskCount(d.id)} task{taskCount(d.id)===1?'':'s'} · {peopleCount(d.id)} member{peopleCount(d.id)===1?'':'s'}</span>
-            <button className="btn btn-ghost btn-sm" onClick={()=>switchDept(d.id)} disabled={d.id===deptId}>{d.id===deptId?'Viewing':'Open'}</button>
-            {isAdmin&&<button className="icon-btn" onClick={()=>remove(d)} aria-label={`Delete ${d.name}`}><Icon name="trash" size={16}/></button>}
+            <input type="color" className="color-in" value={d.color||'#1170F3'} disabled={!isAdmin} onChange={e=>upd(d,{color:e.target.value})} aria-label={`Colour for ${d.name}`}/>
+            {editing===d.id
+              ?<><input className="input grow" value={draft} autoFocus onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')saveName(d);if(e.key==='Escape')setEditing(null);}} aria-label="Department name"/>
+                <button className="btn btn-primary btn-sm" onClick={()=>saveName(d)}>Save</button><button className="btn btn-ghost btn-sm" onClick={()=>setEditing(null)}>Cancel</button></>
+              :<><div className="grow" style={{minWidth:0}}><b>{d.name}</b><div className="faint" style={{fontSize:12}}>{taskCount(d.id)} task{taskCount(d.id)===1?'':'s'} · {peopleCount(d.id)} member{peopleCount(d.id)===1?'':'s'}</div></div>
+                <button className="btn btn-ghost btn-sm" onClick={()=>switchDept(d.id)} disabled={d.id===deptId}>{d.id===deptId?'Viewing':'Open'}</button>
+                {isAdmin&&<button className="icon-btn" onClick={()=>startEdit(d)} aria-label={`Rename ${d.name}`}><Icon name="edit" size={16}/></button>}
+                {isAdmin&&<button className="icon-btn" onClick={()=>remove(d)} aria-label={`Delete ${d.name}`}><Icon name="trash" size={16}/></button>}</>}
           </div>
         ))}
       </div>
-      {isAdmin&&(full
-        ?<div className="info-box row wrap"><span className="grow">Your plan includes {max} department{max>1?'s':''}. Upgrade to add more.</span><button className="btn btn-primary btn-sm" onClick={openBilling}>See plans</button></div>
-        :<div className="row"><input className="input" value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. Accounting, Operations, HR" onKeyDown={e=>e.key==='Enter'&&add()}/><button className="btn btn-primary" onClick={add} disabled={busy||!name.trim()}>Add department</button></div>)}
       <div className="hint">Owners and admins see every department. Members only see the departments they’re assigned to on the Team page.</div>
     </div>
-  );
+  </>);
 }
 function CategorySettings({cfg,saveCfg,tpl,mtasks,setMtasks,orgId,deptId,dept,depts,org,guard}){
   const [nw,setNw]=useState('');
@@ -2287,7 +2415,7 @@ function CategorySettings({cfg,saveCfg,tpl,mtasks,setMtasks,orgId,deptId,dept,de
     <div className="card card-pad stack">
       <div><div className="card-title">Categories{depts&&depts.length>1&&dept?` · ${dept.name}`:''}</div><div className="card-sub">Group related tasks on {depts&&depts.length>1?'this department’s':'your'} checklist. The order here is the order they appear.</div></div>
       <div>
-        {!cats.length&&<div className="muted" style={{padding:'10px 0'}}>No categories yet — tasks appear under “General”.</div>}
+        {!cats.length&&<div className="muted" style={{padding:'10px 0'}}>No categories yet. Add your own below, or tap a suggestion to add it.</div>}
         {cats.map((c,i)=>(
           <div className="list-row" key={c.name}>
             <input type="color" className="color-in" value={c.color} onChange={e=>saveCfg('cats',cats.map((x,j)=>j===i?{...x,color:e.target.value}:x))} aria-label="Colour"/>
@@ -2300,7 +2428,7 @@ function CategorySettings({cfg,saveCfg,tpl,mtasks,setMtasks,orgId,deptId,dept,de
         ))}
       </div>
       <div className="row"><input className="input" value={nw} onChange={e=>setNw(e.target.value)} placeholder="New category name" onKeyDown={e=>e.key==='Enter'&&add()}/><button className="btn btn-primary" onClick={()=>add()} disabled={!nw.trim()}>Add</button></div>
-      {sugg.length>0&&<div className="stack" style={{gap:8}}><span className="hint">Suggestions</span><div className="sugg">{sugg.map(s=><button key={s} onClick={()=>add(s)}><Icon name="plus" size={14}/>{s}</button>)}</div></div>}
+      {sugg.length>0&&<div className="stack" style={{gap:8}}><span className="hint">Suggestions — nothing is added until you tap it</span><div className="sugg">{sugg.map(s=><button key={s} onClick={()=>add(s)}><Icon name="plus" size={14}/>{s}</button>)}</div></div>}
     </div>
   );
 }
