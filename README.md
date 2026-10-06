@@ -5,7 +5,7 @@ The shared checklist for everything your team does every month: month-end close,
 ## How it fits together
 
 ```
-GitHub (this repo) ──► GitHub Actions ──► website  (GitHub Pages: solvane-system.github.io/MonthWise)
+GitHub (this repo) ──► GitHub Actions ──► website  (GitHub Pages: monthwise.org)
         │
         └──► npm run ios ──► Xcode ──► App Store
                                    
@@ -35,7 +35,7 @@ APP_STORE.md        Step-by-step App Store checklist
 Project `wglpkcargnkkanuddhdj` is connected in `config.js`. Its database was created from `supabase/schema.sql` plus `supabase/migrations/002_departments.sql` and `003_one_company_per_owner.sql`, and both webhooks are deployed. For a brand-new project, run those three files in that order. Every company account is isolated by Row Level Security, and members only see their own departments. Only the webhooks can mark an account as paid. After the trial ends, the database blocks edits, not just the app.
 
 ### Before taking paying customers (in the Supabase dashboard)
-1. **Authentication → URL Configuration.** Site URL: `https://solvane-system.github.io/MonthWise/`. Redirect URLs: add `https://solvane-system.github.io/MonthWise/**`. Without this, email links go to `localhost:3000` and fail.
+1. **Authentication → URL Configuration.** Site URL: `https://monthwise.org/`. Redirect URLs: add `https://monthwise.org/**` (keep `https://solvane-system.github.io/MonthWise/**` too, for links sent before the move). Without this, email links go to `localhost:3000` and fail.
 2. **Authentication → SMTP Settings.** Connect an email service (e.g. Resend or Postmark). Supabase's built-in email is for testing only: a few emails per hour, and it may only deliver to your own team.
 3. **Billing → upgrade to Pro.** The free plan pauses after about a week of inactivity and has no daily backups.
 
@@ -56,9 +56,9 @@ Blank `supabaseUrl` in `config.js` to use the offline demo mode, where data stay
 ## Publish the website
 
 1. On GitHub, open **Settings → Pages** and set **Source** to **GitHub Actions**.
-2. Merge to `main`. The workflow builds the app and publishes it to `https://solvane-system.github.io/MonthWise/`.
+2. Merge to `main`. The workflow builds the app and publishes it to `https://monthwise.org/`.
 
-For a custom domain (recommended, e.g. `app.monthwise.com`), add it under Settings → Pages. Then update `appUrl` in `config.js` and the Site URL in Supabase.
+The custom domain `monthwise.org` is set in **Settings → Pages** (the `CNAME` file) and points at GitHub Pages from Cloudflare DNS. If it ever changes, update `appUrl` in `config.js` and the Site URL in Supabase.
 
 Note: GitHub Pages on a private repository requires a paid GitHub plan. Netlify or Vercel work the same way: build command `npm run build`, publish directory `dist`.
 

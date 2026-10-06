@@ -10,8 +10,8 @@ window.MONTHWISE_CONFIG = {
   supabaseAnonKey: 'sb_publishable_DrQDh-5gWMoSTqeLmm3FVw_CfrU8Hko',   // public key — safe to ship
 
   // Public web address of the app (used for invite links and emails, and by the iPhone app).
-  // Change this when you move to your own domain, e.g. 'https://app.monthwise.com/'.
-  appUrl: 'https://solvane-system.github.io/MonthWise/',
+  // Must match the Site URL in Supabase → Authentication → URL Configuration.
+  appUrl: 'https://monthwise.org/',
 
   // ── Trial & pricing ────────────────────────────────────────────────────────
   trialDays: 30,
@@ -76,7 +76,7 @@ window.MONTHWISE_CONFIG = {
   // a contact email you actually read, and the state/country whose laws apply.
   legalName: 'MonthWise',          // e.g. 'Solvane Systems LLC'
   legalJurisdiction: '',           // e.g. 'the State of Florida, USA'
-  supportEmail: 'support@monthwise.app',
+  supportEmail: 'support@monthwise.org',
   privacyUrl: 'privacy.html',      // App Store Connect needs the full address: <appUrl>privacy.html
   termsUrl: 'terms.html',
 };
