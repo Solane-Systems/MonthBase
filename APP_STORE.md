@@ -30,7 +30,7 @@ Open `ios/App/App.xcworkspace` and select the **App** target:
 
 - [ ] **Signing & Capabilities:** choose your Team, and keep "Automatically manage signing".
 - [ ] **+ Capability → In-App Purchase.**
-- [ ] **+ Capability → Associated Domains:** add `applinks:YOUR-DOMAIN`. This needs your own domain; see step 6.
+- [ ] **+ Capability → Associated Domains:** add `applinks:monthwise.org` (see step 6).
 - [ ] **General:** set the Display Name to `MonthWise`, the Version to `1.0.0` and the Build to `1`.
 - [ ] **App icon:** in `App/Assets.xcassets/AppIcon`, drop in `assets/icon-1024.png`.
 - [ ] Run it on the simulator (▶) and on your own iPhone, and sign up once end-to-end.
@@ -90,13 +90,12 @@ Already built in for Apple's rules:
 - In the app, the marketing page is skipped and web checkout is never shown.
 - All code and libraries are bundled inside the app, not loaded from a website.
 
-## 6. Recommended: your own domain
+## 6. Let links open the app
 
-GitHub Pages at `solvane-system.github.io/MonthWise/` works, but invite and password-reset links will open in Safari rather than the app. That still works: people finish in the browser, then sign in to the app. To have links open the app directly:
+MonthWise runs at `https://monthwise.org`. To have invite and password-reset links open the iPhone app directly:
 
-1. Buy a domain (e.g. `monthwise.app`) and point `app.monthwise.app` at GitHub Pages (Settings → Pages → Custom domain).
-2. In `.well-known/apple-app-site-association`, replace `YOUR_TEAM_ID` with your Apple Team ID. You can find it at developer.apple.com → Membership.
-3. Set `appUrl` in `config.js`, the Supabase Site URL, and the Xcode Associated Domain (`applinks:app.monthwise.app`) to the new domain.
+1. In `.well-known/apple-app-site-association`, replace `YOUR_TEAM_ID` with your Apple Team ID. You can find it at developer.apple.com → Membership.
+2. In Xcode, add the Associated Domain `applinks:monthwise.org`.
 
 ## Releasing updates
 
