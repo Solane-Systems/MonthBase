@@ -13,6 +13,17 @@ window.MONTHWISE_CONFIG = {
   // Must match the Site URL in Supabase → Authentication → URL Configuration.
   appUrl: 'https://monthwise.org/',
 
+  // ── Maintenance / coming soon ──────────────────────────────────────────────
+  // on: true shows a "launching soon" page to everyone. To use the real app while it's on,
+  // open <appUrl>?preview=<previewKey> once on each device (?preview=off turns it back off).
+  // This only hides the app; to stop sign-ups entirely, also turn off
+  // "Allow new users to sign up" in Supabase → Authentication → Sign In / Providers.
+  maintenance: {
+    on: true,
+    previewKey: '20e08de68512',
+    message: 'We’re putting the finishing touches on MonthWise. Check back soon.',
+  },
+
   // ── Trial & pricing ────────────────────────────────────────────────────────
   trialDays: 30,
   currencySymbol: '$',
