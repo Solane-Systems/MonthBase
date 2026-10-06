@@ -2620,7 +2620,34 @@ function Root(){
   </>);
 }
 
-ReactDOM.createRoot(document.getElementById('root')).render(<Root/>);
+// Maintenance gate: while CFG.maintenance.on, everyone sees the coming-soon page except devices
+// that opened ?preview=<previewKey>. (Data stays protected by Supabase either way.)
+function previewAllowed(){
+  const m=CFG.maintenance||{};if(!m.on)return true;
+  const q=new URLSearchParams(location.search).get('preview');
+  try{
+    if(q==='off')localStorage.removeItem('mw-preview');
+    else if(q&&q===m.previewKey)localStorage.setItem('mw-preview',q);
+    if(q){const u=new URL(location.href);u.searchParams.delete('preview');history.replaceState(null,'',u.pathname+u.search+u.hash);}
+    return !!m.previewKey&&localStorage.getItem('mw-preview')===m.previewKey;
+  }catch(e){return !!m.previewKey&&q===m.previewKey;}
+}
+function ComingSoon(){
+  const m=CFG.maintenance||{};
+  return(
+    <div className="setup" style={{minHeight:'100vh',justifyContent:'center',textAlign:'center'}}>
+      <div className="card setup-card stack" style={{alignItems:'center',gap:14,maxWidth:520}}>
+        <Logo height={40}/>
+        <span className="chip chip-blue">Launching soon</span>
+        <h1 style={{fontSize:28,fontWeight:800,letterSpacing:'-.02em',margin:0}}>The shared checklist for everything your team does every month.</h1>
+        <p className="muted" style={{margin:0}}>{m.message||'We’re putting the finishing touches on MonthWise. Check back soon.'}</p>
+        {CFG.supportEmail&&<a className="btn btn-primary" href={`mailto:${CFG.supportEmail}?subject=${encodeURIComponent('Tell me when MonthWise launches')}`}><Icon name="mail" size={16}/>Get notified at launch</a>}
+        <div className="faint" style={{fontSize:13}}>© {new Date().getFullYear()} MonthWise</div>
+      </div>
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById('root')).render(previewAllowed()?<Root/>:<ComingSoon/>);
 </script>
 <script>
   if('serviceWorker' in navigator && location.protocol.startsWith('http')){
