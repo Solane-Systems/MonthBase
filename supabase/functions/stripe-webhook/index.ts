@@ -2,8 +2,9 @@
 // Keeps organizations.plan / subscription_status in sync with Stripe.
 //
 // Deploy:   supabase functions deploy stripe-webhook --no-verify-jwt
-// Secrets:  supabase secrets set STRIPE_SECRET_KEY=sk_live_... STRIPE_WEBHOOK_SECRET=whsec_... \
-//             PRICE_PLAN_MAP='{"price_123":"starter","price_456":"team","price_789":"business"}'
+// Secrets:  STRIPE_SECRET_KEY=sk_... and STRIPE_WEBHOOK_SECRET=whsec_...
+//           Optional: PRICE_PLAN_MAP='{"price_123":"starter",...}'. Without it the plan is read
+//           from the Stripe product name ("MonthWise Starter" / "Team" / "Business").
 // Stripe:   Developers → Webhooks → add endpoint https://<project>.supabase.co/functions/v1/stripe-webhook
 //           Events: checkout.session.completed, customer.subscription.created,
 //                   customer.subscription.updated, customer.subscription.deleted
@@ -21,8 +22,19 @@ const STATUS: Record<string, string> = {
   canceled: 'canceled', incomplete: 'incomplete', incomplete_expired: 'canceled', paused: 'canceled',
 };
 
+const PLAN_RE = /\b(starter|team|business)\b/i;
+async function planFor(price?: Stripe.Price | null): Promise<string | null> {
+  if (!price) return null;
+  if (PRICE_PLAN[price.id]) return PRICE_PLAN[price.id];
+  const direct = `${price.lookup_key ?? ''} ${price.nickname ?? ''}`.match(PLAN_RE);
+  if (direct) return direct[1].toLowerCase();
+  const product = typeof price.product === 'string' ? await stripe.products.retrieve(price.product) : price.product;
+  const m = ('name' in product ? product.name : '').match(PLAN_RE);
+  return m ? m[1].toLowerCase() : null;
+}
+
 async function applySubscription(sub: Stripe.Subscription, orgId?: string | null) {
-  const priceId = sub.items.data[0]?.price?.id ?? '';
+  const plan = await planFor(sub.items.data[0]?.price);
   const periodEnd = (sub as any).current_period_end ?? sub.items.data[0]?.current_period_end;
   const row: Record<string, unknown> = {
     stripe_subscription_id: sub.id,
@@ -30,7 +42,7 @@ async function applySubscription(sub: Stripe.Subscription, orgId?: string | null
     subscription_status: STATUS[sub.status] ?? 'canceled',
     current_period_end: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
   };
-  if (PRICE_PLAN[priceId]) row.plan = PRICE_PLAN[priceId];
+  if (plan) row.plan = plan;
   const q = db.from('organizations').update(row);
   const { error } = orgId ? await q.eq('id', orgId) : await q.eq('stripe_subscription_id', sub.id);
   if (error) throw error;
