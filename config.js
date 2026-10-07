@@ -61,11 +61,15 @@ window.MONTHWISE_CONFIG = {
   // MonthWise appends ?client_reference_id=<workspace id>&prefilled_email=<email>
   // so the Stripe webhook (supabase/functions/stripe-webhook) can activate the
   // right workspace.
-  paymentLinks: {
-    starter_monthly: '', starter_yearly: '',
-    team_monthly: '',    team_yearly: '',
-    business_monthly: '', business_yearly: '',
+  paymentLinks: {   // Stripe TEST links — swap for the live ones before launch
+    starter_monthly:  'https://buy.stripe.com/test_cNi3cw0jW2EweE0d0icbC00',
+    starter_yearly:   'https://buy.stripe.com/test_28EdRa2s45QI67ue4mcbC03',
+    team_monthly:     'https://buy.stripe.com/test_8x2aEY4Ac3IAgM84tMcbC01',
+    team_yearly:      'https://buy.stripe.com/test_6oUaEYd6Ia6Y0NagcucbC04',
+    business_monthly: 'https://buy.stripe.com/test_fZuaEYaYA4MEeE02lEcbC02',
+    business_yearly:  'https://buy.stripe.com/test_8x214oeaMbb20Naf8qcbC05',
   },
+
   // Stripe customer portal link (Settings → Billing → "Manage subscription").
   customerPortalUrl: '',
 
