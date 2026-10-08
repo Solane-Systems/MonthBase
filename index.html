@@ -192,6 +192,11 @@
     .due.over{background:var(--bad-50)} .due.over .d{color:var(--bad-ink)}
     .due.moved{background:var(--violet-50)} .due.moved .d{color:var(--violet-ink)}
     .pills{display:flex;gap:6px;flex-wrap:wrap}
+    .next-step{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+    .task-note.sent-back{background:var(--bad-50);border-color:#f5c2c0;color:var(--bad-ink)}
+    .activity{display:flex;flex-direction:column;gap:2px;max-height:220px;overflow:auto;border:1px solid var(--line-2);border-radius:10px;padding:6px}
+    .act-row{display:flex;align-items:center;gap:8px;font-size:13px;padding:5px 6px;border-radius:8px}
+    .act-row:nth-child(odd){background:#f8f9fc}
     .pill{display:flex;flex-direction:column;gap:2px;min-width:84px}
     .pill .l{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--faint)}
     .task-actions{display:flex;gap:4px;align-items:center}
@@ -396,6 +401,7 @@
     @media (max-width:1100px){
       .task{grid-template-columns:auto minmax(0,1fr) 140px auto}
       .task .pills{display:none}
+      .task .next-step{grid-column:2 / -1;justify-content:flex-start}
       .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
       .year-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
     }
@@ -1496,12 +1502,12 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
   const patch=async(tid,p)=>{
     if(!guard())return;
     const k=`${year}-${mi}-${tid}`;
-    setStatuses(prev=>({...prev,[k]:{...(prev[k]||{}),...p}}));
+    setStatuses(prev=>({...prev,[k]:MW.applyStatusRules(prev[k],p)}));
     try{
       const key=monthKey(year,mi);
       if(!mtasks[key]&&tpl.length){await MW.tasks.ensureMonth(orgId,deptId,year,mi,tpl);setMtasks(prev=>prev[key]?prev:{...prev,[key]:tpl.map(t=>({...t}))});}
       await MW.statuses.patch(orgId,deptId,year,mi,tid,p);
-    }catch(e){ui.toast('Save failed — your last change was not stored ('+e.message+')','error');loadAll(year);}
+    }catch(e){ui.toast(/^(Only|You can|The owner|There is|Add a reason|This task)/.test(e.message)?e.message:'Save failed — your last change was not stored ('+e.message+')','error');loadAll(year);return false;}
   };
   const saveTask=async(t,sc)=>{
     const isNew=!t.id;
@@ -1754,8 +1760,8 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
                   <button className="btn btn-outline btn-lg" onClick={openTour}><Icon name="play" size={16}/>Take the tour</button>
                 </div>
               </div>
-              :<Checklist tasks={filtered} allCount={tasks.length} cats={cfg.cats} byId={byId} getSt={getSt} effD={effD} stateOf={stateOf} dl={dl} ro={ro} patch={patch}
-                  onStatus={t=>setStatusTask(t)} onEdit={t=>guard()&&setEditTask(t)} clearFilters={()=>{setFCat('All');setFPerson('All');setFState('All');}}/>}
+              :<Checklist tasks={filtered} allCount={tasks.length} cats={cfg.cats} byId={byId} getSt={getSt} effD={effD} stateOf={stateOf} dl={dl} ro={ro} patch={patch} me={me} isAdmin={isAdmin}
+                  onStatus={(t,start)=>setStatusTask(start?{...t,_start:start}:t)} onEdit={t=>guard()&&setEditTask(t)} clearFilters={()=>{setFCat('All');setFPerson('All');setFState('All');}}/>}
           </div>
         </>}
         {view==='dashboard'&&<Dashboard org={org} tasks={tasks} tasksFor={tasksFor} mtasks={mtasks} statuses={statuses} year={year} mi={mi} members={deptMembers}
@@ -1771,7 +1777,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
       </nav>
 
       {starter&&<SetupHelper org={org} cats={cfg.cats} tasks={tasks} dept={depts.length>1?dept:null} onClose={()=>setStarter(false)} onApply={applyStarter}/>}
-      {statusTask&&<StatusModal task={statusTask} st={getSt(statusTask.id)} byId={byId} cats={cfg.cats} dl={dl} holidays={holidays} skipW={skipW} ro={ro} onClose={()=>setStatusTask(null)} onSave={p=>{patch(statusTask.id,p);setStatusTask(null);ui.toast('Status saved','success');}}/>}
+      {statusTask&&<StatusModal key={statusTask.id} start={statusTask._start} task={statusTask} st={getSt(statusTask.id)} byId={byId} cats={cfg.cats} dl={dl} holidays={holidays} skipW={skipW} ro={ro} me={me} isAdmin={isAdmin} orgId={orgId} year={year} mi={mi} onClose={()=>setStatusTask(null)} onSave={async p=>{if(await patch(statusTask.id,p)!==false){setStatusTask(null);ui.toast('Saved','success');}}}/>}
       {editTask!==null&&<TaskModal task={editTask||null} members={deptMembers} me={me} cats={cfg.cats} defaultCat={fCat!=='All'?fCat:''} org={org} mi={mi} year={year} dl={dl} holidays={holidays} skipW={skipW} scope={scope} setScope={setScope}
         onClose={()=>setEditTask(null)} onSave={saveTask} onDelete={deleteTask} addCategory={async name=>{if(!cfg.cats.some(c=>c.name===name))await saveCfg('cats',[...cfg.cats,{name,color:CAT_COLORS[cfg.cats.length%CAT_COLORS.length]}]);}}/>}
       {monthPick&&<MonthPicker year={year} mi={mi} mode={org.deadlineMode} onClose={()=>setMonthPick(false)} onPick={(y,m)=>{goMonth(y,m);setMonthPick(false);}}/>}
@@ -1789,11 +1795,25 @@ async function loadXLSX(){
 
 // ── Checklist ─────────────────────────────────────────────────────────────────
 function StatusChip({v}){
-  const m={DONE:['chip-ok','Done'],PENDING:['chip-warn','In progress'],'N/A':['','N/A']};
+  const m={DONE:['chip-ok','Done'],PENDING:['chip-warn','In progress'],'N/A':['','N/A'],SENT_BACK:['chip-bad','Sent back']};
   const [c,l]=m[v]||['','To do'];
   return <span className={`chip ${c}`}>{l}</span>;
 }
-function Checklist({tasks,allCount,cats,byId,getSt,effD,stateOf,dl,ro,patch,onStatus,onEdit,clearFilters}){
+// One workflow chip per task. Overdue isn't a chip: the due-date box turns red instead.
+function flowOf(t,st,s){
+  if(s==='done') return ['chip-ok','Done'];
+  if(s==='late') return ['chip-warn','Done late'];
+  if(st.reviewerStatus==='SENT_BACK') return ['chip-bad','Sent back'];
+  if(isDoneVal(st.ownerStatus)&&t.reviewerId) return ['chip-violet','In review'];
+  if(st.ownerStatus==='PENDING') return ['chip-warn','In progress'];
+  return ['','To do'];
+}
+// What the person looking at the task can do right now.
+function rightsOf(t,me,isAdmin){
+  const isOwner=!!me&&me.id===t.ownerId,isRev=!!me&&me.id===t.reviewerId;
+  return{isOwner,isRev,owner:!t.ownerId||isOwner||isAdmin,review:!!t.reviewerId&&!isOwner&&(isRev||isAdmin)};
+}
+function Checklist({tasks,allCount,cats,byId,getSt,effD,stateOf,dl,ro,patch,onStatus,onEdit,clearFilters,me,isAdmin}){
   const order=[...cats.map(c=>c.name),...tasks.map(t=>t.category||'')];
   const groups={};tasks.forEach(t=>{(groups[t.category||'']=groups[t.category||'']||[]).push(t);});
   const colorOf=c=>cats.find(x=>x.name===c)?.color||'#98A2B3';
@@ -1805,10 +1825,10 @@ function Checklist({tasks,allCount,cats,byId,getSt,effD,stateOf,dl,ro,patch,onSt
       <button className="btn btn-outline" onClick={clearFilters}>Clear filters</button>
     </div>
   );
-  const toggle=(t,st,done)=>{
-    if(done) patch(t.id,{ownerStatus:'',reviewerStatus:'',completionDate:''});
-    else patch(t.id,{ownerStatus:'DONE',reviewerStatus:t.reviewerId?'DONE':(st.reviewerStatus||''),completionDate:st.completionDate||localDateStr()});
-  };
+  // The checkbox is the owner's part only; approval happens with the reviewer's buttons.
+  const toggleOwner=(t,st)=>isDoneVal(st.ownerStatus)
+    ?patch(t.id,{ownerStatus:'',completionDate:''})
+    :patch(t.id,{ownerStatus:'DONE',completionDate:st.completionDate||localDateStr()});
   return([...new Set(order)].filter(c=>groups[c]?.length).map(cat=>{
     const list=groups[cat];const d=list.filter(t=>['done','late'].includes(stateOf(t))).length;
     return(
@@ -1822,22 +1842,30 @@ function Checklist({tasks,allCount,cats,byId,getSt,effD,stateOf,dl,ro,patch,onSt
         {list.map(t=>{
           const st=getSt(t.id);const e=effD(t);const s=stateOf(t);
           const done=s==='done'||s==='late';const owner=byId[t.ownerId];const rev=byId[t.reviewerId];
-          const awaiting=!done&&!!t.reviewerId&&isDoneVal(st.ownerStatus);
+          const ownerDone=isDoneVal(st.ownerStatus);const r=rightsOf(t,me,isAdmin);
+          const [fc,fl]=flowOf(t,st,s);
           const raw=st.adjustedDeadline!=null?st.adjustedDeadline:t.deadlineDay;
           const moved=e.day!==naiveDay(raw,dl.y,dl.m)||e.mi!==dl.m;const adj=st.adjustedDeadline!=null;
           const ed=effDate(e);
+          // Next step for the viewer: owner → Mark done; reviewer → Approve / Send back.
+          const next=ro?null
+            :(!ownerDone&&(r.isOwner||!t.ownerId))?<button className="btn btn-primary btn-sm" onClick={()=>toggleOwner(t,st)}><Icon name="check" size={15}/>Mark done</button>
+            :(ownerDone&&!done&&st.reviewerStatus!=='SENT_BACK'&&r.isRev)?<>
+                <button className="btn btn-primary btn-sm" onClick={()=>patch(t.id,{reviewerStatus:'DONE'})}><Icon name="check" size={15}/>Approve</button>
+                <button className="btn btn-outline btn-sm" onClick={()=>onStatus(t,'sendback')}>Send back</button></>
+            :null;
           return(
             <React.Fragment key={t.id}>
               <div className={`task ${done?'done':''} ${s==='overdue'?'overdue':''}`}>
-                <button className={`check ${done?'on':''} ${s==='late'?'late':''} ${awaiting?'half':''}`} disabled={ro} onClick={()=>toggle(t,st,done)} aria-label={done?`Mark ${t.name} as not done`:`Mark ${t.name} as done`} title={awaiting?'Waiting for review — click to complete':''}>
-                  {(done||awaiting)&&<Icon name="check" size={15} stroke={3}/>}
+                <button className={`check ${ownerDone?'on':''} ${s==='late'?'late':''} ${ownerDone&&!done?'half':''}`} disabled={ro||!r.owner} onClick={()=>toggleOwner(t,st)}
+                  aria-label={ownerDone?`Mark ${t.name} as not done`:`Mark ${t.name} as done`}
+                  title={!r.owner?`Only ${owner?owner.name:'the owner'} can mark this done`:ownerDone&&!done?'Done — waiting for review':''}>
+                  {ownerDone&&<Icon name="check" size={15} stroke={3}/>}
                 </button>
                 <div style={{minWidth:0}}>
                   <div className="task-name">
                     <span className="t">{t.name}</span>
-                    {s==='late'&&<span className="chip chip-warn">Late</span>}
-                    {awaiting&&<span className="chip chip-violet">In review</span>}
-                    {s==='overdue'&&<span className="chip chip-bad">Overdue</span>}
+                    <span className={`chip ${fc}`}>{fl}</span>
                   </div>
                   <div className="task-meta">
                     <Avatar m={owner} size={20}/><span>{owner?owner.name:'Unassigned'}</span>
@@ -1846,18 +1874,16 @@ function Checklist({tasks,allCount,cats,byId,getSt,effD,stateOf,dl,ro,patch,onSt
                   </div>
                 </div>
                 <div className={`due ${s==='overdue'?'over':moved?'moved':''}`}>
-                  <div className="l">Due</div>
+                  <div className="l">{s==='overdue'?'Overdue':'Due'}</div>
                   <div className="d">{DOWS[ed.getDay()]} {MONTHS[e.mi].slice(0,3)} {e.day}</div>
                   {moved&&<div className="s">{adj?'adjusted':'moved'} from {fmtDue(t.deadlineDay)}</div>}
                 </div>
-                <div className="pills">
-                  <div className="pill"><span className="l">Owner</span><StatusChip v={st.ownerStatus}/></div>
-                  {t.reviewerId&&<div className="pill"><span className="l">Reviewer</span><StatusChip v={st.reviewerStatus}/></div>}
-                </div>
+                <div className="next-step">{next}</div>
                 <div className="task-actions">
-                  <button className="btn btn-outline btn-sm" onClick={()=>onStatus(t)}>Status</button>
+                  <button className="btn btn-ghost btn-sm" onClick={()=>onStatus(t)}>Details</button>
                   {!ro&&<button className="icon-btn" onClick={()=>onEdit(t)} aria-label={`Edit ${t.name}`}><Icon name="edit" size={16}/></button>}
                 </div>
+                {st.reviewerStatus==='SENT_BACK'&&st.reviewNote&&<div className="task-note sent-back"><Icon name="message" size={14} style={{marginTop:2,flexShrink:0}}/><span><b>Sent back{rev?` by ${rev.name}`:''}:</b> {st.reviewNote}</span></div>}
                 {st.notes&&<div className="task-note"><Icon name="message" size={14} style={{marginTop:2,flexShrink:0,color:'var(--muted)'}}/><span>{st.notes}</span></div>}
               </div>
             </React.Fragment>
@@ -1869,28 +1895,79 @@ function Checklist({tasks,allCount,cats,byId,getSt,effD,stateOf,dl,ro,patch,onSt
 }
 
 // ── Status modal ──────────────────────────────────────────────────────────────
-function StatusModal({task,st,byId,cats,dl,holidays,skipW,ro,onClose,onSave}){
-  const [f,setF]=useState({ownerStatus:st.ownerStatus||'',reviewerStatus:st.reviewerStatus||'',completionDate:st.completionDate||'',adjustedDeadline:st.adjustedDeadline??null,notes:st.notes||''});
+const HIST_LABEL={owner_status:'owner status',reviewer_status:'review',completion_date:'completed on',adjusted_deadline:'deadline this month',notes:'note',review_note:'send-back reason'};
+const HIST_VAL={DONE:'Done',PENDING:'In progress','N/A':'N/A',SENT_BACK:'Sent back'};
+function histText(h){
+  const v=x=>x==null?'—':(HIST_VAL[x]||x);
+  if(h.field==='reviewer_status') return h.new==='DONE'?'approved':h.new==='SENT_BACK'?'sent it back':h.new==null?'review reset':`set review to ${v(h.new)}`;
+  if(h.field==='owner_status') return h.new==='DONE'?'marked it done':h.new==null?'reopened it':`set it to ${v(h.new)}`;
+  if(h.field==='notes'||h.field==='review_note') return h.new?`${h.field==='notes'?'updated the note':'gave a reason'}: “${h.new}”`:'cleared the note';
+  if(h.field==='completion_date') return h.new?`set the completion date to ${fmtDate(new Date(h.new+'T00:00:00'),{month:'short',day:'numeric'})}`:'cleared the completion date';
+  if(h.field==='adjusted_deadline') return h.new==null?'reset this month’s deadline':h.new==='0'?'moved this month’s deadline to end of month':`moved this month’s deadline to the ${fmtDue(+h.new)}`;
+  return `changed ${HIST_LABEL[h.field]||h.field} to ${v(h.new)}`;
+}
+function StatusModal({task,st,byId,cats,dl,holidays,skipW,ro,onClose,onSave,me,isAdmin,orgId,year,mi,start}){
+  const r=rightsOf(task,me,isAdmin);
+  const [f,setF]=useState({ownerStatus:st.ownerStatus||'',completionDate:st.completionDate||'',adjustedDeadline:st.adjustedDeadline??null,notes:st.notes||''});
+  const [mode,setMode]=useState(start==='sendback'?'sendback':null);const [reason,setReason]=useState('');
+  const [hist,setHist]=useState(null);
+  useEffect(()=>{let live=true;MW.history.list(orgId,year,mi,task.id).then(h=>{if(live)setHist(h);}).catch(()=>live&&setHist([]));return()=>{live=false;};},[orgId,year,mi,task.id,st.ownerStatus,st.reviewerStatus,st.notes]);
   const e=calcEffDay(task.deadlineDay,f.adjustedDeadline,dl.y,dl.m,holidays,skipW);
   const raw=f.adjustedDeadline!=null?f.adjustedDeadline:task.deadlineDay;
   const moved=e.day!==naiveDay(raw,dl.y,dl.m)||e.mi!==dl.m;
   const owner=byId[task.ownerId],rev=byId[task.reviewerId];
-  const setOwner=v=>setF(p=>({...p,ownerStatus:v,completionDate:v==='DONE'&&!p.completionDate?localDateStr():p.completionDate}));
-  const Seg=({value,onChange})=>(
-    <div className="seg">{[['','To do'],['PENDING','In progress'],['DONE','Done'],['N/A','N/A']].map(([v,l])=><button type="button" key={v} className={value===v?'on':''} disabled={ro} onClick={()=>onChange(v)}>{l}</button>)}</div>
+  const ownerDone=isDoneVal(st.ownerStatus);
+  const setOwner=v=>setF(p=>({...p,ownerStatus:v,completionDate:v==='DONE'&&!p.completionDate?localDateStr():v===''?'':p.completionDate}));
+  const Seg=({value,onChange,disabled})=>(
+    <div className="seg">{[['','To do'],['PENDING','In progress'],['DONE','Done'],['N/A','N/A']].map(([v,l])=><button type="button" key={v} className={value===v?'on':''} disabled={disabled} onClick={()=>onChange(v)}>{l}</button>)}</div>
   );
+  // Only send fields that changed, so the server checks exactly what this person did.
+  const save=()=>{
+    const out={};
+    if((f.ownerStatus||'')!==(st.ownerStatus||''))out.ownerStatus=f.ownerStatus;
+    if((f.completionDate||'')!==(st.completionDate||''))out.completionDate=f.completionDate;
+    if((f.adjustedDeadline??null)!==(st.adjustedDeadline??null))out.adjustedDeadline=f.adjustedDeadline;
+    if((f.notes||'')!==(st.notes||''))out.notes=f.notes;
+    if(!Object.keys(out).length)return onClose();
+    onSave(out);
+  };
   const cat=cats.find(c=>c.name===task.category);
+  const overrideOwner=r.owner&&!r.isOwner&&!!task.ownerId;
   return(
     <Modal onClose={onClose} title={task.name}
       head={<span className="chip" style={{marginBottom:8,background:(cat?.color||'#98A2B3')+'1f',color:cat?.color||'var(--muted)'}}>{task.category||'General'}</span>}
       sub={<>Due <b>{fmtDate(effDate(e),{weekday:'short',month:'short',day:'numeric',year:'numeric'})}</b>{moved&&<span style={{color:'var(--violet-ink)'}}> · moved from the {fmtDue(raw)} (weekend/holiday)</span>}</>}
-      footer={<><button className="btn btn-outline" onClick={onClose}>Cancel</button>{!ro&&<button className="btn btn-primary" onClick={()=>onSave(f)}>Save</button>}</>}>
-      <div className="field"><span className="label">Owner — {owner?owner.name:'Unassigned'}</span><Seg value={f.ownerStatus} onChange={setOwner}/></div>
-      {task.reviewerId&&<div className="field"><span className="label">Reviewer — {rev?rev.name:'Unassigned'}</span><Seg value={f.reviewerStatus} onChange={v=>setF(p=>({...p,reviewerStatus:v}))}/></div>}
+      footer={mode==='sendback'
+        ?<><button className="btn btn-outline" onClick={()=>setMode(null)}>Back</button><button className="btn btn-danger" disabled={!reason.trim()} onClick={()=>onSave({reviewerStatus:'SENT_BACK',reviewNote:reason.trim()})}>Send back to {owner?owner.name.split(' ')[0]:'owner'}</button></>
+        :<><button className="btn btn-outline" onClick={onClose}>{ro?'Close':'Cancel'}</button>{!ro&&<button className="btn btn-primary" onClick={save}>Save</button>}</>}>
+      {mode==='sendback'?(
+        <div className="stack">
+          <p className="muted" style={{margin:0}}>The task goes back to <b>{owner?owner.name:'the owner'}</b> as “In progress”. Say what needs fixing, it’s shown on the task and kept in its history.</p>
+          <Field label="Reason (required)"><textarea className="textarea" autoFocus value={reason} onChange={ev=>setReason(ev.target.value)} placeholder="e.g. The bank statement for the 31st is missing."/></Field>
+        </div>
+      ):<>
+      <div className="field">
+        <span className="label">Owner: {owner?owner.name:'Unassigned'}{r.isOwner?' (you)':''}</span>
+        <Seg value={f.ownerStatus} onChange={setOwner} disabled={ro||!r.owner}/>
+        {!ro&&!r.owner&&<span className="hint">Only {owner?owner.name:'the owner'} or an admin can change this.</span>}
+        {!ro&&overrideOwner&&<span className="hint">You’re changing {owner.name}’s part as an admin, this is recorded in the history.</span>}
+      </div>
+      {task.reviewerId&&<div className="field">
+        <span className="label">Reviewer: {rev?rev.name:'Unassigned'}{r.isRev?' (you)':''}</span>
+        <div className="row wrap" style={{gap:8}}>
+          <StatusChip v={st.reviewerStatus}/>
+          {!ro&&r.review&&ownerDone&&st.reviewerStatus!=='DONE'&&st.reviewerStatus!=='SENT_BACK'&&<>
+            <button className="btn btn-primary btn-sm" onClick={()=>onSave({reviewerStatus:'DONE'})}><Icon name="check" size={15}/>Approve</button>
+            <button className="btn btn-outline btn-sm" onClick={()=>setMode('sendback')}>Send back</button></>}
+          {!ro&&r.review&&st.reviewerStatus==='DONE'&&<button className="btn btn-ghost btn-sm" onClick={()=>onSave({reviewerStatus:''})}>Undo approval</button>}
+        </div>
+        <span className="hint">{r.isOwner?'You can’t review your own task.':!ownerDone?`Approval opens once ${owner?owner.name:'the owner'} marks it done.`:!r.review?`Only ${rev?rev.name:'the reviewer'} or an admin can approve.`:(!r.isRev?'You’re reviewing as an admin, this is recorded in the history.':'')}</span>
+        {st.reviewerStatus==='SENT_BACK'&&st.reviewNote&&<div className="task-note sent-back" style={{marginTop:6}}><span><b>Reason:</b> {st.reviewNote}</span></div>}
+      </div>}
       <div className="grid-2">
         <Field label="Completed on">
-          <div className="row"><input type="date" className="input" value={f.completionDate} disabled={ro} onChange={ev=>setF(p=>({...p,completionDate:ev.target.value}))}/>
-          {f.completionDate?<button className="icon-btn" disabled={ro} onClick={()=>setF(p=>({...p,completionDate:''}))} aria-label="Clear date"><Icon name="x" size={16}/></button>:<button className="btn btn-ghost btn-sm" disabled={ro} onClick={()=>setF(p=>({...p,completionDate:localDateStr()}))}>Today</button>}</div>
+          <div className="row"><input type="date" className="input" value={f.completionDate} disabled={ro||!r.owner} onChange={ev=>setF(p=>({...p,completionDate:ev.target.value}))}/>
+          {f.completionDate?<button className="icon-btn" disabled={ro||!r.owner} onClick={()=>setF(p=>({...p,completionDate:''}))} aria-label="Clear date"><Icon name="x" size={16}/></button>:<button className="btn btn-ghost btn-sm" disabled={ro||!r.owner} onClick={()=>setF(p=>({...p,completionDate:localDateStr()}))}>Today</button>}</div>
         </Field>
         <Field label="Deadline for this month only" hint="Leave blank to use the usual due day.">
           <div className="row">
@@ -1900,6 +1977,17 @@ function StatusModal({task,st,byId,cats,dl,holidays,skipW,ro,onClose,onSave}){
         </Field>
       </div>
       <Field label="Notes"><textarea className="textarea" value={f.notes} disabled={ro} onChange={ev=>setF(p=>({...p,notes:ev.target.value}))} placeholder="Progress, blockers, or why something is late…"/></Field>
+      <div className="field">
+        <span className="label">Activity</span>
+        {hist==null?<span className="hint">Loading…</span>:!hist.length?<span className="hint">No changes yet this month.</span>:
+          <div className="activity">{hist.map((h,i)=>{const who=byId[h.memberId];return(
+            <div key={i} className="act-row">
+              <Avatar m={who} size={20}/>
+              <span className="grow"><b>{who?who.name:'Someone'}</b> {histText(h)}{h.override&&<span className="chip chip-warn" style={{marginLeft:6}}>admin override</span>}</span>
+              <span className="faint" style={{fontSize:11.5,whiteSpace:'nowrap'}}>{fmtDate(new Date(h.at),{month:'short',day:'numeric'})} {new Date(h.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</span>
+            </div>);})}</div>}
+      </div>
+      </>}
     </Modal>
   );
 }
@@ -2017,13 +2105,13 @@ function TaskModal({task,members,me,cats,defaultCat,org,mi,year,dl,holidays,skip
       </Field>
       <div className="grid-2">
         <Field label="Owner" hint="Does the work.">
-          <select className="select" value={f.ownerId||''} onChange={ev=>setF(p=>({...p,ownerId:ev.target.value}))}>
+          <select className="select" value={f.ownerId||''} onChange={ev=>{const v=ev.target.value;setF(p=>({...p,ownerId:v,reviewerId:p.reviewerId===v?'':p.reviewerId}));}}>
             <option value="">Unassigned</option>{members.map(m=><option key={m.id} value={m.id}>{m.name}{m.id===me?.id?' (you)':''}</option>)}
           </select>
         </Field>
         <Field label="Reviewer (optional)" hint="Signs off before it counts as done.">
           <select className="select" value={f.reviewerId||''} onChange={ev=>setF(p=>({...p,reviewerId:ev.target.value}))}>
-            <option value="">No review needed</option>{members.map(m=><option key={m.id} value={m.id}>{m.name}{m.id===me?.id?' (you)':''}</option>)}
+            <option value="">No review needed</option>{members.filter(m=>m.id!==f.ownerId).map(m=><option key={m.id} value={m.id}>{m.name}{m.id===me?.id?' (you)':''}</option>)}
           </select>
         </Field>
       </div>
