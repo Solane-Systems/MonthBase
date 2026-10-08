@@ -71,7 +71,7 @@ window.MONTHWISE_CONFIG = {
   },
 
   // Stripe customer portal link (Settings → Billing → "Manage subscription").
-  customerPortalUrl: '',
+  customerPortalUrl: 'https://billing.stripe.com/p/login/test_cNi3cw0jW2EweE0d0icbC00',   // TEST — swap for live before launch
 
   // ── Billing (iPhone app, via RevenueCat + Apple In-App Purchase) ───────────
   // Apple requires in-app purchases for subscriptions bought inside the app.
