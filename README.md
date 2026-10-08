@@ -32,7 +32,7 @@ APP_STORE.md        Step-by-step App Store checklist
 
 ## Supabase (already set up)
 
-Project `wglpkcargnkkanuddhdj` is connected in `config.js`. Its database was created from `supabase/schema.sql` plus `supabase/migrations/002_departments.sql` and `003_one_company_per_owner.sql`, and both webhooks are deployed. For a brand-new project, run those three files in that order. Every company account is isolated by Row Level Security, and members only see their own departments. Only the webhooks can mark an account as paid. After the trial ends, the database blocks edits, not just the app.
+Project `wglpkcargnkkanuddhdj` is connected in `config.js`. Its database was created from `supabase/schema.sql` plus `supabase/migrations/002_departments.sql` and `003_one_company_per_owner.sql`, and both webhooks are deployed. For a brand-new project, run those files in order (schema.sql, then migrations 002, 003, 004). Every company account is isolated by Row Level Security, and members only see their own departments. Only the webhooks can mark an account as paid. After the trial ends, the database blocks edits, not just the app.
 
 ### Before taking paying customers (in the Supabase dashboard)
 1. **Authentication → URL Configuration.** Site URL: `https://monthwise.org/`. Redirect URLs: add `https://monthwise.org/**` (keep `https://solvane-system.github.io/MonthWise/**` too, for links sent before the move). Without this, email links go to `localhost:3000` and fail.

@@ -36,6 +36,36 @@
     return PALETTE[h % PALETTE.length];
   }
   const normEmail = e => (e || '').trim().toLowerCase();
+
+  // ── Sign-off rules ── mirrors the database trigger (supabase/migrations/004) so demo mode
+  // and the app's instant updates behave exactly like the server.
+  const isDone = v => v === 'DONE' || v === 'N/A';
+  function applyStatusRules(old, patch) {
+    const o = old || {}, n = { ...o, ...patch };
+    const sendingBack = n.reviewerStatus === 'SENT_BACK' && o.reviewerStatus !== 'SENT_BACK';
+    if (sendingBack && isDone(n.ownerStatus)) { n.ownerStatus = 'PENDING'; n.completionDate = ''; }
+    else if (isDone(o.ownerStatus) && !isDone(n.ownerStatus) && isDone(o.reviewerStatus) && (n.reviewerStatus || '') === (o.reviewerStatus || '')) n.reviewerStatus = '';
+    else if (isDone(n.ownerStatus) && !isDone(o.ownerStatus) && o.reviewerStatus === 'SENT_BACK' && n.reviewerStatus === 'SENT_BACK') { n.reviewerStatus = ''; }
+    return n;
+  }
+  // Throws the same messages as the database when a change isn't allowed.
+  function checkStatusChange(task, me, old, patch) {
+    if (!task || !me) return;
+    const adm = me.role === 'owner' || me.role === 'admin';
+    const o = old || {}, n = { ...o, ...patch };
+    const oOwn = o.ownerStatus || '', nOwn = n.ownerStatus || '', oRev = o.reviewerStatus || '', nRev = n.reviewerStatus || '';
+    const sendingBack = nRev === 'SENT_BACK' && oRev !== 'SENT_BACK';
+    if (nOwn !== oOwn && !(!task.ownerId || me.id === task.ownerId || adm)) throw new Error('Only the task owner can change its status');
+    if (nRev !== oRev) {
+      if (!task.reviewerId) { if (nRev) throw new Error('This task has no reviewer'); return; }
+      if (me.id === task.ownerId && nRev) throw new Error('You can’t review your own task');
+      if (!(me.id === task.reviewerId || adm)) throw new Error('Only the reviewer can approve or send back this task');
+      if (isDone(nRev) && !isDone(nOwn)) throw new Error('The owner has to mark the task done before it can be approved');
+      if (sendingBack && !isDone(oOwn)) throw new Error('There is nothing to send back until the owner marks the task done');
+      if (sendingBack && !(n.reviewNote || '').trim()) throw new Error('Add a reason when sending a task back');
+    }
+  }
+  const HIST_FIELDS = { ownerStatus: 'owner_status', reviewerStatus: 'reviewer_status', completionDate: 'completion_date', adjustedDeadline: 'adjusted_deadline', notes: 'notes', reviewNote: 'review_note' };
   const addDays = (d, n) => new Date(d.getTime() + n * 864e5);
 
   // Subscription / trial state for a workspace — the single source of truth the UI gates on.
@@ -73,7 +103,7 @@
   // ════════════════════════════════════════════════════════════════════════════
   function createLocal() {
     const KEY = 'monthwise:v1';
-    const blank = () => ({ v: 2, users: [], session: null, orgs: [], members: [], departments: [], config: {}, monthTasks: {}, statuses: {} });
+    const blank = () => ({ v: 2, users: [], session: null, orgs: [], members: [], departments: [], config: {}, monthTasks: {}, statuses: {}, history: [] });
     let memory = null; // fallback when storage is blocked (private mode etc.)
     // Demo data saved before departments existed: move each company's tasks into a "General" department.
     const migrate = db => {
@@ -337,7 +367,26 @@
           return out;
         },
         async patch(orgId, deptId, y, m, taskId, patch) {
-          tx(db => { const s = (db.statuses[orgId] = db.statuses[orgId] || {}); const k = `${y}-${m}-${taskId}`; s[k] = { ...(s[k] || {}), ...patch }; });
+          tx(db => {
+            const s = (db.statuses[orgId] = db.statuses[orgId] || {}); const k = `${y}-${m}-${taskId}`;
+            const task = ((((db.monthTasks[orgId] || {})[deptId]) || {})[`${y}-${m}`] || []).find(t => String(t.id) === String(taskId));
+            const me = db.members.find(x => x.orgId === orgId && x.userId === db.session);
+            checkStatusChange(task, me, s[k], patch);
+            const old = s[k] || {}, next = applyStatusRules(old, patch);
+            s[k] = next;
+            const adm = me && (me.role === 'owner' || me.role === 'admin');
+            const h = (db.history = db.history || []);
+            Object.entries(HIST_FIELDS).forEach(([f, col]) => {
+              const ov = old[f] == null || old[f] === '' ? null : String(old[f]), nv = next[f] == null || next[f] === '' ? null : String(next[f]);
+              if (ov !== nv) h.push({ orgId, y, m, taskId: String(taskId), field: col, old: ov, new: nv, memberId: me ? me.id : null, at: new Date().toISOString(),
+                override: !!(adm && task && ((col === 'owner_status' && task.ownerId && me.id !== task.ownerId) || (col === 'reviewer_status' && task.reviewerId && me.id !== task.reviewerId))) });
+            });
+          });
+        },
+      },
+      history: {
+        async list(orgId, y, m, taskId) {
+          return (read().history || []).filter(h => h.orgId === orgId && h.y === y && h.m === m && h.taskId === String(taskId)).reverse().slice(0, 50);
         },
       },
       // Other tabs on this device write to the same storage → treat as "real-time".
@@ -384,7 +433,7 @@
     const deptFromRow = r => ({ id: r.id, orgId: r.org_id, name: r.name, color: r.color, sortOrder: r.sort_order, createdAt: r.created_at });
     const taskFromRow = r => ({ id: r.task_id, name: r.name, category: r.category || '', ownerId: r.owner_id, reviewerId: r.reviewer_id, startDay: r.start_day, deadlineDay: r.deadline_day });
     const taskToRow = (orgId, deptId, y, m, t, i) => ({ org_id: orgId, dept_id: deptId, year: y, month: m, task_id: String(t.id), name: t.name, category: t.category || '', owner_id: t.ownerId || null, reviewer_id: t.reviewerId || null, start_day: t.startDay, deadline_day: t.deadlineDay, sort_order: i + 1, updated_at: new Date().toISOString() });
-    const ST = { ownerStatus: 'owner_status', reviewerStatus: 'reviewer_status', completionDate: 'completion_date', adjustedDeadline: 'adjusted_deadline', notes: 'notes' };
+    const ST = { ownerStatus: 'owner_status', reviewerStatus: 'reviewer_status', completionDate: 'completion_date', adjustedDeadline: 'adjusted_deadline', notes: 'notes', reviewNote: 'review_note' };
     const statusFromRow = r => { const o = {}; Object.entries(ST).forEach(([k, c]) => { o[k] = r[c]; }); return o; };
     const userOf = u => u && ({ id: u.id, email: u.email, name: (u.user_metadata && u.user_metadata.name) || u.email.split('@')[0] });
     const redirect = () => WEB_BASE || undefined;
@@ -504,6 +553,13 @@
           check(await sb.from('task_statuses').upsert(row, { onConflict: 'org_id,year,month,task_id' }));
         },
       },
+      history: {
+        async list(orgId, y, m, taskId) {
+          return check(await sb.from('status_history').select('*').eq('org_id', orgId).eq('year', y).eq('month', m).eq('task_id', String(taskId))
+            .order('created_at', { ascending: false }).limit(50))
+            .map(r => ({ field: r.field, old: r.old_value, new: r.new_value, memberId: r.member_id, at: r.created_at, override: r.override }));
+        },
+      },
       subscribe(orgId, onChange) {
         const ch = sb.channel('org-' + orgId);
         ['task_statuses', 'month_tasks', 'org_config', 'organizations', 'departments'].forEach(table => {
@@ -540,6 +596,6 @@
   api.demo = demo;
   if (demo && demoParam === 'fresh') api.resetDemo();
   else if (demo && demoParam && demoParam !== 'off') api.ready = api.seedSample();
-  Object.assign(api, { uuid, initialsOf, colorFor, accessOf, limitsOf, seatLimit, PALETTE, recovery: RECOVERY && cloud, emailLink: cloud ? LINK : null });
+  Object.assign(api, { applyStatusRules, uuid, initialsOf, colorFor, accessOf, limitsOf, seatLimit, PALETTE, recovery: RECOVERY && cloud, emailLink: cloud ? LINK : null });
   window.MonthWise = api;
 })();
