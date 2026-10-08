@@ -131,6 +131,9 @@
     .trial-chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:999px;font-size:12.5px;font-weight:700;background:var(--blue-50);color:var(--navy-2);border:1px solid var(--blue-100)}
     .trial-chip.warn{background:var(--warn-50);color:var(--warn-ink);border-color:#fedf89}
     .trial-chip.bad{background:var(--bad-50);color:var(--bad-ink);border-color:#fcd2cf}
+    .demo-bar{position:sticky;top:0;z-index:60;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;padding:6px 16px;background:#3b2a87;color:#fff;font-size:12.5px}
+    .demo-bar button{color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:6px;padding:2px 9px;font-size:12px;font-weight:600;background:transparent}
+    .demo-bar button:hover{background:rgba(255,255,255,.14)}
     .demo-chip{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--violet-ink);background:var(--violet-50);padding:4px 8px;border-radius:6px}
     .bottom-nav{display:none}
     .main{max-width:1320px;margin:0 auto;padding:20px 20px 40px}
@@ -1094,7 +1097,7 @@ function AuthScreen({mode,setMode,onDone,onBack,invite}){
           {mode==='signin'&&<>New to MonthWise? <button className="link-btn" onClick={()=>setMode('signup')}>Start your free month</button></>}
           {mode==='forgot'&&<button className="link-btn" onClick={()=>setMode('signin')}>Back to sign in</button>}
         </div>
-        {MW.mode==='local'&&<div className="hint" style={{textAlign:'center'}}><span className="demo-chip">Demo mode</span>&nbsp; Accounts and data are stored only in this browser.</div>}
+        {MW.mode==='local'&&<div className="hint" style={{textAlign:'center'}}><span className="demo-chip">Demo mode</span>&nbsp; Accounts and data are stored only in this browser.{MW.demo&&<><br/>Sample logins: <b>alex@demo.monthwise.org</b> (owner) or <b>jamie@demo.monthwise.org</b> (team member), password <b>demo1234</b></>}</div>}
       </div>
     </AuthLayout>
   );
@@ -2574,6 +2577,7 @@ function Root(){
 
   const route=useCallback(async(opts={})=>{
     try{
+      if(MW.ready)await MW.ready;   // demo sample data being prepared
       const u=await MW.auth.getUser();setUser(u);
       if(!u){setPhase(invite||(MW.emailLink&&MW.emailLink.error)?'auth':(IS_STANDALONE?'auth':'landing'));if(invite)setAuthMode('signup');return;}
       if(recovery.current){setPhase('recovery');return;}
@@ -2614,10 +2618,26 @@ function Root(){
   else content=<BootSplash/>;
 
   return(<>
+    {MW.demo&&<DemoBar/>}
     {content}
     {intro&&<IntroSplash onDone={finishIntro}/>}
     <UIHost/>
   </>);
+}
+
+// Preview bar shown while browsing demo data (see ?demo= in store.js).
+function DemoBar(){
+  const go=q=>{location.href=location.pathname+'?demo='+q;};
+  return(
+    <div className="demo-bar">
+      <span><b>Demo preview</b> · sample data saved only in this browser · nothing reaches real customers</span>
+      <span className="row" style={{gap:8}}>
+        <button onClick={()=>go('1')}>Reset sample</button>
+        <button onClick={()=>go('fresh')}>Start empty</button>
+        <button onClick={()=>go('off')}>Exit demo</button>
+      </span>
+    </div>
+  );
 }
 
 // Maintenance gate: while CFG.maintenance.on, everyone sees the coming-soon page except devices

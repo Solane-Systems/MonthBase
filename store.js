@@ -109,6 +109,74 @@
       db.members.forEach(m => { if (!m.userId && m.email && normEmail(m.email) === normEmail(user.email)) m.userId = user.id; });
     };
 
+    // Sample company for previewing the app (?demo=1). Two logins, password demo1234:
+    // alex@demo.monthwise.org (owner) and jamie@demo.monthwise.org (team member, Accounting only).
+    async function seedSample() {
+      const db = blank(), now = new Date(), pw = await hash('demo1234');
+      const iso = d => d.toISOString();
+      const owner = { id: uuid(), email: 'alex@demo.monthwise.org', name: 'Alex Morgan', pw };
+      const jamieU = { id: uuid(), email: 'jamie@demo.monthwise.org', name: 'Jamie Lee', pw };
+      db.users.push(owner, jamieU); db.session = owner.id;
+      const org = { id: uuid(), name: 'Harbor & Co.', useCase: 'accounting', deadlineMode: 'next', skipWeekends: true, plan: 'trial',
+        subscriptionStatus: 'trialing', trialEndsAt: iso(addDays(now, 24)), currentPeriodEnd: null, createdAt: iso(addDays(now, -6)) };
+      db.orgs.push(org);
+      const acc = { id: uuid(), orgId: org.id, name: 'Accounting', color: PALETTE[0], sortOrder: 0, createdAt: org.createdAt };
+      const ops = { id: uuid(), orgId: org.id, name: 'Operations', color: PALETTE[2], sortOrder: 1, createdAt: org.createdAt };
+      db.departments.push(acc, ops);
+      const mem = (name, email, role, departments, userId) => {
+        const m = { id: uuid(), orgId: org.id, userId: userId || null, name, email, initials: initialsOf(name), color: colorFor(name), role,
+          departments, inviteToken: uuid(), createdAt: org.createdAt };
+        db.members.push(m); return m;
+      };
+      const alex = mem('Alex Morgan', owner.email, 'owner', [], owner.id);
+      const priya = mem('Priya Shah', 'priya@demo.monthwise.org', 'admin', [], null);
+      const jamie = mem('Jamie Lee', jamieU.email, 'member', [acc.id], jamieU.id);
+      const sam = mem('Sam Ortiz', '', 'member', [ops.id], null);
+      const cat = (n, i) => ({ name: n, color: ['#1170F3', '#12B76A', '#F79009', '#7A5AF8', '#E5484D'][i % 5] });
+      const T = (name, category, ownerId, reviewerId, startDay, deadlineDay) => ({ id: uuid(), name, category, ownerId, reviewerId, startDay, deadlineDay });
+      const tplAcc = [
+        T('Bank reconciliation', 'Cash & Banking', jamie.id, alex.id, 1, 3),
+        T('Credit card reconciliation', 'Cash & Banking', jamie.id, null, 1, 5),
+        T('Payroll journal entry', 'Payroll', priya.id, alex.id, 1, 4),
+        T('Record accruals', 'Accruals & Journals', jamie.id, priya.id, 2, 6),
+        T('Prepare P&L and balance sheet', 'Reporting', alex.id, null, 5, 10),
+      ];
+      const tplOps = [
+        T('Approve timesheets', 'People', sam.id, priya.id, 1, 2),
+        T('Vendor invoice review', 'Vendors', sam.id, null, 1, 5),
+        T('Monthly operations report', 'Reporting', priya.id, alex.id, 3, 8),
+      ];
+      db.config[org.id] = {
+        ['cats:' + acc.id]: ['Cash & Banking', 'Payroll', 'Accruals & Journals', 'Reporting'].map(cat),
+        ['template:' + acc.id]: tplAcc,
+        ['cats:' + ops.id]: ['People', 'Vendors', 'Reporting'].map(cat),
+        ['template:' + ops.id]: tplOps,
+        holidays: {},
+      };
+      // The month being closed now (deadlines next month), plus the five before it.
+      const cur = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      const ds = (y, m, d) => `${y}-${String(m + 1).padStart(2, '0')}-${String(Math.max(1, Math.min(28, d))).padStart(2, '0')}`;
+      db.monthTasks[org.id] = { [acc.id]: {}, [ops.id]: {} };
+      const st = db.statuses[org.id] = {};
+      for (let back = 5; back >= 0; back--) {
+        const md = new Date(cur.getFullYear(), cur.getMonth() - back, 1), y = md.getFullYear(), m = md.getMonth();
+        const due = new Date(y, m + 1, 1), dy = due.getFullYear(), dm = due.getMonth();
+        [[acc.id, tplAcc], [ops.id, tplOps]].forEach(([dept, tpl]) => {
+          db.monthTasks[org.id][dept][`${y}-${m}`] = tpl.map(t => ({ ...t }));
+          tpl.forEach((t, i) => {
+            const k = `${y}-${m}-${t.id}`;
+            if (back > 0) {   // past months: all closed, an occasional late one
+              const late = (back + i) % 7 === 0;
+              st[k] = { ownerStatus: 'DONE', reviewerStatus: t.reviewerId ? 'DONE' : '', completionDate: ds(dy, dm, late ? t.deadlineDay + 3 : t.deadlineDay - 1) };
+            } else if (i === 0) st[k] = { ownerStatus: 'DONE', reviewerStatus: t.reviewerId ? 'DONE' : '', completionDate: ds(dy, dm, Math.min(now.getDate(), t.deadlineDay)) };
+            else if (i === 1) st[k] = { ownerStatus: 'PENDING', notes: 'Waiting on the last statement.' };
+            else if (i === 2 && t.reviewerId) st[k] = { ownerStatus: 'DONE', completionDate: ds(dy, dm, now.getDate()) };
+          });
+        });
+      }
+      write(db);
+    }
+
     return {
       mode: 'local',
       auth: {
@@ -290,6 +358,7 @@
         },
       },
       async resetDemo() { try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } memory = null; },
+      seedSample,
     };
 
     function purgeOrg(db, orgId) {
@@ -455,8 +524,22 @@
     };
   }
 
-  const cloud = !!(CFG.supabaseUrl && CFG.supabaseAnonKey && window.supabase);
+  // Preview switch: ?demo=1 opens a sample company, ?demo=fresh starts empty (sign up like a new
+  // customer), ?demo=off returns to the real app. Demo data lives only in this browser.
+  const demoParam = new URLSearchParams(location.search).get('demo');
+  let demo = false;
+  try {
+    if (demoParam === 'off') localStorage.removeItem('mw-demo');
+    else if (demoParam) localStorage.setItem('mw-demo', '1');
+    demo = localStorage.getItem('mw-demo') === '1';
+  } catch (e) { demo = !!demoParam && demoParam !== 'off'; }
+  if (demoParam) { const u = new URL(location.href); u.searchParams.delete('demo'); history.replaceState(null, '', u.pathname + u.search + u.hash); }
+
+  const cloud = !demo && !!(CFG.supabaseUrl && CFG.supabaseAnonKey && window.supabase);
   const api = cloud ? createCloud() : createLocal();
+  api.demo = demo;
+  if (demo && demoParam === 'fresh') api.resetDemo();
+  else if (demo && demoParam && demoParam !== 'off') api.ready = api.seedSample();
   Object.assign(api, { uuid, initialsOf, colorFor, accessOf, limitsOf, seatLimit, PALETTE, recovery: RECOVERY && cloud, emailLink: cloud ? LINK : null });
   window.MonthWise = api;
 })();
