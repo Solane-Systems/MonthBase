@@ -91,6 +91,8 @@
     .seg{display:inline-flex;gap:4px;padding:4px;background:var(--line-2);border-radius:11px;flex-wrap:wrap}
     .seg button{height:32px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:600;color:var(--muted)}
     .seg button.on{background:#fff;color:var(--ink);box-shadow:var(--shadow)}
+    .month-chips{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}
+    .month-chips .btn{padding:0;justify-content:center}
     .toggle{position:relative;width:40px;height:22px;border-radius:22px;background:#cfd6e3;transition:background .2s;flex-shrink:0}
     .toggle::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
     .toggle.on{background:var(--blue)} .toggle.on::after{transform:translateX(18px)}
@@ -511,14 +513,46 @@ const fmtDate=(d,opts={month:'short',day:'numeric',year:'numeric'})=>d.toLocaleD
 function localDateStr(d=new Date()){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
 // Day a raw deadline points to before weekend/holiday skipping (clamped to the month length).
 const naiveDay=(raw,y,m)=>raw===0?daysInMonth(y,m):Math.min(raw,daysInMonth(y,m));
-function calcEffDay(baseDay,adjDay,year,mi,holidays,skipWeekends=true){
-  let y=year,m=mi,day=naiveDay(adjDay!=null?adjDay:baseDay,y,m);
+// Working days of a month: Mon–Fri that aren't company holidays.
+function workDays(y,m,holidays){
+  const hols=((holidays||{})[monthKey(y,m)]||[]).map(h=>h.day);const out=[];
+  for(let d=1;d<=daysInMonth(y,m);d++){const w=new Date(y,m,d).getDay();if(w!==0&&w!==6&&!hols.includes(d))out.push(d);}
+  return out;
+}
+// mode 'day' → calendar day (pushed past weekends/holidays); 'wd' → Nth working day (0 = last).
+// A deadline adjusted for one month is always a calendar day.
+function calcEffDay(baseDay,adjDay,year,mi,holidays,skipWeekends=true,mode='day'){
+  if(mode==='wd'&&adjDay==null){
+    const w=workDays(year,mi,holidays);
+    if(!w.length) return {day:daysInMonth(year,mi),mi,year,moved:false};
+    return {day:baseDay===0?w[w.length-1]:w[Math.min(baseDay,w.length)-1],mi,year,moved:false};
+  }
+  const raw=adjDay!=null?adjDay:baseDay;
+  let y=year,m=mi,day=naiveDay(raw,y,m);
   for(let g=0;g<60;g++){
     const d=new Date(y,m,day); y=d.getFullYear(); m=d.getMonth(); day=d.getDate();
     const dow=d.getDay(); const hols=((holidays||{})[monthKey(y,m)]||[]).map(h=>h.day);
     if((skipWeekends&&(dow===0||dow===6))||hols.includes(day)) day++; else break;
   }
-  return {day,mi:m,year:y};
+  return {day,mi:m,year:y,moved:day!==naiveDay(raw,year,mi)||m!==mi};
+}
+// The task's own deadline in words: "5th", "End of month", "3rd working day", "Last working day".
+const fmtTaskDue=t=>t.dueMode==='wd'?(t.deadlineDay===0?'Last working day':`${ord(t.deadlineDay)} working day`):fmtDue(t.deadlineDay);
+// Frequency: t.months = closing months (0–11) the task belongs to; empty/null = every month.
+const QUARTER_ENDS=[2,5,8,11];
+const appliesIn=(t,m)=>!t.months||!t.months.length||t.months.includes(m);
+function freqOf(months){
+  if(!months||!months.length||months.length===12) return 'monthly';
+  if(months.length===4&&QUARTER_ENDS.every(m=>months.includes(m))) return 'quarterly';
+  if(months.length===1) return 'yearly';
+  return 'custom';
+}
+function freqLabel(t){
+  const f=freqOf(t.months);
+  if(f==='monthly') return '';
+  if(f==='quarterly') return 'Quarterly';
+  if(f==='yearly') return `Yearly · ${MONTHS[t.months[0]].slice(0,3)}`;
+  return [...t.months].sort((a,b)=>a-b).map(m=>MONTHS[m].slice(0,3)).join(', ');
 }
 const effDate=e=>new Date(e.year,e.mi,e.day);
 function isLate(st,eff){
@@ -548,7 +582,7 @@ const US_HOLIDAYS=y=>[[0,1,"New Year's Day"],[0,nthDow(y,0,1,3),"Martin Luther K
 // ── Per-month task lists ──────────────────────────────────────────────────────
 // Every month keeps its OWN copy of the task list; the template seeds new months.
 // scope 'forward' → selected month + later months (this year) + template; 'month' → selected month only.
-const TASK_FIELDS=['name','category','ownerId','reviewerId','startDay','deadlineDay'];
+const TASK_FIELDS=['name','category','ownerId','reviewerId','startDay','deadlineDay','dueMode','months'];
 function planTaskChange({cur,next,mtasks,tpl,scope,selKey}){
   const curById=new Map(cur.map(t=>[t.id,t]));
   const nextIds=new Set(next.map(t=>t.id));
@@ -1449,7 +1483,8 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
   const inDept=m=>m.role!=='member'||!(m.departments||[]).length||m.departments.includes(deptId);
   const deptMembers=members.filter(inDept);
   const tpl=cfg.template;
-  const tasksFor=(m,y=year)=>mtasks[monthKey(y,m)]||tpl;
+  const allFor=(m,y=year)=>mtasks[monthKey(y,m)]||tpl;          // every task, incl. ones not due this month
+  const tasksFor=(m,y=year)=>allFor(m,y).filter(t=>appliesIn(t,m));
   const tasks=tasksFor(mi);
   const nowIdx=today.getFullYear()*12+today.getMonth();
 
@@ -1497,7 +1532,10 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
   const setTasks=async(next,sc=scope)=>{
     if(!guard())return false;
     const selKey=monthKey(year,mi);
-    const plan=planTaskChange({cur:tasks,next,mtasks,tpl,scope:sc,selKey});
+    // `next` holds only this month's tasks; keep quarterly/yearly ones that are hidden here in place.
+    const full=allFor(mi);const vis=new Set(tasks.map(t=>t.id));const q=[...next];
+    const merged=[];full.forEach(t=>{if(!vis.has(t.id))merged.push(t);else if(q.length)merged.push(q.shift());});merged.push(...q);
+    const plan=planTaskChange({cur:full,next:merged,mtasks,tpl,scope:sc,selKey});
     if(!plan) return true;
     if(monthIdx(selKey)<nowIdx-1&&!(await ui.confirm({title:'Edit a past month?',body:`${MONTHS[mi]} ${year} is in the past. This changes its history${sc==='forward'?' and every later month':''}.`,confirmText:'Yes, change it'}))) return false;
     setMtasks(p=>({...p,...plan.months}));
@@ -1522,7 +1560,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
   const saveTask=async(t,sc)=>{
     const isNew=!t.id;
     const next=isNew?[...tasks,{...t,id:MW.uuid()}]:tasks.map(x=>x.id===t.id?t:x);
-    if(await setTasks(next,sc)){setEditTask(null);ui.toast(isNew?'Task added':'Task updated','success');}
+    if(await setTasks(next,sc)){setEditTask(null);ui.toast(`${isNew?'Task added':'Task updated'}${appliesIn(t,mi)?'':` — it’s only on the ${t.months.map(m=>MONTHS[m].slice(0,3)).join(', ')} checklist${t.months.length>1?'s':''}`}`,'success');}
   };
   const applyStarter=async(newCats,newTasks)=>{
     if(!guard())return;
@@ -1544,7 +1582,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
   const dl=org.deadlineMode==='next'?shiftMonth(year,mi,1):{y:year,m:mi};
   const holidays=cfg.holidays||{};
   const skipW=org.skipWeekends!==false;
-  const effD=(task,st=getSt(task.id))=>calcEffDay(task.deadlineDay,st.adjustedDeadline,dl.y,dl.m,holidays,skipW);
+  const effD=(task,st=getSt(task.id))=>calcEffDay(task.deadlineDay,st.adjustedDeadline,dl.y,dl.m,holidays,skipW,task.dueMode);
   const stateOf=task=>taskState(task,getSt(task.id),effD(task),today);
 
   // ── Month navigation ───────────────────────────────────────────────────────
@@ -1614,14 +1652,14 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
       const XLSX=await loadXLSX();
       const wb=XLSX.utils.book_new();const nm=m=>byId[m]?.name||'';
       const hdr=['#','Task','Category','Owner','Reviewer','Start day','Due (base)','Due (effective)','Status','Owner status','Reviewer status','Completed on','Notes'];
-      const rows=tasks.map((t,i)=>{const st=getSt(t.id);const e=effD(t);return[i+1,t.name,t.category||'General',nm(t.ownerId),nm(t.reviewerId),ord(t.startDay||1),fmtDue(t.deadlineDay),fmtDate(effDate(e),{weekday:'short',month:'short',day:'numeric',year:'numeric'}),STATE_LABEL[stateOf(t)],st.ownerStatus||'',st.reviewerStatus||'',st.completionDate||'',st.notes||''];});
+      const rows=tasks.map((t,i)=>{const st=getSt(t.id);const e=effD(t);return[i+1,t.name,t.category||'General',nm(t.ownerId),nm(t.reviewerId),ord(t.startDay||1),fmtTaskDue(t),fmtDate(effDate(e),{weekday:'short',month:'short',day:'numeric',year:'numeric'}),STATE_LABEL[stateOf(t)],st.ownerStatus||'',st.reviewerStatus||'',st.completionDate||'',st.notes||''];});
       const who=`${org.name}${dept&&depts.length>1?` · ${dept.name}`:''}`;
       const title=org.deadlineMode==='next'?`${who} — ${MONTHS[mi]} ${year} close (due ${MONTHS[dl.m]} ${dl.y})`:`${who} — ${MONTHS[mi]} ${year}`;
       const ws=XLSX.utils.aoa_to_sheet([[title],[`Exported ${new Date().toLocaleString()}`],[],hdr,...rows]);
       ws['!cols']=[{wch:4},{wch:44},{wch:22},{wch:22},{wch:22},{wch:10},{wch:14},{wch:20},{wch:12},{wch:13},{wch:15},{wch:14},{wch:40}];
       XLSX.utils.book_append_sheet(wb,ws,`${MONTHS[mi].slice(0,3)} ${year}`);
       const seen=new Map();[mi,...MONTHS.map((_,i)=>i)].forEach(i=>tasksFor(i).forEach(t=>{if(!seen.has(t.id))seen.set(t.id,t);}));
-      const yr=[...seen.values()].map(t=>[t.name,t.category||'General',nm(t.ownerId),...MONTHS.map((_,i)=>{const s=statuses[`${year}-${i}-${t.id}`];return s?.ownerStatus||'';})]);
+      const yr=[...seen.values()].map(t=>[t.name,t.category||'General',nm(t.ownerId),...MONTHS.map((_,i)=>{if(!appliesIn(t,i))return '—';const s=statuses[`${year}-${i}-${t.id}`];return s?.ownerStatus||'';})]);
       const wsY=XLSX.utils.aoa_to_sheet([[`${who} — ${year} summary (owner status by month)`],[],['Task','Category','Owner',...MONTHS.map(m=>m.slice(0,3))],...yr]);
       wsY['!cols']=[{wch:44},{wch:22},{wch:22},...MONTHS.map(()=>({wch:8}))];
       XLSX.utils.book_append_sheet(wb,wsY,`${year} summary`);
@@ -1860,8 +1898,7 @@ function Checklist({tasks,allCount,cats,byId,getSt,effD,stateOf,dl,ro,patch,onSt
           const done=s==='done'||s==='late';const owner=byId[t.ownerId];const rev=byId[t.reviewerId];
           const ownerDone=isDoneVal(st.ownerStatus);const r=rightsOf(t,me,isAdmin);
           const [fc,fl]=flowOf(t,st,s);
-          const raw=st.adjustedDeadline!=null?st.adjustedDeadline:t.deadlineDay;
-          const moved=e.day!==naiveDay(raw,dl.y,dl.m)||e.mi!==dl.m;const adj=st.adjustedDeadline!=null;
+          const moved=e.moved;const adj=st.adjustedDeadline!=null;
           const ed=effDate(e);
           // Next step for the viewer: owner → Mark done; reviewer → Approve / Send back.
           const next=ro?null
@@ -1886,13 +1923,15 @@ function Checklist({tasks,allCount,cats,byId,getSt,effD,stateOf,dl,ro,patch,onSt
                   <div className="task-meta">
                     <Avatar m={owner} size={20}/><span>{owner?owner.name:'Unassigned'}</span>
                     {rev&&<><Icon name="right" size={12}/><Avatar m={rev} size={20}/><span className="hide-sm">{rev.name} <span className="faint">(review)</span></span></>}
+                    {freqLabel(t)&&<span className="faint hide-xs">· {freqLabel(t)}</span>}
                     {st.completionDate&&<span className="faint done-on">· done {fmtDate(new Date(st.completionDate+'T00:00:00'),{month:'short',day:'numeric'})}</span>}
                   </div>
                 </div>
                 <div className={`due ${s==='overdue'?'over':moved?'moved':''}`}>
                   <div className="l">{s==='overdue'?'Overdue':'Due'}</div>
                   <div className="d">{DOWS[ed.getDay()]} {MONTHS[e.mi].slice(0,3)} {e.day}</div>
-                  {moved&&<div className="s">{adj?'adjusted':'moved'} from {fmtDue(t.deadlineDay)}</div>}
+                  {moved?<div className="s">{adj?'adjusted':'moved'} from {fmtDue(adj?st.adjustedDeadline:t.deadlineDay)}</div>
+                    :t.dueMode==='wd'&&!adj?<div className="s">{fmtTaskDue(t)}</div>:null}
                 </div>
                 <div className="next-step">{next}</div>
                 <div className="task-actions">
@@ -1928,9 +1967,10 @@ function StatusModal({task,st,byId,cats,dl,holidays,skipW,ro,onClose,onSave,me,i
   const [mode,setMode]=useState(start==='sendback'?'sendback':null);const [reason,setReason]=useState('');
   const [hist,setHist]=useState(null);
   useEffect(()=>{let live=true;MW.history.list(orgId,year,mi,task.id).then(h=>{if(live)setHist(h);}).catch(()=>live&&setHist([]));return()=>{live=false;};},[orgId,year,mi,task.id,st.ownerStatus,st.reviewerStatus,st.notes]);
-  const e=calcEffDay(task.deadlineDay,f.adjustedDeadline,dl.y,dl.m,holidays,skipW);
+  const e=calcEffDay(task.deadlineDay,f.adjustedDeadline,dl.y,dl.m,holidays,skipW,task.dueMode);
+  const base=calcEffDay(task.deadlineDay,null,dl.y,dl.m,holidays,skipW,task.dueMode);
   const raw=f.adjustedDeadline!=null?f.adjustedDeadline:task.deadlineDay;
-  const moved=e.day!==naiveDay(raw,dl.y,dl.m)||e.mi!==dl.m;
+  const moved=e.moved;
   const owner=byId[task.ownerId],rev=byId[task.reviewerId];
   const ownerDone=isDoneVal(st.ownerStatus);
   const setOwner=v=>setF(p=>({...p,ownerStatus:v,completionDate:v==='DONE'&&!p.completionDate?localDateStr():v===''?'':p.completionDate}));
@@ -1952,7 +1992,9 @@ function StatusModal({task,st,byId,cats,dl,holidays,skipW,ro,onClose,onSave,me,i
   return(
     <Modal onClose={onClose} title={task.name}
       head={<span className="chip" style={{marginBottom:8,background:(cat?.color||'#98A2B3')+'1f',color:cat?.color||'var(--muted)'}}>{task.category||'General'}</span>}
-      sub={<>Due <b>{fmtDate(effDate(e),{weekday:'short',month:'short',day:'numeric',year:'numeric'})}</b>{moved&&<span style={{color:'var(--violet-ink)'}}> · moved from the {fmtDue(raw)} (weekend/holiday)</span>}</>}
+      sub={<>Due <b>{fmtDate(effDate(e),{weekday:'short',month:'short',day:'numeric',year:'numeric'})}</b>{moved?<span style={{color:'var(--violet-ink)'}}> · moved from the {fmtDue(raw)} (weekend/holiday)</span>
+        :task.dueMode==='wd'&&f.adjustedDeadline==null?<span className="muted"> · {fmtTaskDue(task)}</span>:null}
+        {freqLabel(task)&&<span className="muted"> · {freqLabel(task)}</span>}</>}
       footer={mode==='sendback'
         ?<><button className="btn btn-outline" onClick={()=>setMode(null)}>Back</button><button className="btn btn-danger" disabled={!reason.trim()} onClick={()=>onSave({reviewerStatus:'SENT_BACK',reviewNote:reason.trim()})}>Send back to {owner?owner.name.split(' ')[0]:'owner'}</button></>
         :<><button className="btn btn-outline" onClick={onClose}>{ro?'Close':'Cancel'}</button>{!ro&&<button className="btn btn-primary" onClick={save}>Save</button>}</>}>
@@ -1987,7 +2029,7 @@ function StatusModal({task,st,byId,cats,dl,holidays,skipW,ro,onClose,onSave,me,i
         </Field>
         <Field label="Deadline for this month only" hint="Leave blank to use the usual due day.">
           <div className="row">
-            <input type="number" min="1" max="31" className="input" style={{width:86}} disabled={ro||f.adjustedDeadline===0} placeholder={task.deadlineDay===0?'EOM':String(task.deadlineDay)} value={f.adjustedDeadline==null||f.adjustedDeadline===0?'':f.adjustedDeadline} onChange={ev=>{const n=parseInt(ev.target.value);setF(p=>({...p,adjustedDeadline:n>=1&&n<=31?n:null}));}}/>
+            <input type="number" min="1" max="31" className="input" style={{width:86}} disabled={ro||f.adjustedDeadline===0} placeholder={task.dueMode==='wd'?String(base.day):task.deadlineDay===0?'EOM':String(task.deadlineDay)} value={f.adjustedDeadline==null||f.adjustedDeadline===0?'':f.adjustedDeadline} onChange={ev=>{const n=parseInt(ev.target.value);setF(p=>({...p,adjustedDeadline:n>=1&&n<=31?n:null}));}}/>
             <label className="check-row"><input type="checkbox" disabled={ro} checked={f.adjustedDeadline===0} onChange={ev=>setF(p=>({...p,adjustedDeadline:ev.target.checked?0:null}))}/>End of month</label>
           </div>
         </Field>
@@ -2028,6 +2070,7 @@ function parseCSV(text){
 }
 // Which column holds what. Checked in this order so "Reviewed by" isn't taken for the owner, etc.
 const IMPORT_FIELDS=[
+  {k:'freq',l:'Frequency',re:/freq|repeat|recur|cadence|period|how\s*often/i},
   {k:'reviewer',l:'Reviewer',re:/review|approv|sign.?off|checked/i},
   {k:'owner',l:'Owner',re:/owner|prepar|assign|responsib|who|person|doer/i},
   {k:'start',l:'Start day',re:/start|begin|open/i},
@@ -2043,6 +2086,23 @@ function parseImportDay(v){
   if(/^(eom|end\s*of\s*(the\s*)?month|month\s*end|last(\s*day)?)$/i.test(t))return 0;
   const m=t.match(/(\d{1,2})/);if(!m)return null;
   const n=+m[1];return n>=1&&n<=31?n:null;
+}
+// "WD3", "BD 3", "3rd working day", "last business day" → working-day deadline.
+function parseImportDue(v){
+  const t=typeof v==='string'?v.trim():'';
+  if(/^last\s*(working|business|work)\s*day$/i.test(t))return {day:0,mode:'wd'};
+  const w=t.match(/^(?:wd|bd)\s*[-+]?\s*(\d{1,2})$/i)||t.match(/^(\d{1,2})\s*(?:st|nd|rd|th)?\s*(?:working|business|work)\s*day/i);
+  if(w){const n=+w[1];return n>=1&&n<=23?{day:n,mode:'wd'}:null;}
+  const d=parseImportDay(v);return d==null?null:{day:d,mode:'day'};
+}
+// "Monthly" → every month; "Quarterly"; "Yearly (June)"; "Mar, Jun" → those months.
+function parseImportFreq(v){
+  const t=String(v??'').trim().toLowerCase();if(!t||/month/.test(t)&&!/\b\d|,/.test(t))return null;
+  const named=MONTHS.map((m,i)=>new RegExp('\\b'+m.slice(0,3).toLowerCase()).test(t)?i:-1).filter(i=>i>=0);
+  if(/quarter|qtr|\bq\b/.test(t))return named.length===4?named:[...QUARTER_ENDS];
+  if(/semi|half|bi-?annual|twice/.test(t))return named.length===2?named:[5,11];
+  if(/year|annual|once/.test(t))return named.length?[named[0]]:[11];
+  return named.length?named:null;
 }
 function ImportModal({org,cats,tasks,members,dept,onClose,onApply}){
   const [rows,setRows]=useState(null);       // array of arrays, header row first
@@ -2095,9 +2155,10 @@ function ImportModal({org,cats,tasks,members,dept,onClose,onApply}){
       if(map.owner!=null&&String(r[map.owner]??'').trim()){ownersAsked++;owner=findMember(r[map.owner]);if(owner)ownersMatched++;}
       if(map.reviewer!=null)reviewer=findMember(r[map.reviewer]);
       if(reviewer&&owner&&reviewer.id===owner.id)reviewer=null;
-      let due=map.due!=null?parseImportDay(r[map.due]):null;if(due==null){due=defDay;noDue++;}
+      let due=map.due!=null?parseImportDue(r[map.due]):null;if(due==null){due={day:defDay,mode:'day'};noDue++;}
       const start=map.start!=null?(parseImportDay(r[map.start])||1):1;
-      out.push({name,category,ownerId:owner?owner.id:null,reviewerId:reviewer?reviewer.id:null,deadlineDay:due,startDay:start||1});
+      const months=map.freq!=null?parseImportFreq(r[map.freq]):null;
+      out.push({name,category,ownerId:owner?owner.id:null,reviewerId:reviewer?reviewer.id:null,deadlineDay:due.day,dueMode:due.mode,months,startDay:start||1});
     });
     return{tasks:out,newCats,skipped,dups,noDue,ownersMatched,ownersAsked};
   },[rows,map,tasks,cats,members]);
@@ -2134,14 +2195,14 @@ function ImportModal({org,cats,tasks,members,dept,onClose,onApply}){
               {plan.dups>0&&<> · {plan.dups} already on your checklist (skipped)</>}
             </div>
             <div className="import-preview">
-              <table><thead><tr><th>Task</th><th>Category</th><th>Owner</th><th>Reviewer</th><th>Due</th></tr></thead>
-                <tbody>{plan.tasks.slice(0,8).map((t,i)=><tr key={i}><td>{t.name}</td><td>{t.category||'General'}</td><td>{t.ownerId?nm(t.ownerId):<span className="faint">Unassigned</span>}</td><td>{t.reviewerId?nm(t.reviewerId):<span className="faint">—</span>}</td><td>{fmtDue(t.deadlineDay)}{org.deadlineMode==='next'?' next month':''}</td></tr>)}</tbody>
+              <table><thead><tr><th>Task</th><th>Category</th><th>Owner</th><th>Reviewer</th><th>Due</th><th>Repeats</th></tr></thead>
+                <tbody>{plan.tasks.slice(0,8).map((t,i)=><tr key={i}><td>{t.name}</td><td>{t.category||'General'}</td><td>{t.ownerId?nm(t.ownerId):<span className="faint">Unassigned</span>}</td><td>{t.reviewerId?nm(t.reviewerId):<span className="faint">—</span>}</td><td>{fmtTaskDue(t)}{org.deadlineMode==='next'?' next month':''}</td><td>{freqLabel(t)||'Monthly'}</td></tr>)}</tbody>
               </table>
               {plan.tasks.length>8&&<div className="hint" style={{padding:'6px 10px'}}>…and {plan.tasks.length-8} more</div>}
             </div>
           </>}
         </>}
-        {!rows&&!err&&<div className="hint">Tip: columns like <b>Task</b>, <b>Category</b>, <b>Owner</b>, <b>Reviewer</b> and <b>Due day</b> are recognised automatically. Owners and reviewers are matched to your team by name or email. Due days can be a number (5), “5th”, a date, or “EOM”. <button className="link-btn" onClick={()=>{const csv='Task,Category,Owner,Reviewer,Due day\r\nBank reconciliation,Cash & Banking,'+(members[0]?.name||'')+',,3\r\nPayroll journal entry,Payroll,,,5\r\nMonthly management report,Reporting,,,EOM\r\n';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv'}));a.download='MonthWise-import-sample.csv';document.body.appendChild(a);a.click();a.remove();}}>Download a sample file</button></div>}
+        {!rows&&!err&&<div className="hint">Tip: columns like <b>Task</b>, <b>Category</b>, <b>Owner</b>, <b>Reviewer</b> and <b>Due day</b> are recognised automatically. Owners and reviewers are matched to your team by name or email. Due days can be a number (5), “5th”, a date, “EOM”, or a working day like “WD3”. A <b>Frequency</b> column can say Monthly, Quarterly, Yearly (Dec) or list months. <button className="link-btn" onClick={()=>{const csv='Task,Category,Owner,Reviewer,Due day,Frequency\r\nBank reconciliation,Cash & Banking,'+(members[0]?.name||'')+',,WD3,Monthly\r\nPayroll journal entry,Payroll,,,5,Monthly\r\nSales tax return,Tax,,,20,Quarterly\r\nMonthly management report,Reporting,,,EOM,Monthly\r\n';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv'}));a.download='MonthWise-import-sample.csv';document.body.appendChild(a);a.click();a.remove();}}>Download a sample file</button></div>}
       </div>
     </Modal>
   );
@@ -2227,13 +2288,20 @@ function TaskModal({task,members,me,cats,defaultCat,org,mi,year,dl,holidays,skip
   const [f,setF]=useState(task?{...task}:{name:'',category:defaultCat||(cats[0]?.name||''),ownerId:me?.id||members[0]?.id||'',reviewerId:'',startDay:1,deadlineDay:org.deadlineMode==='next'?5:25});
   const [newCat,setNewCat]=useState(null);
   const [busy,setBusy]=useState(false);
-  const valid=f.name.trim()&&(f.deadlineDay===0||(f.deadlineDay>=1&&f.deadlineDay<=31));
-  const e=valid?calcEffDay(f.deadlineDay,null,dl.y,dl.m,holidays,skipW):null;
+  const wd=f.dueMode==='wd';const maxDay=wd?23:31;
+  const freq=freqOf(f.months);
+  const [custom,setCustom]=useState(freq==='custom');
+  const valid=f.name.trim()&&(f.deadlineDay===0||(f.deadlineDay>=1&&f.deadlineDay<=maxDay))&&!(custom&&!(f.months||[]).length);
+  const here=appliesIn(f,mi);
+  const e=valid?calcEffDay(f.deadlineDay,null,dl.y,dl.m,holidays,skipW,f.dueMode):null;
+  const setFreq=v=>setF(p=>({...p,months:v==='monthly'?null:v==='quarterly'?[...QUARTER_ENDS]:v==='yearly'?[11]:(freqOf(p.months)==='monthly'?[mi]:[...p.months])}));
+  const freqUi=custom?'custom':freq;
   const save=async()=>{
     if(!valid)return;setBusy(true);
     let category=f.category;
     if(newCat!=null&&newCat.trim()){category=newCat.trim();await addCategory(category);}
-    await onSave({...f,name:f.name.trim(),category,reviewerId:f.reviewerId||null,ownerId:f.ownerId||null},scope);
+    const months=freqOf(f.months)==='monthly'?null:[...f.months].sort((a,b)=>a-b);
+    await onSave({...f,name:f.name.trim(),category,reviewerId:f.reviewerId||null,ownerId:f.ownerId||null,dueMode:wd?'wd':'day',months},scope);
     setBusy(false);
   };
   const mShort=MONTHS[mi].slice(0,3);
@@ -2273,13 +2341,26 @@ function TaskModal({task,members,me,cats,defaultCat,org,mi,year,dl,holidays,skip
         <Field label="Start day" hint="When work can begin.">
           <input type="number" min="1" max="31" className="input" value={f.startDay||''} onChange={ev=>setF(p=>({...p,startDay:Math.min(31,Math.max(1,parseInt(ev.target.value)||1))}))}/>
         </Field>
-        <Field label={org.deadlineMode==='next'?'Due day (following month)':'Due day'} hint={e?<>This month: <b>{fmtDate(effDate(e),{weekday:'short',month:'short',day:'numeric'})}</b>{skipW?' · weekends skipped':''}</>:'Enter a day from 1 to 31.'}>
-          <div className="row">
-            <input type="number" min="1" max="31" className="input" style={{width:86}} disabled={f.deadlineDay===0} value={f.deadlineDay===0?'':f.deadlineDay} placeholder="EOM" onChange={ev=>{const n=parseInt(ev.target.value);setF(p=>({...p,deadlineDay:isNaN(n)?'':Math.min(31,Math.max(1,n))}));}}/>
-            <label className="check-row"><input type="checkbox" checked={f.deadlineDay===0} onChange={ev=>setF(p=>({...p,deadlineDay:ev.target.checked?0:(org.deadlineMode==='next'?5:25)}))}/>End of month</label>
+        <Field label={org.deadlineMode==='next'?'Due (following month)':'Due'} hint={!e?`Enter a day from 1 to ${maxDay}.`:!here?<>Not part of the {mShort} {org.deadlineMode==='next'?'close':'checklist'}.</>:<>This month: <b>{fmtDate(effDate(e),{weekday:'short',month:'short',day:'numeric'})}</b>{wd?' · weekends & holidays skipped':skipW?' · weekends skipped':''}</>}>
+          <div className="row" style={{flexWrap:'wrap'}}>
+            <select className="select" style={{width:'auto'}} aria-label="Due on" value={wd?'wd':'day'} onChange={ev=>{const m=ev.target.value;setF(p=>({...p,dueMode:m,deadlineDay:p.deadlineDay===0?0:m==='wd'?Math.min(p.deadlineDay||3,23):p.deadlineDay}));}}>
+              <option value="day">Day of month</option><option value="wd">Working day</option>
+            </select>
+            <input type="number" min="1" max={maxDay} className="input" style={{width:76}} aria-label={wd?'Working day number':'Day of month'} disabled={f.deadlineDay===0} value={f.deadlineDay===0?'':f.deadlineDay} placeholder={wd?'Last':'EOM'} onChange={ev=>{const n=parseInt(ev.target.value);setF(p=>({...p,deadlineDay:isNaN(n)?'':Math.min(maxDay,Math.max(1,n))}));}}/>
+            <label className="check-row"><input type="checkbox" checked={f.deadlineDay===0} onChange={ev=>setF(p=>({...p,deadlineDay:ev.target.checked?0:(wd?3:org.deadlineMode==='next'?5:25)}))}/>{wd?'Last working day':'End of month'}</label>
           </div>
         </Field>
       </div>
+      <Field label="Repeats" hint={freqUi==='quarterly'?`In the March, June, September and December ${org.deadlineMode==='next'?'closes':'checklists'}.`:freqUi==='yearly'?'Pick the month it belongs to.':freqUi==='custom'?'Pick every month it belongs to.':null}>
+        <div className="seg" style={{flexWrap:'wrap'}}>
+          {[['monthly','Every month'],['quarterly','Quarterly'],['yearly','Once a year'],['custom','Chosen months']].map(([v,l])=>
+            <button type="button" key={v} className={freqUi===v?'on':''} onClick={()=>{setCustom(v==='custom');setFreq(v);}}>{l}</button>)}
+        </div>
+        {(freqUi==='yearly'||freqUi==='custom')&&<div className="month-chips">
+          {MONTHS.map((m,i)=><button type="button" key={m} className={`btn btn-sm ${(f.months||[]).includes(i)?'btn-primary':'btn-outline'}`} aria-pressed={(f.months||[]).includes(i)}
+            onClick={()=>freqUi==='yearly'?setF(p=>({...p,months:[i]})):setF(p=>{const c=p.months||[];return {...p,months:c.includes(i)?c.filter(x=>x!==i):[...c,i].sort((a,b)=>a-b)};})}>{m.slice(0,3)}</button>)}
+        </div>}
+      </Field>
       <div className="field">
         <span className="label">Apply this {isNew?'task':'change'} to</span>
         <div className="seg">
@@ -2317,20 +2398,20 @@ function Dashboard({org,tasks,tasksFor,mtasks,statuses,year,mi,members,byId,cats
   const skipW=org.skipWeekends!==false;
   // Every department's progress for the selected month (shown when there is more than one).
   const deptRows=(depts||[]).map(d=>{
-    const list=(allTasks[d.id]||{})[monthKey(year,mi)]||conf['template:'+d.id]||[];
+    const list=((allTasks[d.id]||{})[monthKey(year,mi)]||conf['template:'+d.id]||[]).filter(t=>appliesIn(t,mi));
     const due=org.deadlineMode==='next'?shiftMonth(year,mi,1):{y:year,m:mi};
     let done=0,overdue=0;
-    list.forEach(t=>{const s=statuses[`${year}-${mi}-${t.id}`]||{};const st=taskState(t,s,calcEffDay(t.deadlineDay,s.adjustedDeadline,due.y,due.m,holidays,skipW),today);if(st==='done'||st==='late')done++;if(st==='overdue')overdue++;});
+    list.forEach(t=>{const s=statuses[`${year}-${mi}-${t.id}`]||{};const st=taskState(t,s,calcEffDay(t.deadlineDay,s.adjustedDeadline,due.y,due.m,holidays,skipW,t.dueMode),today);if(st==='done'||st==='late')done++;if(st==='overdue')overdue++;});
     return{d,total:list.length,done,overdue,pct:list.length?Math.round(done/list.length*100):0};
   });
   const created=new Date(org.createdAt||Date.now());
   const firstIdx=created.getFullYear()*12+created.getMonth()-(org.deadlineMode==='next'?1:0);
   const months=MONTHS.map((m,i)=>{
-    const list=mtasks[monthKey(year,i)]||(year*12+i<firstIdx?[]:tasksFor(i));const d=org.deadlineMode==='next'?shiftMonth(year,i,1):{y:year,m:i};
+    const list=mtasks[monthKey(year,i)]?tasksFor(i):(year*12+i<firstIdx?[]:tasksFor(i));const d=org.deadlineMode==='next'?shiftMonth(year,i,1):{y:year,m:i};
     let done=0,late=0;
     list.forEach(t=>{
       const s=statuses[`${year}-${i}-${t.id}`]||{};
-      const st=taskState(t,s,calcEffDay(t.deadlineDay,s.adjustedDeadline,d.y,d.m,holidays,skipW),today);
+      const st=taskState(t,s,calcEffDay(t.deadlineDay,s.adjustedDeadline,d.y,d.m,holidays,skipW,t.dueMode),today);
       if(st==='done')done++;if(st==='late'){done++;late++;}
     });
     return{m,total:list.length,done,late,pct:list.length?Math.round(done/list.length*100):0};
@@ -2841,7 +2922,8 @@ function HelpCenter({org,onClose,onTour}){
     ['list','Your monthly checklist','Each month has its own copy of your task list. When a new month starts, MonthWise copies your current task list into it automatically. Past months keep their tasks, owners and statuses exactly as they were — perfect for audits.'],
     ['plus','Adding and editing tasks','Tap “Add task”. Give it a name, category, owner, optional reviewer, start day and due day. When editing, choose whether the change applies to this month and later months, or only this month. Earlier months are never changed.'],
     ['check','Completing tasks & reviews','Tick the box to mark a task done (owner and reviewer). For a two-step sign-off, open Status: the owner marks their part Done, and the task shows “In review” until the reviewer marks it Done too. The completion date is filled in automatically and can be changed.'],
-    ['calendar','How deadlines work',`${org.deadlineMode==='next'?'This company uses “following month” deadlines: when you close March, tasks are due in April.':'This company uses “same month” deadlines: March tasks are due in March.'} Due dates on weekends or holidays move to the next working day. Choose “End of month” to always use the last day. Need a one-off change? Open Status and set a deadline for this month only.`],
+    ['calendar','How deadlines work',`${org.deadlineMode==='next'?'This company uses “following month” deadlines: when you close March, tasks are due in April.':'This company uses “same month” deadlines: March tasks are due in March.'} Due dates on weekends or holidays move to the next working day. Choose “End of month” to always use the last day, or “Working day” to set a deadline like the 3rd working day (weekends and your holidays don’t count). Need a one-off change? Open Details and set a deadline for this month only.`],
+    ['refresh','Quarterly and yearly tasks','In the task form, “Repeats” sets how often a task comes up: every month, quarterly (the March, June, September and December checklists), once a year in a month you pick, or any months you choose. In other months the task is simply not on the checklist.'],
     ['alert','Overdue vs. late','“Overdue” means the deadline passed and the task still isn’t done. “Late” means it was completed, but after its deadline. The dashboard tracks both, plus your on-time rate.'],
     ['users','Team, roles and invites','Add people from the Team page. With an email they get an invite link — or they can simply sign up with that email and join automatically. Without an email they can still be assigned tasks. Admins see every department and manage the team, company settings and billing.'],
     ['grid','Departments','A company account can hold several departments, each with its own checklist, categories and people. Switch departments from the top-left menu. Admins add departments in Settings → Departments and choose which departments each member can see on the Team page.'],
