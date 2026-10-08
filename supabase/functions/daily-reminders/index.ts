@@ -27,7 +27,13 @@ const MONTHS = ['January','February','March','April','May','June','July','August
 const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const dim = (y: number, m: number) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
 const naiveDay = (raw: number, y: number, m: number) => raw === 0 ? dim(y, m) : Math.min(raw, dim(y, m));
-function effDate(base: number, adj: number | null, y: number, m: number, hol: Record<string, { day: number }[]>, skipW: boolean) {
+function effDate(base: number, adj: number | null, y: number, m: number, hol: Record<string, { day: number }[]>, skipW: boolean, mode = 'day') {
+  if (mode === 'wd' && adj == null) {          // Nth working day of the month (0 = last one)
+    const hols = (hol[`${y}-${m}`] || []).map(h => h.day), w: number[] = [];
+    for (let d = 1; d <= dim(y, m); d++) { const dow = new Date(Date.UTC(y, m, d)).getUTCDay(); if (dow !== 0 && dow !== 6 && !hols.includes(d)) w.push(d); }
+    if (!w.length) return new Date(Date.UTC(y, m, dim(y, m)));
+    return new Date(Date.UTC(y, m, base === 0 ? w[w.length - 1] : w[Math.min(base, w.length) - 1]));
+  }
   let d = new Date(Date.UTC(y, m, naiveDay(adj ?? base, y, m)));
   for (let g = 0; g < 60; g++) {
     const k = `${d.getUTCFullYear()}-${d.getUTCMonth()}`, dow = d.getUTCDay();
@@ -123,11 +129,12 @@ async function buildForOrg(org: any, today: Date) {
     const dueM = next ? shift(y, m, 1) : { y, m };
     for (const [deptId, deptName] of depts) {
       let tasks = (mt.data || []).filter((t: any) => t.dept_id === deptId && t.year === y && t.month === m)
-        .map((t: any) => ({ id: t.task_id, name: t.name, ownerId: t.owner_id, reviewerId: t.reviewer_id, deadlineDay: t.deadline_day }));
+        .map((t: any) => ({ id: t.task_id, name: t.name, ownerId: t.owner_id, reviewerId: t.reviewer_id, deadlineDay: t.deadline_day, dueMode: t.due_mode, months: t.months }));
       if (!tasks.length) tasks = (cfg['template:' + deptId] || []).map((t: any) => ({ ...t, id: String(t.id) }));
       for (const t of tasks) {
+        if (t.months && t.months.length && !t.months.includes(m)) continue;   // quarterly / yearly task, not this month
         const s: any = status.get(`${y}-${m}-${t.id}`) || {};
-        const due = effDate(t.deadlineDay ?? 0, s.adjusted_deadline ?? null, dueM.y, dueM.m, hol, skipW);
+        const due = effDate(t.deadlineDay ?? 0, s.adjusted_deadline ?? null, dueM.y, dueM.m, hol, skipW, t.dueMode);
         const ownerDone = done(s.owner_status), allDone = ownerDone && (!t.reviewerId || done(s.reviewer_status));
         const item: Item = { name: t.name, dept: deptName, due };
         if (y === closeIdx.y && m === closeIdx.m) {

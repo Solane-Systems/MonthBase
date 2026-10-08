@@ -163,13 +163,14 @@
       const jamie = mem('Jamie Lee', jamieU.email, 'member', [acc.id], jamieU.id);
       const sam = mem('Sam Ortiz', '', 'member', [ops.id], null);
       const cat = (n, i) => ({ name: n, color: ['#1170F3', '#12B76A', '#F79009', '#7A5AF8', '#E5484D'][i % 5] });
-      const T = (name, category, ownerId, reviewerId, startDay, deadlineDay) => ({ id: uuid(), name, category, ownerId, reviewerId, startDay, deadlineDay });
+      const T = (name, category, ownerId, reviewerId, startDay, deadlineDay, more) => ({ id: uuid(), name, category, ownerId, reviewerId, startDay, deadlineDay, ...more });
       const tplAcc = [
-        T('Bank reconciliation', 'Cash & Banking', jamie.id, alex.id, 1, 3),
+        T('Bank reconciliation', 'Cash & Banking', jamie.id, alex.id, 1, 3, { dueMode: 'wd' }),     // 3rd working day
         T('Credit card reconciliation', 'Cash & Banking', jamie.id, null, 1, 5),
         T('Payroll journal entry', 'Payroll', priya.id, alex.id, 1, 4),
         T('Record accruals', 'Accruals & Journals', jamie.id, priya.id, 2, 6),
         T('Prepare P&L and balance sheet', 'Reporting', alex.id, null, 5, 10),
+        T('Sales tax return', 'Reporting', priya.id, alex.id, 5, 20, { months: [2, 5, 8, 11] }),   // quarterly
       ];
       const tplOps = [
         T('Approve timesheets', 'People', sam.id, priya.id, 1, 2),
@@ -194,6 +195,7 @@
         [[acc.id, tplAcc], [ops.id, tplOps]].forEach(([dept, tpl]) => {
           db.monthTasks[org.id][dept][`${y}-${m}`] = tpl.map(t => ({ ...t }));
           tpl.forEach((t, i) => {
+            if (t.months && !t.months.includes(m)) return;
             const k = `${y}-${m}-${t.id}`;
             if (back > 0) {   // past months: all closed, an occasional late one
               const late = (back + i) % 7 === 0;
@@ -437,8 +439,8 @@
     });
     const memberFromRow = r => ({ id: r.id, orgId: r.org_id, userId: r.user_id, name: r.name, email: r.email, initials: r.initials, color: r.color, role: r.role, departments: r.departments || [], reminders: r.reminders !== false, digest: r.digest !== false, createdAt: r.created_at });
     const deptFromRow = r => ({ id: r.id, orgId: r.org_id, name: r.name, color: r.color, sortOrder: r.sort_order, createdAt: r.created_at });
-    const taskFromRow = r => ({ id: r.task_id, name: r.name, category: r.category || '', ownerId: r.owner_id, reviewerId: r.reviewer_id, startDay: r.start_day, deadlineDay: r.deadline_day });
-    const taskToRow = (orgId, deptId, y, m, t, i) => ({ org_id: orgId, dept_id: deptId, year: y, month: m, task_id: String(t.id), name: t.name, category: t.category || '', owner_id: t.ownerId || null, reviewer_id: t.reviewerId || null, start_day: t.startDay, deadline_day: t.deadlineDay, sort_order: i + 1, updated_at: new Date().toISOString() });
+    const taskFromRow = r => ({ id: r.task_id, name: r.name, category: r.category || '', ownerId: r.owner_id, reviewerId: r.reviewer_id, startDay: r.start_day, deadlineDay: r.deadline_day, dueMode: r.due_mode || 'day', months: r.months && r.months.length ? r.months : null });
+    const taskToRow = (orgId, deptId, y, m, t, i) => ({ org_id: orgId, dept_id: deptId, year: y, month: m, task_id: String(t.id), name: t.name, category: t.category || '', owner_id: t.ownerId || null, reviewer_id: t.reviewerId || null, start_day: t.startDay, deadline_day: t.deadlineDay, due_mode: t.dueMode === 'wd' ? 'wd' : 'day', months: t.months && t.months.length ? t.months : null, sort_order: i + 1, updated_at: new Date().toISOString() });
     const ST = { ownerStatus: 'owner_status', reviewerStatus: 'reviewer_status', completionDate: 'completion_date', adjustedDeadline: 'adjusted_deadline', notes: 'notes', reviewNote: 'review_note' };
     const statusFromRow = r => { const o = {}; Object.entries(ST).forEach(([k, c]) => { o[k] = r[c]; }); return o; };
     const userOf = u => u && ({ id: u.id, email: u.email, name: (u.user_metadata && u.user_metadata.name) || u.email.split('@')[0] });
