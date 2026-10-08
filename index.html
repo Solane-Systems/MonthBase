@@ -2618,6 +2618,21 @@ function BillingSettings({org,acc,isAdmin,choosePlan,restorePurchases,reloadOrg,
     </div>
   </>);
 }
+function EmailPrefs({me,org,reload}){
+  const isAdmin=me.role==='owner'||me.role==='admin';
+  const [p,setP]=useState({reminders:me.reminders!==false,digest:me.digest!==false});const [busy,setBusy]=useState(false);
+  const set=async(k,v)=>{const prev=p;setP(x=>({...x,[k]:v}));try{await MW.notifications.setPrefs(org.id,{[k]:v});reload&&reload();ui.toast(v?'Turned on':'Turned off','success');}catch(e){setP(prev);ui.toast(e.message,'error');}};
+  const test=async()=>{setBusy(true);try{await MW.notifications.sendTest();ui.toast(`Test email sent to ${me.email}`,'success');}catch(e){ui.toast(e.message,'error');}finally{setBusy(false);}};
+  return(
+    <div className="card card-pad stack">
+      <div><div className="card-title">Email notifications</div><div className="card-sub">For {org.name} · emails come from reminders@monthwise.org</div></div>
+      <div className="row"><div className="grow"><b>Daily reminders</b><div className="hint">Weekday mornings, only when something needs you: tasks due today or tomorrow, overdue tasks, tasks sent back to you and reviews waiting on you.</div></div><Toggle on={p.reminders} onChange={v=>set('reminders',v)}/></div>
+      {isAdmin&&<div className="row"><div className="grow"><b>Monday summary</b><div className="hint">Where each department’s close stands: done, in review, sent back, overdue and who’s behind.</div></div><Toggle on={p.digest} onChange={v=>set('digest',v)}/></div>}
+      {MW.mode!=='local'&&me.email&&<div className="row wrap"><span className="hint grow">See what it looks like: we’ll email {me.email} your reminder for today right now.</span><button className="btn btn-outline btn-sm" disabled={busy} onClick={test}><Icon name="mail" size={15}/>{busy?'Sending…':'Send me a test email'}</button></div>}
+      {!me.email&&<span className="hint">Add an email to your team profile to get reminders.</span>}
+    </div>
+  );
+}
 function AccountSettings({user,me,org,onSignOut,onUserChanged,reload}){
   const [name,setName]=useState(user.name);const [pw,setPw]=useState('');
   const saveName=async()=>{try{await MW.auth.updateProfile({name:name.trim()});if(me?.id)await MW.members.update(me.id,{name:name.trim()}).catch(()=>{});onUserChanged({...user,name:name.trim()});reload();ui.toast('Saved','success');}catch(e){ui.toast(e.message,'error');}};
@@ -2637,6 +2652,7 @@ function AccountSettings({user,me,org,onSignOut,onUserChanged,reload}){
       <div className="card-title">Password</div>
       <Field label="New password"><div className="row"><PasswordInput value={pw} onChange={setPw} autoComplete="new-password" placeholder="At least 8 characters"/><button className="btn btn-primary" disabled={!pw} onClick={savePw}>Update</button></div></Field>
     </div>
+    {me&&org&&<EmailPrefs me={me} org={org} reload={reload}/>}
     <div className="card card-pad row wrap">
       <div className="grow"><div className="card-title">Sign out</div><div className="card-sub">Signed in as {user.email}</div></div>
       <button className="btn btn-outline" onClick={()=>onSignOut()}><Icon name="logout" size={16}/>Sign out</button>

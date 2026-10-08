@@ -27,6 +27,7 @@ capacitor.config.json   iPhone app settings (bundle ID, name)
 supabase/schema.sql                         Database, security rules, invite functions
 supabase/functions/stripe-webhook/          Web payments → active subscription
 supabase/functions/revenuecat-webhook/      Apple payments → active subscription
+supabase/functions/daily-reminders/         Weekday reminder emails + Monday summary (needs RESEND_API_KEY)
 APP_STORE.md        Step-by-step App Store checklist
 ```
 

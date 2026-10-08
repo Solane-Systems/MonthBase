@@ -384,6 +384,12 @@
           });
         },
       },
+      notifications: {
+        async setPrefs(orgId, prefs) {
+          tx(db => { const me = db.members.find(x => x.orgId === orgId && x.userId === db.session); if (me) Object.assign(me, Object.fromEntries(Object.entries(prefs).filter(([, v]) => v != null))); });
+        },
+        async sendTest() { throw new Error('Emails are sent from the live app, not in demo mode.'); },
+      },
       history: {
         async list(orgId, y, m, taskId) {
           return (read().history || []).filter(h => h.orgId === orgId && h.y === y && h.m === m && h.taskId === String(taskId)).reverse().slice(0, 50);
@@ -423,13 +429,13 @@
   // ════════════════════════════════════════════════════════════════════════════
   function createCloud() {
     const sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey);
-    const MEMBER_COLS = 'id,org_id,user_id,name,email,initials,color,role,departments,created_at';
+    const MEMBER_COLS = 'id,org_id,user_id,name,email,initials,color,role,departments,reminders,digest,created_at';
     const check = ({ data, error }) => { if (error) throw error; return data; };
     const orgFromRow = r => r && ({
       id: r.id, name: r.name, useCase: r.use_case, deadlineMode: r.deadline_mode, skipWeekends: r.skip_weekends,
       plan: r.plan, subscriptionStatus: r.subscription_status, trialEndsAt: r.trial_ends_at, currentPeriodEnd: r.current_period_end, createdAt: r.created_at,
     });
-    const memberFromRow = r => ({ id: r.id, orgId: r.org_id, userId: r.user_id, name: r.name, email: r.email, initials: r.initials, color: r.color, role: r.role, departments: r.departments || [], createdAt: r.created_at });
+    const memberFromRow = r => ({ id: r.id, orgId: r.org_id, userId: r.user_id, name: r.name, email: r.email, initials: r.initials, color: r.color, role: r.role, departments: r.departments || [], reminders: r.reminders !== false, digest: r.digest !== false, createdAt: r.created_at });
     const deptFromRow = r => ({ id: r.id, orgId: r.org_id, name: r.name, color: r.color, sortOrder: r.sort_order, createdAt: r.created_at });
     const taskFromRow = r => ({ id: r.task_id, name: r.name, category: r.category || '', ownerId: r.owner_id, reviewerId: r.reviewer_id, startDay: r.start_day, deadlineDay: r.deadline_day });
     const taskToRow = (orgId, deptId, y, m, t, i) => ({ org_id: orgId, dept_id: deptId, year: y, month: m, task_id: String(t.id), name: t.name, category: t.category || '', owner_id: t.ownerId || null, reviewer_id: t.reviewerId || null, start_day: t.startDay, deadline_day: t.deadlineDay, sort_order: i + 1, updated_at: new Date().toISOString() });
@@ -558,6 +564,20 @@
           return check(await sb.from('status_history').select('*').eq('org_id', orgId).eq('year', y).eq('month', m).eq('task_id', String(taskId))
             .order('created_at', { ascending: false }).limit(50))
             .map(r => ({ field: r.field, old: r.old_value, new: r.new_value, memberId: r.member_id, at: r.created_at, override: r.override }));
+        },
+      },
+      notifications: {
+        async setPrefs(orgId, { reminders, digest }) { check(await sb.rpc('set_my_email_prefs', { p_org: orgId, p_reminders: reminders ?? null, p_digest: digest ?? null })); },
+        async sendTest() {
+          const { data } = await sb.auth.getSession();
+          const r = await fetch(`${CFG.supabaseUrl}/functions/v1/daily-reminders`, {
+            method: 'POST', body: JSON.stringify({ test: true }),
+            headers: { 'Content-Type': 'application/json', apikey: CFG.supabaseAnonKey, Authorization: `Bearer ${data.session?.access_token || ''}` },
+          });
+          const out = await r.json().catch(() => ({}));
+          if (!r.ok || out.error) throw new Error(out.error || `Could not send (${r.status})`);
+          if (out.failed && out.failed.length) throw new Error(out.failed[0]);
+          return out;
         },
       },
       subscribe(orgId, onChange) {
