@@ -944,7 +944,8 @@ function MockChecklist(){
   </>);
 }
 function MockDashboard(){
-  const months=[['Mar',100],['Apr',100],['May',96],['Jun',100],['Jul',92],['Aug',82]];
+  // Past months are fully closed (some with a task done late); only the current close is in progress.
+  const months=[['Mar',100,0],['Apr',100,0],['May',100,1],['Jun',100,0],['Jul',100,2],['Aug',82,0]];
   const team=[['AK',5,5,0],['JM',4,3,0],['RS',4,3,0],['LT',3,1,1]];
   return(<>
     <MockTop title="Dashboard" sub="August close · 14 of 17 tasks done"/>
@@ -952,7 +953,7 @@ function MockDashboard(){
       {[['On-time rate','94%','var(--ok)'],['Overdue now','1','var(--bad)'],['Awaiting review','1','var(--violet)']].map(([l,v,c])=><div key={l}><span>{l}</span><b style={{color:c}}>{v}</b></div>)}
     </div>
     <div style={{padding:'10px 18px 4px'}} className="section-title">2026 at a glance</div>
-    <div className="mock-months">{months.map(([m,p])=><div key={m}><Ring pct={p} size={40} stroke={4}/><span>{m}</span></div>)}</div>
+    <div className="mock-months">{months.map(([m,p,late])=><div key={m}><Ring pct={p} size={40} stroke={4} color={late?'var(--warn)':undefined}/><span>{m}</span><small style={{fontSize:9.5,fontWeight:700,color:late?'var(--warn)':p>=100?'var(--ok)':'var(--blue)'}}>{late?`${late} late`:p>=100?'Closed':'Closing'}</small></div>)}</div>
     <div style={{padding:'12px 18px 4px'}} className="section-title">Team workload</div>
     {team.map(([i,tot,done,over])=>(
       <div className="mock-row" key={i} style={{padding:'8px 18px'}}>
