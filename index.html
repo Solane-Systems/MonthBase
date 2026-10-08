@@ -167,6 +167,8 @@
     .stat b{font-size:20px;font-weight:800;line-height:1.1}
     .stat span{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
     .mb-actions{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .filters-wrap{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .filters-toggle{display:none}
 
     /* ── Checklist ───────────────────────────────────────── */
     .group{margin-bottom:16px;overflow:hidden}
@@ -429,6 +431,12 @@
       .sm-only{display:inline !important}
     }
     @media (max-width:640px){
+      .filters-toggle{display:inline-flex}
+      .filters{display:none;width:100%}
+      .filters.open{display:flex}
+      .filters .select{flex:1;min-width:0}
+      .filters-wrap{flex:1}
+      .hide-xs{display:none !important}
       .task{grid-template-columns:auto minmax(0,1fr) auto;gap:10px;padding:12px 14px}
       .task .due{grid-column:2;grid-row:2;justify-self:start;padding:3px 8px;display:flex;gap:6px;align-items:baseline}
       .task .due .l{display:block;font-size:10px}
@@ -1418,7 +1426,8 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
   const [statusTask,setStatusTask]=useState(null);const [editTask,setEditTask]=useState(null);
   const [monthPick,setMonthPick]=useState(false);const [help,setHelp]=useState(false);const [paywall,setPaywall]=useState(false);
   const [tour,setTour]=useState(false);
-  const [gsHidden,setGsHidden]=useState(()=>prefs.get('gs:'+orgId,false));
+  const [gsHidden,setGsHidden]=useState(()=>prefs.get('gs:'+orgId,MW.demo&&/@demo\.monthwise\.org$/i.test(user.email||'')));
+  const [showF,setShowF]=useState(false);
   const yearRef=useRef(year);yearRef.current=year;
   const materialized=useRef({});
 
@@ -1716,13 +1725,16 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
             </div>
             {view==='checklist'&&(
               <div className="mb-actions">
-                <div className="row wrap" data-tour="filters">
+                <div className="filters-wrap" data-tour="filters">
+                <button className="btn btn-outline btn-sm filters-toggle" onClick={()=>setShowF(v=>!v)} aria-expanded={showF}><Icon name="filter" size={15}/>Filter{[fCat,fPerson,fState].filter(x=>x!=='All').length?` · ${[fCat,fPerson,fState].filter(x=>x!=='All').length}`:''}</button>
+                <div className={`row wrap filters ${showF?'open':''}`}>
                   <select className="select select-sm" style={{width:'auto'}} value={fCat} onChange={e=>setFCat(e.target.value)} aria-label="Category"><option value="All">All categories</option>{catNames.map(c=><option key={c} value={c}>{c||'General'}</option>)}</select>
                   <select className="select select-sm" style={{width:'auto'}} value={fPerson} onChange={e=>setFPerson(e.target.value)} aria-label="Person"><option value="All">Everyone</option>{me&&<option value={me.id}>My tasks</option>}{deptMembers.filter(m=>m.id!==me?.id).map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select>
                   <select className="select select-sm" style={{width:'auto'}} value={fState} onChange={e=>setFState(e.target.value)} aria-label="Status"><option value="All">Any status</option>{['open','pending','review','overdue','done'].map(s=><option key={s} value={s}>{STATE_LABEL[s]}</option>)}</select>
                 </div>
+                </div>
                 <button className="btn btn-outline btn-sm hide-sm" onClick={doExport}><Icon name="download" size={16}/>Export</button>
-                <button className="btn btn-outline btn-sm" onClick={()=>guard()&&setStarter(true)}><Icon name="sparkle" size={16}/>Guided setup</button>
+                <button className="btn btn-outline btn-sm hide-xs" onClick={()=>guard()&&setStarter(true)}><Icon name="sparkle" size={16}/>Guided setup</button>
                 <button className="btn btn-primary btn-sm" data-tour="add-task" onClick={()=>guard()&&setEditTask(false)}><Icon name="plus" size={16}/>Add task</button>
               </div>
             )}
@@ -2748,8 +2760,9 @@ function Root(){
       const want=opts.orgId||joined||prefs.get('org:'+u.id);
       const pick=ms.find(x=>x.org.id===want)||ms[0];
       setOrgId(pick.org.id);prefs.set('org:'+u.id,pick.org.id);
-      if(!prefs.get('tour:'+u.id,false))setTourReq(true);   // first visit on this device → offer the walkthrough
-      if(!prefs.get('introSeen',false)){setIntro(true);}
+      const sample=MW.demo&&/@demo\.monthwise\.org$/i.test(u.email||'');   // sample-company demo: straight to the app
+      if(!sample&&!prefs.get('tour:'+u.id,false))setTourReq(true);   // first visit on this device → offer the walkthrough
+      if(!sample&&!prefs.get('introSeen',false)){setIntro(true);}
       setPhase('app');
     }catch(e){console.error(e);ui.toast('Something went wrong: '+(e.message||e),'error');setPhase(IS_STANDALONE?'auth':'landing');}
   },[invite]);
