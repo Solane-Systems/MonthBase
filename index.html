@@ -194,6 +194,14 @@
     .due.over{background:var(--bad-50)} .due.over .d{color:var(--bad-ink)}
     .due.moved{background:var(--violet-50)} .due.moved .d{color:var(--violet-ink)}
     .pills{display:flex;gap:6px;flex-wrap:wrap}
+    .drop{position:relative;display:flex;align-items:center;gap:12px;padding:16px;border:1.5px dashed #c6cedb;border-radius:12px;cursor:pointer;background:#fafbfd}
+    .drop:hover{border-color:var(--blue)}
+    .drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+    .grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+    .import-preview{border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:280px}
+    .import-preview table{width:100%;border-collapse:collapse;font-size:13px}
+    .import-preview th{position:sticky;top:0;background:#f8f9fc;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:7px 10px}
+    .import-preview td{padding:7px 10px;border-top:1px solid var(--line-2)}
     .next-step{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
     .task-note.sent-back{background:var(--bad-50);border-color:#f5c2c0;color:var(--bad-ink)}
     .activity{display:flex;flex-direction:column;gap:2px;max-height:220px;overflow:auto;border:1px solid var(--line-2);border-radius:10px;padding:6px}
@@ -432,6 +440,7 @@
     }
     @media (max-width:640px){
       .filters-toggle{display:inline-flex}
+      .grid-3{grid-template-columns:1fr 1fr}
       .filters{display:none;width:100%}
       .filters.open{display:flex}
       .filters .select{flex:1;min-width:0}
@@ -602,6 +611,7 @@ const ICONS={
   star:['M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z'],
   lock:[{r:[3,11,18,11,2]},'M7 11V7a5 5 0 0 1 10 0v4'],
   filter:['M22 3H2l8 9.46V19l4 2v-8.54L22 3z'],
+  upload:['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12'],
   play:['M6 4l14 8-14 8V4z'],
   card:[{r:[1,4,22,16,2]},'M1 10h22'],
   building:['M3 21h18M5 21V7l8-4v18M19 21V11l-6-4M9 9v.01M9 12v.01M9 15v.01M9 18v.01'],
@@ -1411,7 +1421,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
   const [year,setYear]=useState(start.y);const [mi,setMi]=useState(start.m);
   const [view,setView]=useState(()=>prefs.get('view:'+orgId,'checklist'));
   const [settingsTab,setSettingsTab]=useState('workspace');
-  const [starter,setStarter]=useState(false);
+  const [starter,setStarter]=useState(false);const [importing,setImporting]=useState(false);
   const [fCat,setFCat]=useState('All');const [fPerson,setFPerson]=useState('All');const [fState,setFState]=useState('All');
   const [scope,setScope]=useState('forward');
   const [statusTask,setStatusTask]=useState(null);const [editTask,setEditTask]=useState(null);
@@ -1725,6 +1735,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
                 </div>
                 </div>
                 <button className="btn btn-outline btn-sm hide-sm" onClick={doExport}><Icon name="download" size={16}/>Export</button>
+                <button className="btn btn-outline btn-sm hide-xs" onClick={()=>guard()&&setImporting(true)}><Icon name="upload" size={16}/>Import</button>
                 <button className="btn btn-outline btn-sm hide-xs" onClick={()=>guard()&&setStarter(true)}><Icon name="sparkle" size={16}/>Guided setup</button>
                 <button className="btn btn-primary btn-sm" data-tour="add-task" onClick={()=>guard()&&setEditTask(false)}><Icon name="plus" size={16}/>Add task</button>
               </div>
@@ -1756,9 +1767,10 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
               ?<div className="card empty">
                 <div className="empty-art"><Icon name="list" size={38}/></div>
                 <h2>Your checklist is empty</h2>
-                <p>Add the tasks your team does every month — like “Bank reconciliation” or “Send client report”. Add each one once and it repeats every month. Not sure where to start? The guided setup walks you through your categories, then the tasks in each one.</p>
+                <p>Add the tasks your team does every month — like “Bank reconciliation” or “Send client report”. Add each one once and it repeats every month. Already keep your checklist in Excel? Import it. Not sure where to start? The guided setup walks you through your categories, then the tasks in each one.</p>
                 <div className="row wrap" style={{justifyContent:'center'}}>
                   <button className="btn btn-primary btn-lg" onClick={()=>guard()&&setStarter(true)}><Icon name="sparkle"/>Guided setup</button>
+                  <button className="btn btn-outline btn-lg" onClick={()=>guard()&&setImporting(true)}><Icon name="upload"/>Import from Excel or CSV</button>
                   <button className="btn btn-outline btn-lg" onClick={()=>guard()&&setEditTask(false)}><Icon name="plus"/>Add a task myself</button>
                   <button className="btn btn-outline btn-lg" onClick={openTour}><Icon name="play" size={16}/>Take the tour</button>
                 </div>
@@ -1779,6 +1791,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
         {navItems.map(([v,i,l])=><button key={v} data-tour={'nav-'+v} className={view===v?'on':''} onClick={()=>setView(v)}><Icon name={i} size={21}/>{l}</button>)}
       </nav>
 
+      {importing&&<ImportModal org={org} cats={cfg.cats} tasks={tasks} members={deptMembers} dept={depts.length>1?dept:null} onClose={()=>setImporting(false)} onApply={async(c,t)=>{await applyStarter(c,t);setImporting(false);}}/>}
       {starter&&<SetupHelper org={org} cats={cfg.cats} tasks={tasks} dept={depts.length>1?dept:null} onClose={()=>setStarter(false)} onApply={applyStarter}/>}
       {statusTask&&<StatusModal key={statusTask.id} start={statusTask._start} task={statusTask} st={getSt(statusTask.id)} byId={byId} cats={cfg.cats} dl={dl} holidays={holidays} skipW={skipW} ro={ro} me={me} isAdmin={isAdmin} orgId={orgId} year={year} mi={mi} onClose={()=>setStatusTask(null)} onSave={async p=>{if(await patch(statusTask.id,p)!==false){setStatusTask(null);ui.toast('Saved','success');}}}/>}
       {editTask!==null&&<TaskModal task={editTask||null} members={deptMembers} me={me} cats={cfg.cats} defaultCat={fCat!=='All'?fCat:''} org={org} mi={mi} year={year} dl={dl} holidays={holidays} skipW={skipW} scope={scope} setScope={setScope}
@@ -1996,6 +2009,144 @@ function StatusModal({task,st,byId,cats,dl,holidays,skipW,ro,onClose,onSave,me,i
 }
 
 // ── Add / edit task modal ─────────────────────────────────────────────────────
+// ── Import an existing checklist (Excel / CSV) ─────────────────────────────────
+function parseCSV(text){
+  text=text.replace(/^﻿/,'');
+  const first=text.split(/\r?\n/)[0]||'';
+  const delim=[',',';','\t'].map(d=>[d,first.split(d).length]).sort((a,b)=>b[1]-a[1])[0][0];
+  const rows=[];let row=[],cell='',q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){cell+='"';i++;} else q=false; } else cell+=c; continue; }
+    if(c==='"'&&cell==='') q=true;
+    else if(c===delim){row.push(cell);cell='';}
+    else if(c==='\n'||c==='\r'){ if(c==='\r'&&text[i+1]==='\n')i++; row.push(cell);rows.push(row);row=[];cell=''; }
+    else cell+=c;
+  }
+  if(cell!==''||row.length){row.push(cell);rows.push(row);}
+  return rows;
+}
+// Which column holds what. Checked in this order so "Reviewed by" isn't taken for the owner, etc.
+const IMPORT_FIELDS=[
+  {k:'reviewer',l:'Reviewer',re:/review|approv|sign.?off|checked/i},
+  {k:'owner',l:'Owner',re:/owner|prepar|assign|responsib|who|person|doer/i},
+  {k:'start',l:'Start day',re:/start|begin|open/i},
+  {k:'due',l:'Due day',re:/due|deadline|day|date|when|timing|target/i},
+  {k:'category',l:'Category',re:/categor|section|area|group|type|process|account/i},
+  {k:'name',l:'Task name',re:/task|name|descr|activity|item|step|procedure|title/i,req:true},
+];
+function parseImportDay(v){
+  if(v==null||v==='')return null;
+  if(v instanceof Date&&!isNaN(v))return v.getDate();
+  if(typeof v==='number')return v>=1&&v<=31?Math.round(v):(v>31&&v<80000?new Date(Math.round((v-25569)*864e5)).getUTCDate():null);   // Excel serial date
+  const t=String(v).trim();
+  if(/^(eom|end\s*of\s*(the\s*)?month|month\s*end|last(\s*day)?)$/i.test(t))return 0;
+  const m=t.match(/(\d{1,2})/);if(!m)return null;
+  const n=+m[1];return n>=1&&n<=31?n:null;
+}
+function ImportModal({org,cats,tasks,members,dept,onClose,onApply}){
+  const [rows,setRows]=useState(null);       // array of arrays, header row first
+  const [file,setFile]=useState('');const [err,setErr]=useState('');const [busy,setBusy]=useState(false);
+  const [map,setMap]=useState({});
+  const defDay=org.deadlineMode==='next'?5:25;
+  const read=async f=>{
+    setErr('');setFile(f.name);
+    try{
+      let aoa;
+      if(/\.(csv|txt|tsv)$/i.test(f.name)) aoa=parseCSV(await f.text());
+      else{
+        const XLSX=await loadXLSX();
+        const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
+        // first sheet that has something in it
+        const ws=wb.SheetNames.map(n=>wb.Sheets[n]).find(w=>XLSX.utils.sheet_to_json(w,{header:1,blankrows:false}).length)||wb.Sheets[wb.SheetNames[0]];
+        aoa=XLSX.utils.sheet_to_json(ws,{header:1,blankrows:false,defval:''});
+      }
+      aoa=aoa.map(r=>r.map(c=>typeof c==='string'?c.trim():c)).filter(r=>r.some(c=>c!==''&&c!=null));
+      // header = first of the top rows with 2+ text cells
+      const h=Math.max(0,aoa.slice(0,10).findIndex(r=>r.filter(c=>typeof c==='string'&&c).length>=2));
+      const data=aoa.slice(h);
+      if(data.length<2)throw new Error('No rows found. The file needs a header row and at least one task.');
+      const head=data[0].map(c=>String(c??''));const used=new Set();const guess={};
+      IMPORT_FIELDS.forEach(f=>{const i=head.findIndex((x,j)=>!used.has(j)&&f.re.test(x));if(i>=0){guess[f.k]=i;used.add(i);}});
+      if(guess.name==null){const i=head.findIndex((x,j)=>!used.has(j)&&x);if(i>=0)guess.name=i;}
+      setMap(guess);setRows(data);
+    }catch(e){setRows(null);setErr(e.message||'Could not read that file.');}
+  };
+  const norm=x=>String(x??'').trim().toLowerCase();
+  const findMember=v=>{
+    const t=norm(v);if(!t)return null;
+    return members.find(m=>norm(m.name)===t||norm(m.email)===t)
+      ||members.find(m=>norm(m.name).split(/\s+/)[0]===t)
+      ||members.find(m=>(m.initials||'').toLowerCase()===t)||null;
+  };
+  const plan=useMemo(()=>{
+    if(!rows||map.name==null)return null;
+    const have=new Set(tasks.map(t=>norm(t.name)));const seen=new Set();
+    const catNames=new Set(cats.map(c=>c.name));const newCats=[];
+    const out=[];let skipped=0,dups=0,noDue=0,ownersMatched=0,ownersAsked=0;
+    rows.slice(1).forEach(r=>{
+      const name=String(r[map.name]??'').trim();
+      if(!name){skipped++;return;}
+      if(have.has(norm(name))||seen.has(norm(name))){dups++;return;}
+      seen.add(norm(name));
+      const category=map.category!=null?String(r[map.category]??'').trim():'';
+      if(category&&!catNames.has(category)){catNames.add(category);newCats.push(category);}
+      let owner=null,reviewer=null;
+      if(map.owner!=null&&String(r[map.owner]??'').trim()){ownersAsked++;owner=findMember(r[map.owner]);if(owner)ownersMatched++;}
+      if(map.reviewer!=null)reviewer=findMember(r[map.reviewer]);
+      if(reviewer&&owner&&reviewer.id===owner.id)reviewer=null;
+      let due=map.due!=null?parseImportDay(r[map.due]):null;if(due==null){due=defDay;noDue++;}
+      const start=map.start!=null?(parseImportDay(r[map.start])||1):1;
+      out.push({name,category,ownerId:owner?owner.id:null,reviewerId:reviewer?reviewer.id:null,deadlineDay:due,startDay:start||1});
+    });
+    return{tasks:out,newCats,skipped,dups,noDue,ownersMatched,ownersAsked};
+  },[rows,map,tasks,cats,members]);
+  const head=rows?rows[0]:[];
+  const go=async()=>{if(!plan||!plan.tasks.length)return;setBusy(true);try{await onApply(plan.newCats,plan.tasks);}finally{setBusy(false);}};
+  const nm=id=>members.find(m=>m.id===id)?.name||'—';
+  return(
+    <Modal wide onClose={onClose} title="Import your checklist"
+      sub={(dept?dept.name+' · ':'')+'From Excel (.xlsx) or CSV. One row per task, with a header row. We match the columns for you; check them below.'}
+      footer={<><button className="btn btn-outline" onClick={onClose}>Cancel</button>
+        <button className="btn btn-primary" disabled={busy||!plan||!plan.tasks.length} onClick={go}>{busy?'Importing…':plan&&plan.tasks.length?`Import ${plan.tasks.length} task${plan.tasks.length>1?'s':''}`:'Import'}</button></>}>
+      <div className="stack">
+        <label className="drop">
+          <input type="file" accept=".xlsx,.xls,.csv,.tsv,.txt" onChange={e=>e.target.files[0]&&read(e.target.files[0])} aria-label="Choose a file"/>
+          <Icon name="upload" size={20}/><span><b>{file||'Choose a file'}</b><br/><span className="hint">{file?'Choose another file':'Excel (.xlsx, .xls) or CSV'}</span></span>
+        </label>
+        {err&&<div className="error-box">{err}</div>}
+        {rows&&<>
+          <div className="grid-3">
+            {[...IMPORT_FIELDS].reverse().map(f=>(
+              <Field key={f.k} label={f.l+(f.req?' (required)':'')}>
+                <select className="select" value={map[f.k]??''} onChange={e=>setMap(p=>({...p,[f.k]:e.target.value===''?undefined:+e.target.value}))}>
+                  <option value="">{f.req?'Choose a column':'Not in my file'}</option>
+                  {head.map((h,i)=><option key={i} value={i}>{String(h)||`Column ${i+1}`}</option>)}
+                </select>
+              </Field>))}
+          </div>
+          {plan&&<>
+            <div className="info-box">
+              <b>{plan.tasks.length} task{plan.tasks.length===1?'':'s'} ready</b>
+              {plan.newCats.length>0&&<> · {plan.newCats.length} new categor{plan.newCats.length>1?'ies':'y'}</>}
+              {plan.ownersAsked>0&&<> · owners matched {plan.ownersMatched}/{plan.ownersAsked}{plan.ownersMatched<plan.ownersAsked?' (others stay unassigned, add those people on the Team page first or assign later)':''}</>}
+              {plan.noDue>0&&<> · {plan.noDue} without a due day get the {fmtDue(defDay)}</>}
+              {plan.dups>0&&<> · {plan.dups} already on your checklist (skipped)</>}
+            </div>
+            <div className="import-preview">
+              <table><thead><tr><th>Task</th><th>Category</th><th>Owner</th><th>Reviewer</th><th>Due</th></tr></thead>
+                <tbody>{plan.tasks.slice(0,8).map((t,i)=><tr key={i}><td>{t.name}</td><td>{t.category||'General'}</td><td>{t.ownerId?nm(t.ownerId):<span className="faint">Unassigned</span>}</td><td>{t.reviewerId?nm(t.reviewerId):<span className="faint">—</span>}</td><td>{fmtDue(t.deadlineDay)}{org.deadlineMode==='next'?' next month':''}</td></tr>)}</tbody>
+              </table>
+              {plan.tasks.length>8&&<div className="hint" style={{padding:'6px 10px'}}>…and {plan.tasks.length-8} more</div>}
+            </div>
+          </>}
+        </>}
+        {!rows&&!err&&<div className="hint">Tip: columns like <b>Task</b>, <b>Category</b>, <b>Owner</b>, <b>Reviewer</b> and <b>Due day</b> are recognised automatically. Owners and reviewers are matched to your team by name or email. Due days can be a number (5), “5th”, a date, or “EOM”. <button className="link-btn" onClick={()=>{const csv='Task,Category,Owner,Reviewer,Due day\r\nBank reconciliation,Cash & Banking,'+(members[0]?.name||'')+',,3\r\nPayroll journal entry,Payroll,,,5\r\nMonthly management report,Reporting,,,EOM\r\n';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv'}));a.download='MonthWise-import-sample.csv';document.body.appendChild(a);a.click();a.remove();}}>Download a sample file</button></div>}
+      </div>
+    </Modal>
+  );
+}
+
 // Guided setup: pick categories, then type the tasks for each one. Nothing is pre-selected.
 function SetupHelper({org,cats,tasks,dept,onClose,onApply}){
   const mode=org.deadlineMode;const defDay=mode==='next'?5:25;
