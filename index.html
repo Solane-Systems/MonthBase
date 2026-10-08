@@ -769,21 +769,34 @@ function Landing({onStart,onSignIn}){
   const [scrolled,setScrolled]=useState(false);const [interval,setInterval]=useState('monthly');
   useEffect(()=>{const h=()=>setScrolled(window.scrollY>8);window.addEventListener('scroll',h);return()=>window.removeEventListener('scroll',h);},[]);
   const go=id=>e=>{e.preventDefault();document.getElementById(id)?.scrollIntoView({behavior:'smooth'});};
+  const demoUrl='?demo=1';
+  const pains=[
+    ['users','“Who’s doing the bank rec this month?”','Ownership lives in someone’s head, so every close starts with a round of emails.'],
+    ['check','“Is it reviewed, or just done?”','A green cell in a spreadsheet doesn’t tell you whether anyone checked the work.'],
+    ['calendar','“The 5th is a Saturday. So when is it due?”','Close deadlines fall in the next month and dodge weekends and holidays. Spreadsheets don’t know that.'],
+  ];
   const features=[
-    ['refresh','Recurring monthly checklists','Build your task list once. Every new month starts with a fresh copy — and past months keep their history.'],
-    ['users','Owner & reviewer sign-off','Every task has an owner and an optional reviewer, so nothing counts as done until it has been checked.'],
-    ['calendar','Smart deadlines','Due dates skip weekends and your holidays automatically. Move a single month’s deadline without touching the rest.'],
-    ['grid','All your departments, one account','Accounting, Operations, HR — each department gets its own checklist and people, and admins see everything side by side.'],
-    ['chart','Dashboard & late tracking','Year-at-a-glance progress, per-person workload and every overdue or late task in one place.'],
-    ['zap','Live for everyone, exportable anytime','The whole team works from the same live checklist. One click gives you an Excel workbook for auditors or managers.'],
+    ['refresh','Every month keeps its own record','Change next month’s task list without rewriting history. Each past close stays exactly as it happened: owners, due dates and sign-offs.'],
+    ['users','Done, then reviewed','Every task has an owner and, where it matters, a reviewer. You can see at a glance what’s finished and what’s still waiting for sign-off.'],
+    ['calendar','Deadlines that know your calendar','Closing March, due in April. A deadline on a Saturday or a company holiday moves to the next working day automatically.'],
+    ['chart','See who’s behind before it’s late','Overdue tasks, late completions and reviews waiting, plus each person’s workload, all on one screen.'],
+    ['download','Hand your auditor an Excel file','Export any month with tasks, owners, reviewers, statuses and completion dates in one click.'],
+    ['zap','One live list for the whole team','No more “which version is current?”. Everyone works from the same checklist, and people without a login cost nothing.'],
+  ];
+  const compare=[
+    ['Who owns each task','Whoever remembers','Named owner on every task'],
+    ['Review and sign-off','A colour in a cell','Owner, then reviewer, tracked'],
+    ['Weekends and holidays','Worked out by hand','Deadlines move automatically'],
+    ['Last month’s close','Overwritten or lost in a copy','Kept exactly as it happened'],
+    ['What’s late right now','Scroll and guess','One dashboard, live'],
   ];
   const faqs=[
-    ['How does the free month work?',`Every new company account gets ${CFG.trialDays||30} days of full access to MonthWise — every feature, up to 10 departments. No credit card is needed to start. Pick a plan any time before the trial ends to keep going; your data stays exactly where it is.`],
-    ['How do departments work?','Your company account can hold several departments — for example Accounting, Operations and HR. Each one has its own monthly checklist, categories and people. Owners and admins see every department plus an all-departments overview; team members only see the departments they’re part of. Starter includes 1 department, Team up to 3, and Business up to 10.'],
-    ['Do you charge per user?','No. You pay one price for the whole company. Plans only differ by how many departments and people you have — every feature is included in every plan.'],
-    ['What happens if I don’t subscribe?','Your account becomes read-only. Nothing is deleted, you can still view and export everything, and you can subscribe whenever you’re ready to pick up where you left off.'],
-    ['Is MonthWise only for accounting?','Not at all. It was born in a finance team’s month-end close, but it works for any work that repeats monthly: project milestones, client deliverables, compliance checks, HR and payroll routines, IT maintenance and more.'],
-    ['Can I add people who don’t need a login?','Yes. Add anyone to your team just to assign them tasks. Invite them to sign in later, whenever you like — only people with an email count toward your seats.'],
+    ['How is this different from a spreadsheet or Asana?','A spreadsheet doesn’t know who signed off or when a close deadline really falls. General task apps can repeat a task, but they don’t keep each month as its own record or understand “due on day 3 of the next month”. MonthWise is built around exactly that.'],
+    ['How does the free month work?',`Every new company account gets ${CFG.trialDays||30} days of full access, with every feature. No credit card is needed to start. Pick a plan any time before the trial ends; your data stays exactly where it is.`],
+    ['Is it only for accounting?','It’s built for month-end close first. Any team with work that repeats every month, such as payroll, compliance checks or client reporting, can use it too, each in its own department.'],
+    ['Do you charge per user?','No. You pay one price for the whole company. Plans differ only by how many departments and people you have, and every feature is in every plan.'],
+    ['Can I add people who don’t need a login?','Yes. Add anyone just to assign them tasks, and invite them to sign in later. Only people with an email count toward your plan.'],
+    ['What happens if I don’t subscribe?','Your account becomes read-only. Nothing is deleted, you can still view and export everything, and you can subscribe whenever you’re ready.'],
     ['Can I cancel any time?','Yes. Plans are month-to-month, or yearly with one month free. Cancel whenever you like and keep access until the end of your billing period.'],
     ['Does it work on my phone?','Yes. MonthWise works in any modern browser on phone, tablet and desktop, and you can add it to your home screen like an app.'],
   ];
@@ -792,7 +805,7 @@ function Landing({onStart,onSignIn}){
       <nav className={`lp-nav ${scrolled?'scrolled':''}`}>
         <div className="lp-wrap">
           <Logo height={32}/>
-          <div className="lp-links"><a href="#features" onClick={go('features')}>Features</a><a href="#how" onClick={go('how')}>How it works</a><a href="#pricing" onClick={go('pricing')}>Pricing</a><a href="#faq" onClick={go('faq')}>FAQ</a></div>
+          <div className="lp-links"><a href="#features" onClick={go('features')}>Features</a><a href="#how" onClick={go('how')}>How it works</a><a href="#pricing" onClick={go('pricing')}>Pricing</a><a href={demoUrl}>Live demo</a></div>
           <div className="row" style={{marginLeft:'auto'}}>
             <button className="btn btn-ghost" onClick={onSignIn}>Sign in</button>
             <button className="btn btn-primary" onClick={onStart}><span>Start free<span className="hide-sm"> trial</span></span></button>
@@ -803,14 +816,14 @@ function Landing({onStart,onSignIn}){
       <header className="lp-hero">
         <div className="lp-wrap">
           <div>
-            <span className="eyebrow"><Icon name="sparkle" size={15}/>Your first month is free</span>
-            <h1>Close every month.<br/><em>On time, every time.</em></h1>
-            <p className="lead">MonthWise turns your recurring monthly work — month-end close, project milestones, operations checklists — into one shared tracker with owners, reviewers and deadlines that plan around weekends and holidays.</p>
+            <span className="eyebrow"><Icon name="sparkle" size={15}/>Built inside a real 50-task month-end close</span>
+            <h1>Month-end close,<br/><em>without the chasing.</em></h1>
+            <p className="lead">Replace the close checklist in Excel with one live tracker your finance team works from. Every task has an owner, a reviewer and a deadline that already knows about weekends, holidays and closing into next month.</p>
             <div className="lp-cta">
               <button className="btn btn-primary btn-lg" onClick={onStart}>Start your free month <Icon name="right" size={18}/></button>
-              <button className="btn btn-outline btn-lg" onClick={go('how')}>See how it works</button>
+              <a className="btn btn-outline btn-lg" href={demoUrl}>Try the live demo</a>
             </div>
-            <div className="lp-note"><span><Icon name="check" size={15}/>No credit card required</span><span><Icon name="check" size={15}/>Set up in 5 minutes</span><span><Icon name="check" size={15}/>Cancel anytime</span></div>
+            <div className="lp-note"><span><Icon name="check" size={15}/>Demo needs no sign-up</span><span><Icon name="check" size={15}/>No credit card for the trial</span><span><Icon name="check" size={15}/>One price, not per user</span></div>
           </div>
           <HeroShowcase/>
         </div>
@@ -818,9 +831,9 @@ function Landing({onStart,onSignIn}){
 
       <section className="lp-section alt" style={{padding:'48px 0'}}>
         <div className="lp-wrap center" style={{textAlign:'center'}}>
-          <div className="section-title">Built for teams that run on a monthly rhythm</div>
-          <div className="uses">
-            {[['calc','Accounting & finance'],['briefcase','Project delivery'],['shield','Operations & compliance'],['users','HR & payroll'],['building','Agencies & client services']].map(([i,l])=><span key={l}><Icon name={i} size={16}/>{l}</span>)}
+          <div className="lp-h2" style={{fontSize:30}}>If your close lives in a spreadsheet, you’ve heard these.</div>
+          <div className="feat-grid" style={{marginTop:28,textAlign:'left'}}>
+            {pains.map(([i,t,d])=><div className="feat" key={t}><div className="ic"><Icon name={i} size={22}/></div><h3>{t}</h3><p>{d}</p></div>)}
           </div>
         </div>
       </section>
@@ -828,8 +841,8 @@ function Landing({onStart,onSignIn}){
       <section className="lp-section" id="features">
         <div className="lp-wrap">
           <div className="center" style={{textAlign:'center'}}>
-            <div className="lp-h2">Everything your month needs.<br/>Nothing it doesn’t.</div>
-            <p className="lp-sub center">Replace the spreadsheet everyone is afraid to edit with a checklist your whole team actually enjoys closing.</p>
+            <div className="lp-h2">Built for how close actually works</div>
+            <p className="lp-sub center">General task apps don’t know what “due on day 3 of next month” means. MonthWise does.</p>
           </div>
           <div className="feat-grid">
             {features.map(([i,t,d])=><div className="feat" key={t}><div className="ic"><Icon name={i} size={22}/></div><h3>{t}</h3><p>{d}</p></div>)}
@@ -837,16 +850,48 @@ function Landing({onStart,onSignIn}){
         </div>
       </section>
 
-      <section className="lp-section alt" id="how">
+      <section className="lp-section alt" id="compare">
         <div className="lp-wrap">
           <div className="center" style={{textAlign:'center'}}>
-            <div className="lp-h2">Up and running before your coffee cools</div>
-            <p className="lp-sub center">Start clean — no clutter, no sample data to delete. A guided walkthrough shows you around the first time you sign in.</p>
+            <div className="lp-h2">The same close, without the spreadsheet</div>
+          </div>
+          <div className="card" style={{maxWidth:820,margin:'28px auto 0',overflow:'hidden',padding:0}}>
+            <div style={{display:'grid',gridTemplateColumns:'minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.1fr)',fontSize:'clamp(13px,3.4vw,15px)'}}>
+              <div style={{padding:'14px clamp(10px,2.6vw,18px)',fontWeight:700,borderBottom:'1px solid var(--line)'}}></div>
+              <div style={{padding:'14px clamp(10px,2.6vw,18px)',fontWeight:700,color:'var(--muted)',borderBottom:'1px solid var(--line)'}}>Spreadsheet</div>
+              <div style={{padding:'14px clamp(10px,2.6vw,18px)',fontWeight:700,color:'var(--blue)',borderBottom:'1px solid var(--line)'}}>MonthWise</div>
+              {compare.map(([a,b,c])=><React.Fragment key={a}>
+                <div style={{padding:'14px clamp(10px,2.6vw,18px)',fontWeight:600,borderBottom:'1px solid var(--line)'}}>{a}</div>
+                <div style={{padding:'14px clamp(10px,2.6vw,18px)',color:'var(--muted)',borderBottom:'1px solid var(--line)'}}>{b}</div>
+                <div style={{padding:'14px clamp(10px,2.6vw,18px)',borderBottom:'1px solid var(--line)',display:'flex',gap:8,alignItems:'flex-start'}}><span style={{color:'var(--ok)',flexShrink:0,marginTop:2}}><Icon name="check" size={16}/></span>{c}</div>
+              </React.Fragment>)}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="lp-section" id="how">
+        <div className="lp-wrap">
+          <div className="center" style={{textAlign:'center'}}>
+            <div className="lp-h2">Set up once. Close every month.</div>
+            <p className="lp-sub center">Add your checklist one time. From then on, each new month creates itself.</p>
           </div>
           <div className="steps3">
-            <div className="step3"><div className="n">1</div><h3>Set up your company</h3><p>Name it, add your first department and choose how deadlines work — same month, or the month after for accounting close.</p></div>
-            <div className="step3"><div className="n">2</div><h3>Add tasks & your team</h3><p>Add each recurring task once with an owner, reviewer and due day. Invite teammates now or whenever you’re ready.</p></div>
-            <div className="step3"><div className="n">3</div><h3>Track every month</h3><p>Tick things off, sign off reviews and watch progress live. Next month starts automatically with a fresh checklist.</p></div>
+            <div className="step3"><div className="n">1</div><h3>Add your close tasks</h3><p>Enter each recurring task once, grouped by category, with its due day. Choose whether deadlines fall in the same month or the month after.</p></div>
+            <div className="step3"><div className="n">2</div><h3>Assign owners and reviewers</h3><p>Put a name on every task and a second name on the ones that need checking. Invite people now, or add them without a login.</p></div>
+            <div className="step3"><div className="n">3</div><h3>Close, then repeat</h3><p>Your team ticks things off and signs off reviews. You watch what’s late. Next month’s checklist is ready on the 1st.</p></div>
+          </div>
+          <div className="center" style={{textAlign:'center',marginTop:28}}>
+            <a className="btn btn-outline btn-lg" href={demoUrl}>See a sample company’s close <Icon name="right" size={18}/></a>
+          </div>
+        </div>
+      </section>
+
+      <section className="lp-section alt">
+        <div className="lp-wrap">
+          <div className="card" style={{maxWidth:760,margin:'0 auto',padding:'32px 36px'}}>
+            <div className="section-title" style={{marginBottom:10}}>Why MonthWise exists</div>
+            <p style={{fontSize:18,lineHeight:1.6,margin:0}}>MonthWise started as an internal tool for a finance team running a 50-task month-end close. It replaced a shared spreadsheet, a pile of reminder emails and the question nobody could answer on day five: <b>what’s still open, and who has it?</b></p>
           </div>
         </div>
       </section>
@@ -854,8 +899,8 @@ function Landing({onStart,onSignIn}){
       <section className="lp-section" id="pricing">
         <div className="lp-wrap">
           <div className="center" style={{textAlign:'center'}}>
-            <div className="lp-h2">Simple pricing. First month on us.</div>
-            <p className="lp-sub center">Every plan starts with one free month — full access, no credit card. One price for your whole company, not per user.</p>
+            <div className="lp-h2">One price for the whole team. Not per seat.</div>
+            <p className="lp-sub center">Start with a free month: every feature, no credit card.</p>
           </div>
           <IntervalToggle interval={interval} setInterval={setInterval}/>
           <PlansGrid interval={interval} onChoose={()=>onStart()}/>
@@ -874,9 +919,12 @@ function Landing({onStart,onSignIn}){
       <section className="lp-section">
         <div className="lp-wrap">
           <div className="cta-band">
-            <h2>Ready to close every month on time?</h2>
-            <p style={{opacity:.85,fontSize:17,margin:'10px auto 26px',maxWidth:520}}>Set up your company in minutes. Your first month is free — no credit card required.</p>
-            <button className="btn btn-lg" style={{background:'#fff',color:'var(--navy)'}} onClick={onStart}>Start your free month <Icon name="right" size={18}/></button>
+            <h2>Make next month’s close the calm one.</h2>
+            <p style={{opacity:.85,fontSize:17,margin:'10px auto 26px',maxWidth:520}}>Set it up this week and run your next close from one list. Your first month is free, with no credit card.</p>
+            <div style={{display:'flex',gap:12,justifyContent:'center',flexWrap:'wrap'}}>
+              <button className="btn btn-lg" style={{background:'#fff',color:'var(--navy)'}} onClick={onStart}>Start your free month <Icon name="right" size={18}/></button>
+              <a className="btn btn-lg" style={{background:'transparent',color:'#fff',border:'1px solid rgba(255,255,255,.5)'}} href={demoUrl}>Try the live demo</a>
+            </div>
           </div>
         </div>
       </section>
@@ -989,7 +1037,7 @@ function MockDepartments(){
 }
 function HeroShowcase(){
   const views=[
-    ['list','Checklist',<MockChecklist/>,'Each department gets its own monthly checklist — owners, reviewers and deadlines that skip weekends.'],
+    ['list','Checklist',<MockChecklist/>,'Every task has an owner, a reviewer and a deadline that moves off weekends on its own.'],
     ['chart','Dashboard',<MockDashboard/>,'See the year, your on-time rate and who needs help at a glance.'],
     ['grid','Departments',<MockDepartments/>,'Run Accounting, Operations, HR and more under one company account.'],
   ];
@@ -2046,7 +2094,9 @@ function Dashboard({org,tasks,tasksFor,mtasks,statuses,year,mi,members,byId,cats
     return{m,total:list.length,done,late,pct:list.length?Math.round(done/list.length*100):0};
   });
   const doneAll=counts.done+counts.late;
-  const onTime=doneAll?Math.round(counts.done/doneAll*100):null;
+  // On time = finished by the deadline, out of every task that is finished or already past due.
+  const dueSoFar=doneAll+counts.overdue;
+  const onTime=dueSoFar?Math.round(counts.done/dueSoFar*100):null;
   const catNames=[...new Set([...cats.map(c=>c.name),...tasks.map(t=>t.category||'')])].filter(c=>tasks.some(t=>(t.category||'')===c));
   const people=members.map(m=>{
     const mine=tasks.filter(t=>t.ownerId===m.id);if(!mine.length&&!tasks.some(t=>t.reviewerId===m.id))return null;
@@ -2645,6 +2695,8 @@ function DemoBar(){
 // that opened ?preview=<previewKey>. (Data stays protected by Supabase either way.)
 function previewAllowed(){
   const m=CFG.maintenance||{};if(!m.on)return true;
+  // The sample-company demo stays open during maintenance: its data never leaves this browser.
+  if(window.MonthWise&&window.MonthWise.demo)return true;
   const q=new URLSearchParams(location.search).get('preview');
   try{
     if(q==='off')localStorage.removeItem('mw-preview');
