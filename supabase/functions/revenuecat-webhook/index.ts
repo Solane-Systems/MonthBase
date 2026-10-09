@@ -14,8 +14,12 @@ const AUTH = Deno.env.get('REVENUECAT_WEBHOOK_AUTH') || '';
 const PRODUCT_PLAN: Record<string, string> = JSON.parse(Deno.env.get('PRODUCT_PLAN_MAP') || '{}');
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const planFromProduct = (id?: string) =>
-  (id && PRODUCT_PLAN[id]) || (id?.match(/starter|team|business/)?.[0] ?? null);
+const LEGACY: Record<string, string> = { starter: 'solo', business: 'firm' };   // old plan names
+const planFromProduct = (id?: string) => {
+  if (id && PRODUCT_PLAN[id]) return PRODUCT_PLAN[id];
+  const m = id?.match(/solo|team|firm|starter|business/)?.[0];
+  return m ? (LEGACY[m] ?? m) : null;
+};
 
 Deno.serve(async (req) => {
   if (!AUTH || req.headers.get('Authorization') !== `Bearer ${AUTH}`) {

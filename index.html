@@ -769,7 +769,7 @@ function BootSplash(){return <div className="splash"><AnimatedLogo/><div classNa
 
 // ── Pricing ───────────────────────────────────────────────────────────────────
 // Can this company move to the plan? (null = yes, otherwise the reason shown on the button)
-const planFits=(deptCount,people)=>p=>p.departments!=null&&deptCount>p.departments?`You have ${deptCount} departments`:people>p.seats?`You have ${people} people`:null;
+const planFits=(deptCount,people)=>p=>p.departments!=null&&deptCount>p.departments?`You have ${deptCount} entities (departments)`:people>p.seats?`You have ${people} people`:null;
 function IntervalToggle({interval,setInterval}){
   return(
     <div className="interval">
@@ -777,7 +777,7 @@ function IntervalToggle({interval,setInterval}){
         <button className={interval==='monthly'?'on':''} onClick={()=>setInterval('monthly')}>Monthly</button>
         <button className={interval==='yearly'?'on':''} onClick={()=>setInterval('yearly')}>Yearly</button>
       </div>
-      <span className="chip chip-ok">1 month free with yearly</span>
+      <span className="chip chip-ok">2 months free with yearly</span>
     </div>
   );
 }
@@ -852,7 +852,8 @@ function Landing({onStart,onSignIn}){
     ['How is this different from a spreadsheet or Asana?','A spreadsheet doesn’t know who signed off or when a close deadline really falls. General task apps can repeat a task, but they don’t keep each month as its own record or understand “due on day 3 of the next month”. MonthWise is built around exactly that.'],
     ['How does the free month work?',`Every new company account gets ${CFG.trialDays||30} days of full access, with every feature. No credit card is needed to start. Pick a plan any time before the trial ends; your data stays exactly where it is.`],
     ['Is it only for accounting?','It’s built for month-end close first. Any team with work that repeats every month, such as payroll, compliance checks or client reporting, can use it too, each in its own department.'],
-    ['Do you charge per user?','No. You pay one price for the whole company. Plans differ only by how many departments and people you have, and every feature is in every plan.'],
+    ['Do you charge per user?','No. You pay one price for the whole team. Plans differ only by how many entities and people you have, and every feature is in every plan.'],
+    ['What counts as an entity?','Each company you close books for: your company, a subsidiary or, for firms, a client. Every entity gets its own checklist, categories and people. In the app, entities are called departments, so you can also use them for a separate team, like Payroll.'],
     ['Can I add people who don’t need a login?','Yes. Add anyone just to assign them tasks, and invite them to sign in later. Only people with an email count toward your plan.'],
     ['What happens if I don’t subscribe?','Your account becomes read-only. Nothing is deleted, you can still view and export everything, and you can subscribe whenever you’re ready.'],
     ['Can I cancel any time?','Yes. Plans are month-to-month, or yearly with one month free. Cancel whenever you like and keep access until the end of your billing period.'],
