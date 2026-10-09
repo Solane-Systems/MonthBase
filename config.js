@@ -27,47 +27,49 @@ window.MONTHWISE_CONFIG = {
   // ── Trial & pricing ────────────────────────────────────────────────────────
   trialDays: 30,
   currencySymbol: '$',
-  // One price per company account. Plans differ only by how many departments and
-  // people they allow — every plan gets every feature. Yearly ≈ 11 months (1 month free),
-  // rounded to prices the App Store accepts.
+  // One price per company account, never per user. Plans differ only by how many entities and
+  // people they allow — every plan gets every feature. An entity is a separate checklist: a company,
+  // subsidiary or (for firms) a client. In the app each entity is a department.
+  // Yearly = 10 months (2 months free).
   plans: [
     {
-      id: 'starter', name: 'Starter', monthly: 25, yearly: 275, seats: 10, departments: 1,
-      blurb: 'For one team getting its monthly routine in order.',
-      features: ['1 department', 'Up to 10 people'],
+      id: 'solo', name: 'Solo', monthly: 29, yearly: 290, seats: 5, departments: 1,
+      blurb: 'For a small finance team closing one company.',
+      features: ['1 entity', 'Up to 5 people'],
     },
     {
-      id: 'team', name: 'Team', monthly: 49, yearly: 540, seats: 30, departments: 3, popular: true,
-      blurb: 'For growing teams that run a few departments.',
-      features: ['Up to 3 departments', 'Up to 30 people', 'All-departments overview'],
+      id: 'team', name: 'Team', monthly: 79, yearly: 790, seats: 25, departments: 3, popular: true,
+      blurb: 'For finance teams closing a group of companies.',
+      features: ['Up to 3 entities', 'Up to 25 people', 'All-entities overview'],
     },
     {
-      id: 'business', name: 'Business', monthly: 99, yearly: 1090, seats: 150, departments: 10,
-      blurb: 'For companies running every department in one place.',
-      features: ['Up to 10 departments', 'Up to 150 people', 'All-departments overview', 'Priority email support'],
+      id: 'firm', name: 'Firm', monthly: 199, yearly: 1990, seats: 75, departments: 15,
+      blurb: 'For bookkeeping and CPA firms closing for clients.',
+      features: ['Up to 15 client entities', 'Up to 75 people', 'All-clients overview', 'Priority email support'],
     },
   ],
   // Included in every plan (shown under the pricing cards).
   everyPlan: [
-    'Recurring monthly checklists', 'Owner & reviewer sign-off', 'Weekend- and holiday-aware deadlines',
-    'Dashboard with overdue & late tracking', 'Real-time updates for the whole team', 'Excel export',
-    'Works on desktop, tablet and phone',
+    'Monthly, quarterly & yearly tasks', 'Owner & reviewer sign-off with full history', 'Working-day, weekend- and holiday-aware deadlines',
+    'Daily reminder emails & Monday summary', 'Dashboard with overdue & late tracking', 'Excel import & export',
+    'Real-time updates for the whole team', 'Works on desktop, tablet and phone',
   ],
   // During the free month the account gets this plan's limits (everything unlocked).
-  trialPlan: 'business',
+  trialPlan: 'firm',
 
   // ── Billing (web) ──────────────────────────────────────────────────────────
   // Create one Stripe Payment Link per plan/interval and paste the URLs here.
   // MonthWise appends ?client_reference_id=<workspace id>&prefilled_email=<email>
   // so the Stripe webhook (supabase/functions/stripe-webhook) can activate the
   // right workspace.
-  paymentLinks: {   // Stripe TEST links — swap for the live ones before launch
-    starter_monthly:  'https://buy.stripe.com/test_cNi3cw0jW2EweE0d0icbC00',
-    starter_yearly:   'https://buy.stripe.com/test_28EdRa2s45QI67ue4mcbC03',
-    team_monthly:     'https://buy.stripe.com/test_8x2aEY4Ac3IAgM84tMcbC01',
-    team_yearly:      'https://buy.stripe.com/test_6oUaEYd6Ia6Y0NagcucbC04',
-    business_monthly: 'https://buy.stripe.com/test_fZuaEYaYA4MEeE02lEcbC02',
-    business_yearly:  'https://buy.stripe.com/test_8x214oeaMbb20Naf8qcbC05',
+  // Stripe product names must contain the plan name ("MonthWise Solo" / "Team" / "Firm").
+  paymentLinks: {   // Stripe TEST links (old Starter/Team/Business prices) — replace with the new ones
+    solo_monthly:  'https://buy.stripe.com/test_cNi3cw0jW2EweE0d0icbC00',
+    solo_yearly:   'https://buy.stripe.com/test_28EdRa2s45QI67ue4mcbC03',
+    team_monthly:  'https://buy.stripe.com/test_8x2aEY4Ac3IAgM84tMcbC01',
+    team_yearly:   'https://buy.stripe.com/test_6oUaEYd6Ia6Y0NagcucbC04',
+    firm_monthly:  'https://buy.stripe.com/test_fZuaEYaYA4MEeE02lEcbC02',
+    firm_yearly:   'https://buy.stripe.com/test_8x214oeaMbb20Naf8qcbC05',
   },
 
   // Stripe customer portal link (Settings → Billing → "Manage subscription").
@@ -80,9 +82,9 @@ window.MONTHWISE_CONFIG = {
   revenuecat: {
     iosApiKey: '',   // appl_...
     products: {
-      starter_monthly: 'monthwise.starter.monthly', starter_yearly: 'monthwise.starter.yearly',
-      team_monthly: 'monthwise.team.monthly',       team_yearly: 'monthwise.team.yearly',
-      business_monthly: 'monthwise.business.monthly', business_yearly: 'monthwise.business.yearly',
+      solo_monthly: 'monthwise.solo.monthly', solo_yearly: 'monthwise.solo.yearly',
+      team_monthly: 'monthwise.team.monthly', team_yearly: 'monthwise.team.yearly',
+      firm_monthly: 'monthwise.firm.monthly', firm_yearly: 'monthwise.firm.yearly',
     },
   },
 

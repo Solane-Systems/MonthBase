@@ -50,14 +50,14 @@ At [appstoreconnect.apple.com](https://appstoreconnect.apple.com), go to **Apps 
 
    | Product ID | Duration | Price (same as the website) |
    |---|---|---|
-   | `monthwise.starter.monthly` | 1 month | $25 |
-   | `monthwise.starter.yearly` | 1 year | $275 |
-   | `monthwise.team.monthly` | 1 month | $49 |
-   | `monthwise.team.yearly` | 1 year | $540 |
-   | `monthwise.business.monthly` | 1 month | $99 |
-   | `monthwise.business.yearly` | 1 year | $1,090 |
+   | `monthwise.solo.monthly` | 1 month | $29 |
+   | `monthwise.solo.yearly` | 1 year | $290 |
+   | `monthwise.team.monthly` | 1 month | $79 |
+   | `monthwise.team.yearly` | 1 year | $790 |
+   | `monthwise.firm.monthly` | 1 month | $199 |
+   | `monthwise.firm.yearly` | 1 year | $1,990 |
 
-   Apple only allows its own price points. These are chosen to match them; if Apple doesn't offer one, pick the nearest and update `config.js` to the same price. Yearly is about 11 × monthly (one month free).
+   Apple only allows its own price points. These are chosen to match them; if Apple doesn't offer one, pick the nearest and update `config.js` to the same price. Yearly is 10 × monthly (two months free).
    The 30-day free trial is handled by MonthWise itself, so don't add an Apple introductory offer.
 3. [ ] Agreements, Tax and Banking: sign the **Paid Apps** agreement. Purchases won't work without it.
 4. [ ] RevenueCat:

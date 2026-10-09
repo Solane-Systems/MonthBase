@@ -3,8 +3,8 @@
 //
 // Deploy:   supabase functions deploy stripe-webhook --no-verify-jwt
 // Secrets:  STRIPE_SECRET_KEY=sk_... and STRIPE_WEBHOOK_SECRET=whsec_...
-//           Optional: PRICE_PLAN_MAP='{"price_123":"starter",...}'. Without it the plan is read
-//           from the Stripe product name ("MonthWise Starter" / "Team" / "Business").
+//           Optional: PRICE_PLAN_MAP='{"price_123":"solo",...}'. Without it the plan is read
+//           from the Stripe product name ("MonthWise Solo" / "Team" / "Firm").
 // Stripe:   Developers → Webhooks → add endpoint https://<project>.supabase.co/functions/v1/stripe-webhook
 //           Events: checkout.session.completed, customer.subscription.created,
 //                   customer.subscription.updated, customer.subscription.deleted
@@ -22,15 +22,17 @@ const STATUS: Record<string, string> = {
   canceled: 'canceled', incomplete: 'incomplete', incomplete_expired: 'canceled', paused: 'canceled',
 };
 
-const PLAN_RE = /\b(starter|team|business)\b/i;
+const PLAN_RE = /\b(solo|team|firm|starter|business)\b/i;
+const LEGACY: Record<string, string> = { starter: 'solo', business: 'firm' };   // old plan names
+const norm = (p: string) => LEGACY[p.toLowerCase()] ?? p.toLowerCase();
 async function planFor(price?: Stripe.Price | null): Promise<string | null> {
   if (!price) return null;
-  if (PRICE_PLAN[price.id]) return PRICE_PLAN[price.id];
+  if (PRICE_PLAN[price.id]) return norm(PRICE_PLAN[price.id]);
   const direct = `${price.lookup_key ?? ''} ${price.nickname ?? ''}`.match(PLAN_RE);
-  if (direct) return direct[1].toLowerCase();
+  if (direct) return norm(direct[1]);
   const product = typeof price.product === 'string' ? await stripe.products.retrieve(price.product) : price.product;
   const m = ('name' in product ? product.name : '').match(PLAN_RE);
-  return m ? m[1].toLowerCase() : null;
+  return m ? norm(m[1]) : null;
 }
 
 async function applySubscription(sub: Stripe.Subscription, orgId?: string | null) {

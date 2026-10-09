@@ -85,7 +85,7 @@
   // (the trial uses CFG.trialPlan's limits). departments: null = unlimited.
   function limitsOf(org) {
     const a = accessOf(org);
-    const planId = (a.state === 'trial' || a.state === 'expired') ? (CFG.trialPlan || 'business') : org.plan;
+    const planId = (a.state === 'trial' || a.state === 'expired') ? (CFG.trialPlan || 'firm') : org.plan;
     const p = (CFG.plans || []).find(x => x.id === planId) || (CFG.plans || [])[CFG.plans.length - 1] || {};
     return { planId, seats: p.seats || 5, departments: p.departments === undefined ? 1 : p.departments };
   }
