@@ -619,7 +619,6 @@ const USE_CASES=[
    cats:['General','Admin','Follow-ups']},
 ];
 const dueLabel=(d,mode)=>d===0?(mode==='next'?'end of the following month':'end of month'):`day ${d}${mode==='next'?' of the following month':''}`;
-const DEPT_IDEAS=['Accounting','Operations','HR','Sales','Marketing','IT','Projects','Customer Support'];
 const CAT_COLORS=['#1170F3','#0A4488','#12B76A','#F79009','#7A5AF8','#E5484D','#0BA5EC','#DD2590','#15B79E','#6172F3','#667085','#B54708'];
 const money=n=>`${CFG.currencySymbol||'$'}${n.toLocaleString('en-US',{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2})}`;
 
@@ -769,7 +768,7 @@ function BootSplash(){return <div className="splash"><AnimatedLogo/><div classNa
 
 // ── Pricing ───────────────────────────────────────────────────────────────────
 // Can this company move to the plan? (null = yes, otherwise the reason shown on the button)
-const planFits=(deptCount,people)=>p=>p.departments!=null&&deptCount>p.departments?`You have ${deptCount} entities (departments)`:people>p.seats?`You have ${people} people`:null;
+const planFits=(deptCount,people)=>p=>p.departments!=null&&deptCount>p.departments?`You have ${deptCount} entities`:people>p.seats?`You have ${people} people`:null;
 function IntervalToggle({interval,setInterval}){
   return(
     <div className="interval">
@@ -781,7 +780,7 @@ function IntervalToggle({interval,setInterval}){
     </div>
   );
 }
-// fits(plan) → null if the company fits the plan, otherwise a short reason (e.g. too many departments)
+// fits(plan) → null if the company fits the plan, otherwise a short reason (e.g. too many entities)
 function PlansGrid({interval,onChoose,current,cta,disabled,fits}){
   return(<>
     <div className="plans">
@@ -851,9 +850,9 @@ function Landing({onStart,onSignIn}){
   const faqs=[
     ['How is this different from a spreadsheet or Asana?','A spreadsheet doesn’t know who signed off or when a close deadline really falls. General task apps can repeat a task, but they don’t keep each month as its own record or understand “due on day 3 of the next month”. MonthWise is built around exactly that.'],
     ['How does the free month work?',`Every new company account gets ${CFG.trialDays||30} days of full access, with every feature. No credit card is needed to start. Pick a plan any time before the trial ends; your data stays exactly where it is.`],
-    ['Is it only for accounting?','It’s built for month-end close first. Any team with work that repeats every month, such as payroll, compliance checks or client reporting, can use it too, each in its own department.'],
+    ['Is it only for accounting?','It’s built for month-end close first. Any team with work that repeats every month, such as payroll, compliance checks or client reporting, can use it too, each as its own entity.'],
     ['Do you charge per user?','No. You pay one price for the whole team. Plans differ only by how many entities and people you have, and every feature is in every plan.'],
-    ['What counts as an entity?','Each company you close books for: your company, a subsidiary or, for firms, a client. Every entity gets its own checklist, categories and people. In the app, entities are called departments, so you can also use them for a separate team, like Payroll.'],
+    ['What counts as an entity?','Each company you close books for: your company, a subsidiary or, for firms, a client. Every entity gets its own checklist, categories and people, and you choose who can see each one.'],
     ['Can I add people who don’t need a login?','Yes. Add anyone just to assign them tasks, and invite them to sign in later. Only people with an email count toward your plan.'],
     ['What happens if I don’t subscribe?','Your account becomes read-only. Nothing is deleted, you can still view and export everything, and you can subscribe whenever you’re ready.'],
     ['Can I cancel any time?','Yes. Plans are month-to-month, or yearly with one month free. Cancel whenever you like and keep access until the end of your billing period.'],
@@ -1064,12 +1063,12 @@ function MockDashboard(){
   </>);
 }
 function MockDepartments(){
-  const rows=[['Accounting','#1170F3',14,17,0,['AK','JM','RS','LT']],['Operations','#12B76A',9,14,1,['SC','JM']],['HR & Payroll','#F79009',8,8,0,['LT','RS']],['Client Projects','#7A5AF8',5,11,0,['SC','AK','RS']]];
+  const rows=[['Acme Inc.','#1170F3',14,17,0,['AK','JM','RS','LT']],['Acme UK Ltd','#12B76A',9,14,1,['SC','JM']],['Acme GmbH','#F79009',8,8,0,['LT','RS']],['Acme Canada Inc.','#7A5AF8',5,11,0,['SC','AK','RS']]];
   return(<>
     <div className="mock-hd">
       <img src="assets/logo-mark.png" alt="" style={{height:24}}/>
-      <div className="grow"><div className="muted" style={{fontSize:11.5,fontWeight:700}}>ACME INC.</div><div style={{fontWeight:800,fontSize:15}}>All departments</div><div className="muted" style={{fontSize:12}}>August · one company account</div></div>
-      <span className="chip chip-blue"><Icon name="grid" size={13}/>4 departments</span>
+      <div className="grow"><div className="muted" style={{fontSize:11.5,fontWeight:700}}>ACME INC.</div><div style={{fontWeight:800,fontSize:15}}>All entities</div><div className="muted" style={{fontSize:12}}>August close · one account</div></div>
+      <span className="chip chip-blue"><Icon name="grid" size={13}/>4 entities</span>
     </div>
     {rows.map(([n,c,d,t,o,ppl])=>{const pct=Math.round(d/t*100);return(
       <div className="mock-row" key={n} style={{padding:'13px 18px'}}>
@@ -1082,14 +1081,14 @@ function MockDepartments(){
         {o>0?<span className="chip chip-bad">{o} overdue</span>:pct===100?<span className="chip chip-ok">Closed</span>:<span className="chip">On track</span>}
       </div>
     );})}
-    <div className="mock-note"><Icon name="lock" size={14}/>Team members only see their own departments. Admins see everything.</div>
+    <div className="mock-note"><Icon name="lock" size={14}/>Team members only see the entities they work on. Admins see everything.</div>
   </>);
 }
 function HeroShowcase(){
   const views=[
     ['list','Checklist',<MockChecklist/>,'Every task has an owner, a reviewer and a deadline that moves off weekends on its own.'],
     ['chart','Dashboard',<MockDashboard/>,'See the year, your on-time rate and who needs help at a glance.'],
-    ['grid','Departments',<MockDepartments/>,'Run Accounting, Operations, HR and more under one company account.'],
+    ['grid','Entities',<MockDepartments/>,'Close every company in the group, or every client, from one account.'],
   ];
   const [v,setV]=useState(0);const [paused,setPaused]=useState(false);
   useEffect(()=>{if(paused)return;const t=window.setInterval(()=>setV(x=>(x+1)%views.length),6000);return()=>window.clearInterval(t);},[paused]);
@@ -1239,7 +1238,7 @@ function SetupWizard({user,onDone,onCancel,onSignOut}){
   const [busy,setBusy]=useState(false);const [err,setErr]=useState('');
   const [created,setCreated]=useState(null);
   const uc=USE_CASES.find(u=>u.id===useCase);
-  const pickUse=id=>{const u=USE_CASES.find(x=>x.id===id);setUseCase(id);setMode(u.mode);if(!deptTouched.current)setDeptName(u.dept);};
+  const pickUse=id=>{const u=USE_CASES.find(x=>x.id===id);setUseCase(id);setMode(u.mode);};
   const toggleCat=c=>setCats(p=>p.includes(c)?p.filter(x=>x!==c):[...p,c]);
   const addCustom=()=>{const c=customCat.trim();if(c&&!cats.includes(c))setCats(p=>[...p,c]);setCustomCat('');};
   const today=new Date();
@@ -1251,7 +1250,7 @@ function SetupWizard({user,onDone,onCancel,onSignOut}){
   const create=async(skipTeam)=>{
     setErr('');setBusy(true);
     try{
-      const org=await MW.orgs.create({name:name.trim(),useCase,deadlineMode:mode,ownerName:user.name,deptName:deptName.trim()||'General'});
+      const org=await MW.orgs.create({name:name.trim(),useCase,deadlineMode:mode,ownerName:user.name,deptName:deptName.trim()||name.trim()||'General'});
       const [firstDept]=await MW.departments.list(org.id);
       await MW.config.save(org.id,'cats:'+firstDept.id,cats.map((c,i)=>({name:c,color:CAT_COLORS[i%CAT_COLORS.length]})));
       await MW.config.save(org.id,'template:'+firstDept.id,[]);
@@ -1282,7 +1281,7 @@ function SetupWizard({user,onDone,onCancel,onSignOut}){
 
         {step===0&&(
           <div className="stack" style={{marginTop:10}}>
-            <p className="muted">Hi {user.name.split(' ')[0]} 👋 Your company account holds your departments, and each department gets its own monthly checklist. Everything starts empty — you’ll add your own tasks in a moment.</p>
+            <p className="muted">Hi {user.name.split(' ')[0]} 👋 Your account holds your entities: each company you close the books for gets its own monthly checklist. Everything starts empty — you’ll add your own tasks in a moment.</p>
             <Field label="Company name"><input className="input" value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. Acme Inc." autoFocus/></Field>
             <div className="field"><span className="label">What will you track in MonthWise?</span>
               <div className="choice-grid">
@@ -1293,8 +1292,8 @@ function SetupWizard({user,onDone,onCancel,onSignOut}){
                 ))}
               </div>
             </div>
-            {useCase&&<Field label="Your first department" hint="You can add more departments (Operations, HR, …) later in Settings.">
-              <input className="input" value={deptName} onChange={e=>{deptTouched.current=true;setDeptName(e.target.value);}} placeholder="e.g. Accounting"/>
+            {useCase&&<Field label="Your first entity" hint="Usually your company itself. Leave blank to use the company name. Add subsidiaries or clients later in Settings → Entities.">
+              <input className="input" value={deptName} onChange={e=>{deptTouched.current=true;setDeptName(e.target.value);}} placeholder={name.trim()||'e.g. Acme Inc.'}/>
             </Field>}
           </div>
         )}
@@ -1344,7 +1343,7 @@ function SetupWizard({user,onDone,onCancel,onSignOut}){
               </div>
             ))}
             <div><button className="btn btn-ghost btn-sm" onClick={()=>setPeople(ps=>[...ps,{name:'',email:'',role:'member'}])}><Icon name="plus" size={16}/>Add another person</button></div>
-            <div className="hint"><b>Admins</b> see every department and manage the team, company settings and billing. <b>Members</b> work on tasks in their departments.</div>
+            <div className="hint"><b>Admins</b> see every entity and manage the team, company settings and billing. <b>Members</b> work on tasks in the entities they’re given.</div>
             {badEmail&&<div className="error-box">Please check the email for {badEmail.name}.</div>}
             {err&&<div className="error-box">{err}</div>}
           </div>
@@ -1362,7 +1361,7 @@ function SetupWizard({user,onDone,onCancel,onSignOut}){
         <div className="row" style={{marginTop:26,justifyContent:'space-between'}}>
           {step>0&&step<4?<button className="btn btn-ghost" onClick={()=>setStep(s=>s-1)}><Icon name="left" size={16}/>Back</button>:<span/>}
           <div className="row">
-            {step===0&&<button className="btn btn-primary" disabled={!name.trim()||!useCase||!deptName.trim()} onClick={()=>setStep(1)}>Continue<Icon name="right" size={16}/></button>}
+            {step===0&&<button className="btn btn-primary" disabled={!name.trim()||!useCase} onClick={()=>setStep(1)}>Continue<Icon name="right" size={16}/></button>}
             {step===1&&<button className="btn btn-primary" onClick={()=>setStep(2)}>Continue<Icon name="right" size={16}/></button>}
             {step===2&&<button className="btn btn-primary" onClick={()=>setStep(3)}>{cats.length?'Continue':'Skip for now'}<Icon name="right" size={16}/></button>}
             {step===3&&<>
@@ -1506,7 +1505,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
   useEffect(()=>{if(ready&&acc.state==='expired'&&!session.get('pw:'+orgId)){setPaywall(true);session.set('pw:'+orgId,'1');}},[ready,acc.state,orgId]);
   useEffect(()=>{if(ready&&startTour){setView('checklist');setTimeout(()=>setTour(true),350);onTourStarted();}},[ready,startTour]);
 
-  // A company always has at least one department.
+  // A company always has at least one entity (stored as a department).
   useEffect(()=>{
     if(!ready||depts.length||!isAdmin)return;
     MW.departments.create(orgId,{name:'General',sortOrder:0}).then(d=>setDepts([d])).catch(e=>console.error(e));
@@ -1674,7 +1673,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
   // ── Tour steps ─────────────────────────────────────────────────────────────
   const tourSteps=[
     {icon:'sparkle',title:`Welcome to ${org.name}!`,body:'This one-minute tour shows you how MonthWise works. Use the arrow keys or the buttons below — press Esc to leave at any time.'},
-    {target:'dept',title:'Departments',body:`You’re in the ${dept?dept.name:'first'} department. Each department has its own checklist, categories and people — Accounting, Operations, HR, whatever you need. Switch departments here${isAdmin?'; add more in Settings → Departments':''}.`},
+    {target:'dept',title:'Entities',body:`You’re in ${dept?dept.name:'your first entity'}. Each entity, a company in your group or a client, has its own checklist, categories and people. Switch entities here${isAdmin?'; add more in Settings → Entities':''}.`},
     {target:'month',title:'Every month is its own checklist',body:org.deadlineMode==='next'?`You’re looking at the month you are closing. Its deadlines fall in the following month — e.g. closing ${MONTHS[mi]}, due in ${MONTHS[dl.m]}. Use the arrows, or tap the month to jump anywhere.`:'Each month gets a fresh copy of your checklist. Use the arrows, or tap the month to jump anywhere — past months keep their history.'},
     {target:'add-task',title:'Add a task once — it repeats monthly',body:'Give it a name, an owner, an optional reviewer and a due day. New months copy your task list automatically.'},
     {target:'list',title:'Work through the checklist',body:'Tick the box to complete a task. Open Status for reviewer sign-off, completion dates, a one-off deadline change or notes.'},
@@ -1682,7 +1681,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
     {target:'filters',title:'Focus on what matters',body:'Filter by category, person or status. Tip: choose your own name to see just your tasks.'},
     {target:'nav-dashboard',title:'Dashboard',body:'Year-at-a-glance progress, workload per person and everything overdue or late — perfect for managers.'},
     {target:'nav-team',title:'Bring your team',body:'Invite teammates now or later. You can also add people without a login just to assign them tasks.'},
-    {target:'nav-settings',title:'Make it yours',body:'Departments, categories, holidays, deadline rules, billing and your account all live in Settings.'},
+    {target:'nav-settings',title:'Make it yours',body:'Entities, categories, holidays, deadline rules, billing and your account all live in Settings.'},
     ...(acc.state==='trial'?[{target:'trial',title:'Your first month is free',body:`Your trial runs until ${fmtDate(new Date(org.trialEndsAt),{month:'long',day:'numeric'})}. No card needed — choose a plan whenever you’re ready.`}]:[]),
     {target:'help',title:'Help is always one tap away',body:'Replay this tour, open the getting-started checklist or read quick guides from the ? menu. Now, let’s add your first task!'},
   ];
@@ -1699,13 +1698,13 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
         <div className="topbar-in">
           <div className="brand">
             <img src="assets/logo-mark.png" alt="MonthWise"/>
-            <Menu align="left" button={(t)=><button className="org-btn" data-tour="dept" onClick={t} aria-label="Switch department">
+            <Menu align="left" button={(t)=><button className="org-btn" data-tour="dept" onClick={t} aria-label="Switch entity">
                 <span className="dot" style={{background:dept.color||'var(--blue)',width:10,height:10}}/>
-                <span className="org-lines"><small>{org.name}</small><b>{dept.name}</b></span><Icon name="down" size={15}/>
+                <span className="org-lines">{org.name!==dept.name&&<small>{org.name}</small>}<b>{dept.name}</b></span><Icon name="down" size={15}/>
               </button>}>
-              <div className="menu-head">Departments</div>
+              <div className="menu-head">Entities</div>
               {visibleDepts.map(d=><button key={d.id} className={`menu-item ${d.id===deptId?'on':''}`} onClick={()=>switchDept(d.id)}><span className="dot" style={{background:d.color||'var(--blue)'}}/><span className="grow">{d.name}</span>{d.id===deptId&&<Icon name="check" size={16}/>}</button>)}
-              {isAdmin&&<button className="menu-item" onClick={()=>{setSettingsTab('departments');setView('settings');}}><Icon name="plus" size={16}/>Add or manage departments</button>}
+              {isAdmin&&<button className="menu-item" onClick={()=>{setSettingsTab('departments');setView('settings');}}><Icon name="plus" size={16}/>Add or manage entities</button>}
               <div className="menu-sep"/>
               <div className="menu-head">Company account</div>
               {mships.map(x=><button key={x.org.id} className={`menu-item ${x.org.id===orgId?'on':''}`} onClick={()=>onSwitchOrg(x.org.id)}><Icon name="building" size={16}/><span className="grow">{x.org.name}</span>{x.org.id===orgId&&<Icon name="check" size={16}/>}</button>)}
@@ -2397,7 +2396,7 @@ function MonthPicker({year,mi,mode,onClose,onPick}){
 // ── Dashboard ─────────────────────────────────────────────────────────────────
 function Dashboard({org,tasks,tasksFor,mtasks,statuses,year,mi,members,byId,cats,holidays,getSt,effD,stateOf,today,counts,pct,goMonth,onStatus,depts,allTasks,conf,deptId,onPickDept}){
   const skipW=org.skipWeekends!==false;
-  // Every department's progress for the selected month (shown when there is more than one).
+  // Every entity's progress for the selected month (shown when there is more than one).
   const deptRows=(depts||[]).map(d=>{
     const list=((allTasks[d.id]||{})[monthKey(year,mi)]||conf['template:'+d.id]||[]).filter(t=>appliesIn(t,mi));
     const due=org.deadlineMode==='next'?shiftMonth(year,mi,1):{y:year,m:mi};
@@ -2432,7 +2431,7 @@ function Dashboard({org,tasks,tasksFor,mtasks,statuses,year,mi,members,byId,cats
   const attention=tasks.map(t=>({t,s:stateOf(t),d:effDate(effD(t))})).filter(x=>x.s==='overdue'||((x.s==='open'||x.s==='pending'||x.s==='review')&&(x.d-t0)/864e5<=3)).sort((a,b)=>a.d-b.d);
   const deptCard=deptRows.length>1&&(
     <div className="card card-pad" style={{marginBottom:16}}>
-      <div className="row" style={{marginBottom:8}}><div className="card-title grow">All departments — {MONTHS[mi]} {year}</div><span className="hint">Tap one to open it</span></div>
+      <div className="row" style={{marginBottom:8}}><div className="card-title grow">All entities — {MONTHS[mi]} {year}</div><span className="hint">Tap one to open it</span></div>
       {deptRows.map(r=>(
         <button key={r.d.id} className="bar-row" style={{width:'100%',textAlign:'left',borderBottom:'1px solid var(--line-2)',background:r.d.id===deptId?'var(--blue-50)':'transparent',borderRadius:8,padding:'9px 8px'}} onClick={()=>onPickDept(r.d.id)}>
           <span className="dot" style={{background:r.d.color||'var(--blue)',width:10,height:10}}/>
@@ -2513,7 +2512,7 @@ function Dashboard({org,tasks,tasksFor,mtasks,statuses,year,mi,members,byId,cats
 function TeamView({org,members,depts,deptId,me,isAdmin,ro,seatsUsed,seatMax,tasks,reload,openBilling,guard}){
   const multi=depts.length>1;
   const deptName=id=>(depts.find(d=>d.id===id)||{}).name;
-  const deptCell=m=>m.role!=='member'||!(m.departments||[]).length?<span className="faint">All departments</span>
+  const deptCell=m=>m.role!=='member'||!(m.departments||[]).length?<span className="faint">All entities</span>
     :<div className="row wrap" style={{gap:4}}>{m.departments.filter(deptName).map(id=><span key={id} className="chip">{deptName(id)}</span>)}</div>;
   const [edit,setEdit]=useState(null);   // null | false (new) | member
   const [inviteFor,setInviteFor]=useState(null);
@@ -2529,7 +2528,7 @@ function TeamView({org,members,depts,deptId,me,isAdmin,ro,seatsUsed,seatMax,task
   return(
     <div className="stack" style={{gap:16}}>
       <div className="row wrap">
-        <div className="grow"><h1 style={{fontSize:24,fontWeight:800,letterSpacing:'-.02em'}}>Team</h1><p className="muted">Everyone in {org.name}{multi?', across all departments':''}.</p></div>
+        <div className="grow"><h1 style={{fontSize:24,fontWeight:800,letterSpacing:'-.02em'}}>Team</h1><p className="muted">Everyone in {org.name}{multi?', across all entities':''}.</p></div>
         {isAdmin&&<button className="btn btn-primary" onClick={()=>guard()&&setEdit(false)}><Icon name="plus" size={16}/>Add person</button>}
       </div>
       <div className="card card-pad row wrap" style={{gap:16}}>
@@ -2542,7 +2541,7 @@ function TeamView({org,members,depts,deptId,me,isAdmin,ro,seatsUsed,seatMax,task
       </div>
       <div className="card" style={{overflowX:'auto'}}>
         <table className="tbl">
-          <thead><tr><th>Name</th><th className="hide-sm">Email</th>{multi&&<th className="hide-sm">Departments</th>}<th>Role</th><th>Status</th><th className="hide-sm">Tasks</th><th/></tr></thead>
+          <thead><tr><th>Name</th><th className="hide-sm">Email</th>{multi&&<th className="hide-sm">Entities</th>}<th>Role</th><th>Status</th><th className="hide-sm">Tasks</th><th/></tr></thead>
           <tbody>
             {members.map(m=>{
               const status=m.userId?['chip-ok','Active']:m.email?['chip-warn','Invited']:['','No login'];
@@ -2572,8 +2571,8 @@ function TeamView({org,members,depts,deptId,me,isAdmin,ro,seatsUsed,seatMax,task
       <div className="card card-pad">
         <div className="card-title">Roles</div>
         <div className="grid-2" style={{marginTop:10}}>
-          <div className="row" style={{alignItems:'flex-start'}}><span className="chip chip-violet">Admin</span><span className="muted" style={{fontSize:13.5}}>Sees every department. Can also manage the team, departments, company settings and billing.</span></div>
-          <div className="row" style={{alignItems:'flex-start'}}><span className="chip">Member</span><span className="muted" style={{fontSize:13.5}}>Works in the departments they’re assigned to: add and edit tasks, update statuses and notes, manage categories and holidays.</span></div>
+          <div className="row" style={{alignItems:'flex-start'}}><span className="chip chip-violet">Admin</span><span className="muted" style={{fontSize:13.5}}>Sees every entity. Can also manage the team, entities, company settings and billing.</span></div>
+          <div className="row" style={{alignItems:'flex-start'}}><span className="chip">Member</span><span className="muted" style={{fontSize:13.5}}>Works in the entities they’re assigned to: add and edit tasks, update statuses and notes, manage categories and holidays.</span></div>
         </div>
       </div>
       {edit!==null&&<MemberModal member={edit||null} org={org} depts={depts} deptId={deptId} full={full} seatMax={seatMax} onClose={()=>setEdit(null)} openBilling={openBilling}
@@ -2609,10 +2608,10 @@ function MemberModal({member,org,depts,deptId,full,seatMax,onClose,onSaved,openB
       </Field>
       {member?.role!=='owner'&&<Field label="Role"><select className="select" value={f.role} onChange={e=>setF(p=>({...p,role:e.target.value}))}><option value="member">Member</option><option value="admin">Admin</option></select></Field>}
       {depts.length>1&&member?.role!=='owner'&&(f.role==='admin'
-        ?<div className="hint">Admins can see every department.</div>
-        :<div className="field"><span className="label">Departments</span>
+        ?<div className="hint">Admins can see every entity.</div>
+        :<div className="field"><span className="label">Entities</span>
           <div className="row wrap" style={{gap:8}}>{depts.map(d=><label key={d.id} className="check-row" style={{padding:'6px 10px',border:'1px solid var(--line)',borderRadius:9}}><input type="checkbox" checked={f.departments.includes(d.id)} onChange={()=>toggleDept(d.id)}/>{d.name}</label>)}</div>
-          <span className="hint">{f.departments.length?'They’ll only see these departments.':'None selected = they can see every department.'}</span></div>)}
+          <span className="hint">{f.departments.length?'They’ll only see these entities.':'None selected = they can see every entity.'}</span></div>)}
       {!isNew&&<div className="field"><span className="label">Colour</span><div className="swatches">{MW.PALETTE.map(c=><button key={c} className={f.color===c?'on':''} style={{background:c}} onClick={()=>setF(p=>({...p,color:c}))} aria-label={c}/>)}</div></div>}
       {err&&<div className="error-box">{err}{/seats/.test(err)&&<> <button className="link-btn" onClick={()=>{onClose();openBilling();}}>See plans</button></>}</div>}
     </Modal>
@@ -2636,7 +2635,7 @@ function InviteModal({member,org,onClose}){
 // ── Settings ──────────────────────────────────────────────────────────────────
 function SettingsView(props){
   const {tab,setTab}=props;
-  const tabs=[['workspace','building','Company'],['departments','grid','Departments'],['categories','layers','Categories'],['holidays','calendar','Holidays'],['billing','card','Plan & billing'],['account','user','Account']];
+  const tabs=[['workspace','building','Company'],['departments','grid','Entities'],['categories','layers','Categories'],['holidays','calendar','Holidays'],['billing','card','Plan & billing'],['account','user','Account']];
   return(
     <div className="settings">
       <nav className="side-nav">{tabs.map(([k,i,l])=><button key={k} className={tab===k?'on':''} onClick={()=>setTab(k)}><Icon name={i} size={17}/>{l}</button>)}</nav>
@@ -2655,13 +2654,13 @@ function WorkspaceSettings({org,setOrg,isAdmin,onExport,onOrgDeleted,me,guard}){
   const [name,setName]=useState(org.name);
   const upd=async patch=>{if(!guard())return;try{await MW.orgs.update(org.id,patch);setOrg(o=>({...o,...patch}));ui.toast('Saved','success');}catch(e){ui.toast(e.message,'error');}};
   const del=async()=>{
-    const ok=await ui.confirm({title:`Delete ${org.name}?`,body:'This permanently deletes the company account with every department, task, status and team member — for everyone. This cannot be undone.',confirmText:'Delete company account',danger:true});
+    const ok=await ui.confirm({title:`Delete ${org.name}?`,body:'This permanently deletes the company account with every entity, task, status and team member — for everyone. This cannot be undone.',confirmText:'Delete company account',danger:true});
     if(!ok)return;
     try{await MW.orgs.remove(org.id);ui.toast('Workspace deleted');onOrgDeleted();}catch(e){ui.toast(e.message,'error');}
   };
   return(<>
     <div className="card card-pad stack">
-      <div><div className="card-title">Company</div><div className="card-sub">{isAdmin?'Company details and deadline rules for every department.':'Only owners and admins can change these settings.'}</div></div>
+      <div><div className="card-title">Company</div><div className="card-sub">{isAdmin?'Company details and deadline rules for every entity.':'Only owners and admins can change these settings.'}</div></div>
       <Field label="Name"><div className="row"><input className="input" value={name} disabled={!isAdmin} onChange={e=>setName(e.target.value)}/>{isAdmin&&name.trim()&&name!==org.name&&<button className="btn btn-primary" onClick={()=>upd({name:name.trim()})}>Save</button>}</div></Field>
       <Field label="What you track"><select className="select" value={org.useCase||'other'} disabled={!isAdmin} onChange={e=>upd({useCase:e.target.value})}>{USE_CASES.map(u=><option key={u.id} value={u.id}>{u.title}</option>)}</select></Field>
       <div className="field"><span className="label">Deadlines fall in</span>
@@ -2689,49 +2688,47 @@ function DepartmentSettings({orgId,depts,deptId,switchDept,isAdmin,limits,conf,m
   const max=limits.departments;const full=max!=null&&depts.length>=max;
   const taskCount=id=>(conf['template:'+id]||[]).length;
   const peopleCount=id=>members.filter(m=>m.role==='member'&&(m.departments||[]).includes(id)).length;
-  const ideas=DEPT_IDEAS.filter(n=>!depts.some(d=>d.name.toLowerCase()===n.toLowerCase()));
   const add=async(n=name)=>{
     n=(n||'').trim();
-    if(!n){ui.toast('Type a name for the new department first','error');inputRef.current&&inputRef.current.focus();return;}
+    if(!n){ui.toast('Type a name for the new entity first','error');inputRef.current&&inputRef.current.focus();return;}
     if(!guard())return;
-    if(full)return ui.toast(`Your plan includes ${max} department${max>1?'s':''}. Upgrade to add more.`,'error');
-    if(depts.some(d=>d.name.toLowerCase()===n.toLowerCase()))return ui.toast('That department already exists','error');
+    if(full)return ui.toast(`Your plan includes ${max} ${max>1?'entities':'entity'}. Upgrade to add more.`,'error');
+    if(depts.some(d=>d.name.toLowerCase()===n.toLowerCase()))return ui.toast('That entity already exists','error');
     setBusy(true);
     try{const d=await MW.departments.create(orgId,{name:n,color:MW.PALETTE[depts.length%MW.PALETTE.length],sortOrder:depts.length});await reload();setName('');switchDept(d.id);ui.toast(`${n} created — you’re now viewing it`,'success');}
     catch(e){ui.toast(e.message,'error');}finally{setBusy(false);}
   };
   const upd=async(d,patch)=>{if(!guard())return;try{await MW.departments.update(d.id,patch);await reload();}catch(e){ui.toast(e.message,'error');}};
   const startEdit=d=>{setEditing(d.id);setDraft(d.name);};
-  const saveName=async d=>{const v=draft.trim();setEditing(null);if(!v||v===d.name)return;if(depts.some(x=>x.id!==d.id&&x.name.toLowerCase()===v.toLowerCase()))return ui.toast('That department already exists','error');await upd(d,{name:v});ui.toast('Department renamed','success');};
+  const saveName=async d=>{const v=draft.trim();setEditing(null);if(!v||v===d.name)return;if(depts.some(x=>x.id!==d.id&&x.name.toLowerCase()===v.toLowerCase()))return ui.toast('That entity already exists','error');await upd(d,{name:v});ui.toast('Entity renamed','success');};
   const remove=async d=>{
-    if(depts.length<=1)return ui.toast('A company needs at least one department.','error');
-    const ok=await ui.confirm({title:`Delete ${d.name}?`,body:`This permanently deletes the ${d.name} department with all of its tasks, statuses and history. People stay on your team. This cannot be undone.`,confirmText:'Delete department',danger:true});
+    if(depts.length<=1)return ui.toast('You need at least one entity.','error');
+    const ok=await ui.confirm({title:`Delete ${d.name}?`,body:`This permanently deletes ${d.name} with all of its tasks, statuses and history. People stay on your team. This cannot be undone.`,confirmText:'Delete entity',danger:true});
     if(!ok||!guard())return;
     try{await MW.departments.remove(d.id);if(d.id===deptId)switchDept(depts.find(x=>x.id!==d.id).id);await reload();ui.toast(`${d.name} deleted`);}catch(e){ui.toast(e.message,'error');}
   };
   return(<>
     {isAdmin&&<div className="card card-pad stack">
       <div className="row wrap">
-        <div className="grow"><div className="card-title">Add a department</div>
-          <div className="card-sub">Each department gets its own checklist, categories and people — all under one company account.</div></div>
+        <div className="grow"><div className="card-title">Add an entity</div>
+          <div className="card-sub">A company in your group or, for firms, a client. Each entity gets its own checklist, categories and people.</div></div>
         <span className="chip chip-blue">{depts.length} of {max==null?'unlimited':max} used</span>
       </div>
       {full
-        ?<div className="info-box row wrap"><span className="grow">Your plan includes {max} department{max>1?'s':''}. Upgrade to add more.</span><button className="btn btn-primary btn-sm" onClick={openBilling}>See plans</button></div>
+        ?<div className="info-box row wrap"><span className="grow">Your plan includes {max} {max>1?'entities':'entity'}. Upgrade to add more.</span><button className="btn btn-primary btn-sm" onClick={openBilling}>See plans</button></div>
         :<>
-          <div className="row"><input ref={inputRef} className="input" value={name} onChange={e=>setName(e.target.value)} placeholder="New department name, e.g. Operations" onKeyDown={e=>e.key==='Enter'&&add()} aria-label="New department name"/><button className="btn btn-primary" onClick={()=>add()} disabled={busy}><Icon name="plus" size={16}/>Add department</button></div>
-          {ideas.length>0&&<div className="stack" style={{gap:8}}><span className="hint">Suggestions — tap to add</span><div className="sugg">{ideas.map(n=><button key={n} onClick={()=>add(n)} disabled={busy}><Icon name="plus" size={14}/>{n}</button>)}</div></div>}
+          <div className="row"><input ref={inputRef} className="input" value={name} onChange={e=>setName(e.target.value)} placeholder="Entity name, e.g. Acme UK Ltd or a client name" onKeyDown={e=>e.key==='Enter'&&add()} aria-label="New entity name"/><button className="btn btn-primary" onClick={()=>add()} disabled={busy}><Icon name="plus" size={16}/>Add entity</button></div>
         </>}
     </div>}
     <div className="card card-pad stack">
-      <div><div className="card-title">Your departments</div>
-        <div className="card-sub">{isAdmin?'Rename, recolour, open or delete a department. Assign people to departments on the Team page.':'Only owners and admins can change departments.'}</div></div>
+      <div><div className="card-title">Your entities</div>
+        <div className="card-sub">{isAdmin?'Rename, recolour, open or delete an entity. Choose who sees each entity on the Team page.':'Only owners and admins can change entities.'}</div></div>
       <div>
         {depts.map(d=>(
           <div className="list-row" key={d.id}>
             <input type="color" className="color-in" value={d.color||'#1170F3'} disabled={!isAdmin} onChange={e=>upd(d,{color:e.target.value})} aria-label={`Colour for ${d.name}`}/>
             {editing===d.id
-              ?<><input className="input grow" value={draft} autoFocus onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')saveName(d);if(e.key==='Escape')setEditing(null);}} aria-label="Department name"/>
+              ?<><input className="input grow" value={draft} autoFocus onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')saveName(d);if(e.key==='Escape')setEditing(null);}} aria-label="Entity name"/>
                 <button className="btn btn-primary btn-sm" onClick={()=>saveName(d)}>Save</button><button className="btn btn-ghost btn-sm" onClick={()=>setEditing(null)}>Cancel</button></>
               :<><div className="grow" style={{minWidth:0}}><b>{d.name}</b><div className="faint" style={{fontSize:12}}>{taskCount(d.id)} task{taskCount(d.id)===1?'':'s'} · {peopleCount(d.id)} member{peopleCount(d.id)===1?'':'s'}</div></div>
                 <button className="btn btn-ghost btn-sm" onClick={()=>switchDept(d.id)} disabled={d.id===deptId}>{d.id===deptId?'Viewing':'Open'}</button>
@@ -2740,7 +2737,7 @@ function DepartmentSettings({orgId,depts,deptId,switchDept,isAdmin,limits,conf,m
           </div>
         ))}
       </div>
-      <div className="hint">Owners and admins see every department. Members only see the departments they’re assigned to on the Team page.</div>
+      <div className="hint">Owners and admins see every entity. Members only see the entities they’re assigned to on the Team page.</div>
     </div>
   </>);
 }
@@ -2769,7 +2766,7 @@ function CategorySettings({cfg,saveCfg,tpl,mtasks,setMtasks,orgId,deptId,dept,de
   const sugg=(USE_CASES.find(u=>u.id===org.useCase)||USE_CASES[3]).cats.filter(c=>!cats.some(x=>x.name===c));
   return(
     <div className="card card-pad stack">
-      <div><div className="card-title">Categories{depts&&depts.length>1&&dept?` · ${dept.name}`:''}</div><div className="card-sub">Group related tasks on {depts&&depts.length>1?'this department’s':'your'} checklist. The order here is the order they appear.</div></div>
+      <div><div className="card-title">Categories{depts&&depts.length>1&&dept?` · ${dept.name}`:''}</div><div className="card-sub">Group related tasks on {depts&&depts.length>1?'this entity’s':'your'} checklist. The order here is the order they appear.</div></div>
       <div>
         {!cats.length&&<div className="muted" style={{padding:'10px 0'}}>No categories yet. Add your own below, or tap a suggestion to add it.</div>}
         {cats.map((c,i)=>(
@@ -2863,7 +2860,7 @@ function EmailPrefs({me,org,reload}){
     <div className="card card-pad stack">
       <div><div className="card-title">Email notifications</div><div className="card-sub">For {org.name} · emails come from reminders@monthwise.org</div></div>
       <div className="row"><div className="grow"><b>Daily reminders</b><div className="hint">Weekday mornings, only when something needs you: tasks due today or tomorrow, overdue tasks, tasks sent back to you and reviews waiting on you.</div></div><Toggle on={p.reminders} onChange={v=>set('reminders',v)}/></div>
-      {isAdmin&&<div className="row"><div className="grow"><b>Monday summary</b><div className="hint">Where each department’s close stands: done, in review, sent back, overdue and who’s behind.</div></div><Toggle on={p.digest} onChange={v=>set('digest',v)}/></div>}
+      {isAdmin&&<div className="row"><div className="grow"><b>Monday summary</b><div className="hint">Where each entity’s close stands: done, in review, sent back, overdue and who’s behind.</div></div><Toggle on={p.digest} onChange={v=>set('digest',v)}/></div>}
       {MW.mode!=='local'&&me.email&&<div className="row wrap"><span className="hint grow">See what it looks like: we’ll email {me.email} your reminder for today right now.</span><button className="btn btn-outline btn-sm" disabled={busy} onClick={test}><Icon name="mail" size={15}/>{busy?'Sending…':'Send me a test email'}</button></div>}
       {!me.email&&<span className="hint">Add an email to your team profile to get reminders.</span>}
     </div>
@@ -2926,8 +2923,8 @@ function HelpCenter({org,onClose,onTour}){
     ['calendar','How deadlines work',`${org.deadlineMode==='next'?'This company uses “following month” deadlines: when you close March, tasks are due in April.':'This company uses “same month” deadlines: March tasks are due in March.'} Due dates on weekends or holidays move to the next working day. Choose “End of month” to always use the last day, or “Working day” to set a deadline like the 3rd working day (weekends and your holidays don’t count). Need a one-off change? Open Details and set a deadline for this month only.`],
     ['refresh','Quarterly and yearly tasks','In the task form, “Repeats” sets how often a task comes up: every month, quarterly (the March, June, September and December checklists), once a year in a month you pick, or any months you choose. In other months the task is simply not on the checklist.'],
     ['alert','Overdue vs. late','“Overdue” means the deadline passed and the task still isn’t done. “Late” means it was completed, but after its deadline. The dashboard tracks both, plus your on-time rate.'],
-    ['users','Team, roles and invites','Add people from the Team page. With an email they get an invite link — or they can simply sign up with that email and join automatically. Without an email they can still be assigned tasks. Admins see every department and manage the team, company settings and billing.'],
-    ['grid','Departments','A company account can hold several departments, each with its own checklist, categories and people. Switch departments from the top-left menu. Admins add departments in Settings → Departments and choose which departments each member can see on the Team page.'],
+    ['users','Team, roles and invites','Add people from the Team page. With an email they get an invite link — or they can simply sign up with that email and join automatically. Without an email they can still be assigned tasks. Admins see every entity and manage the team, company settings and billing.'],
+    ['grid','Entities','An entity is each company you close the books for: your company, a subsidiary or, for firms, a client. Each has its own checklist, categories and people. Switch entities from the top-left menu. Admins add entities in Settings → Entities and choose which entities each member can see on the Team page.'],
     ['download','Exporting','Use Export (on the checklist or in Settings → Workspace) to download the month plus a full-year summary as an Excel workbook.'],
     ['card','Trial and billing',`Every company account starts with ${CFG.trialDays||30} days free. Choose a plan in Settings → Plan & billing. If the trial ends without a plan, the account turns read-only — nothing is deleted.`],
   ];

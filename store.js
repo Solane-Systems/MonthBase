@@ -140,7 +140,7 @@
     };
 
     // Sample company for previewing the app (?demo=1). Two logins, password demo1234:
-    // alex@demo.monthwise.org (owner) and jamie@demo.monthwise.org (team member, Accounting only).
+    // alex@demo.monthwise.org (owner) and jamie@demo.monthwise.org (team member, US entity only).
     async function seedSample() {
       const db = blank(), now = new Date(), pw = await hash('demo1234');
       const iso = d => d.toISOString();
@@ -150,8 +150,8 @@
       const org = { id: uuid(), name: 'Harbor & Co.', useCase: 'accounting', deadlineMode: 'next', skipWeekends: true, plan: 'trial',
         subscriptionStatus: 'trialing', trialEndsAt: iso(addDays(now, 24)), currentPeriodEnd: null, createdAt: iso(addDays(now, -6)) };
       db.orgs.push(org);
-      const acc = { id: uuid(), orgId: org.id, name: 'Accounting', color: PALETTE[0], sortOrder: 0, createdAt: org.createdAt };
-      const ops = { id: uuid(), orgId: org.id, name: 'Operations', color: PALETTE[2], sortOrder: 1, createdAt: org.createdAt };
+      const acc = { id: uuid(), orgId: org.id, name: 'Harbor & Co. (US)', color: PALETTE[0], sortOrder: 0, createdAt: org.createdAt };
+      const ops = { id: uuid(), orgId: org.id, name: 'Harbor & Co. UK Ltd', color: PALETTE[2], sortOrder: 1, createdAt: org.createdAt };
       db.departments.push(acc, ops);
       const mem = (name, email, role, departments, userId) => {
         const m = { id: uuid(), orgId: org.id, userId: userId || null, name, email, initials: initialsOf(name), color: colorFor(name), role,
@@ -173,14 +173,14 @@
         T('Sales tax return', 'Reporting', priya.id, alex.id, 5, 20, { months: [2, 5, 8, 11] }),   // quarterly
       ];
       const tplOps = [
-        T('Approve timesheets', 'People', sam.id, priya.id, 1, 2),
-        T('Vendor invoice review', 'Vendors', sam.id, null, 1, 5),
-        T('Monthly operations report', 'Reporting', priya.id, alex.id, 3, 8),
+        T('Bank reconciliation (GBP)', 'Cash & Banking', sam.id, priya.id, 1, 2, { dueMode: 'wd' }),
+        T('Intercompany reconciliation', 'Intercompany', sam.id, null, 1, 5),
+        T('Management accounts', 'Reporting', priya.id, alex.id, 3, 8),
       ];
       db.config[org.id] = {
         ['cats:' + acc.id]: ['Cash & Banking', 'Payroll', 'Accruals & Journals', 'Reporting'].map(cat),
         ['template:' + acc.id]: tplAcc,
-        ['cats:' + ops.id]: ['People', 'Vendors', 'Reporting'].map(cat),
+        ['cats:' + ops.id]: ['Cash & Banking', 'Intercompany', 'Reporting'].map(cat),
         ['template:' + ops.id]: tplOps,
         holidays: {},
       };
