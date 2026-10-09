@@ -63,13 +63,13 @@ window.MONTHWISE_CONFIG = {
   // so the Stripe webhook (supabase/functions/stripe-webhook) can activate the
   // right workspace.
   // Stripe product names must contain the plan name ("MonthWise Solo" / "Team" / "Firm").
-  paymentLinks: {   // Stripe TEST links (old Starter/Team/Business prices) — replace with the new ones
-    solo_monthly:  'https://buy.stripe.com/test_cNi3cw0jW2EweE0d0icbC00',
-    solo_yearly:   'https://buy.stripe.com/test_28EdRa2s45QI67ue4mcbC03',
-    team_monthly:  'https://buy.stripe.com/test_8x2aEY4Ac3IAgM84tMcbC01',
-    team_yearly:   'https://buy.stripe.com/test_6oUaEYd6Ia6Y0NagcucbC04',
-    firm_monthly:  'https://buy.stripe.com/test_fZuaEYaYA4MEeE02lEcbC02',
-    firm_yearly:   'https://buy.stripe.com/test_8x214oeaMbb20Naf8qcbC05',
+  paymentLinks: {   // Stripe TEST links — swap for the live ones before launch
+    solo_monthly:  'https://buy.stripe.com/test_8x25kEeaMdjaanKaSacbC06',   // $29 / month
+    solo_yearly:   'https://buy.stripe.com/test_9B6dRa5Ega6YbrO3pIcbC07',   // $290 / year
+    team_monthly:  'https://buy.stripe.com/test_00wcN63w8a6Y1Red0icbC08',   // $79 / month
+    team_yearly:   'https://buy.stripe.com/test_14AcN68Qscf62Vi3pIcbC09',   // $790 / year
+    firm_monthly:  'https://buy.stripe.com/test_cNi8wQ9UwfridzW5xQcbC0a',   // $199 / month
+    firm_yearly:   'https://buy.stripe.com/test_cNi9AU2s4cf60Na4tMcbC0b',   // $1,990 / year
   },
 
   // Stripe customer portal link (Settings → Billing → "Manage subscription").
