@@ -22,7 +22,7 @@ begin
   select depts into lim from plan_limits(new.org_id);
   select count(*) into used from departments where org_id = new.org_id;
   if used >= lim then
-    raise exception 'Your plan includes % %. Upgrade to add more.', lim, case when lim = 1 then 'entity (department)' else 'entities (departments)' end;
+    raise exception 'Your plan includes % %. Upgrade to add more.', lim, case when lim = 1 then 'entity' else 'entities' end;
   end if;
   return new;
 end $$;
