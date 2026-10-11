@@ -37,7 +37,9 @@ async function planFor(price?: Stripe.Price | null): Promise<string | null> {
 
 async function applySubscription(sub: Stripe.Subscription, orgId?: string | null) {
   const plan = await planFor(sub.items.data[0]?.price);
-  const periodEnd = (sub as any).current_period_end ?? sub.items.data[0]?.current_period_end;
+  // Cancelled immediately → access ends when it ended, not at the end of the paid period.
+  const periodEnd = (sub.status === 'canceled' && sub.ended_at) ? sub.ended_at
+    : (sub as any).current_period_end ?? sub.items.data[0]?.current_period_end;
   const row: Record<string, unknown> = {
     stripe_subscription_id: sub.id,
     stripe_customer_id: typeof sub.customer === 'string' ? sub.customer : sub.customer.id,
