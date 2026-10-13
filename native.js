@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  MonthWise native bridge — only active inside the iPhone/iPad app (Capacitor).
+//  MonthBase native bridge — only active inside the iPhone/iPad app (Capacitor).
 //  On the web this file does nothing.
 //    • Deep links: invite / password-reset links open inside the app
 //    • Excel export: saves the file and opens the iOS share sheet

@@ -1,6 +1,6 @@
 {
-  "name": "MonthWise",
-  "short_name": "MonthWise",
+  "name": "MonthBase",
+  "short_name": "MonthBase",
   "description": "The shared checklist for everything your team does every month.",
   "start_url": "./index.html",
   "scope": "./",

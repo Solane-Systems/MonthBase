@@ -1,4 +1,4 @@
-# Publishing MonthWise to the App Store
+# Publishing MonthBase to the App Store
 
 A checklist from zero to "Ready for Sale". The code side is done. What's left are accounts, settings, and pressing Build.
 
@@ -13,8 +13,8 @@ A checklist from zero to "Ready for Sale". The code side is done. What's left ar
 ## 1. Create the iOS project (one time, on the Mac)
 
 ```bash
-git clone https://github.com/Solvane-System/MonthWise.git
-cd MonthWise
+git clone https://github.com/Solvane-System/MonthBase.git
+cd MonthBase
 npm install
 npm run ios:add      # builds the app and creates the ios/ Xcode project
 git add ios && git commit -m "Add iOS project" && git push
@@ -31,7 +31,7 @@ Open `ios/App/App.xcworkspace` and select the **App** target:
 - [ ] **Signing & Capabilities:** choose your Team, and keep "Automatically manage signing".
 - [ ] **+ Capability → In-App Purchase.**
 - [ ] **+ Capability → Associated Domains:** add `applinks:monthwise.org` (see step 6).
-- [ ] **General:** set the Display Name to `MonthWise`, the Version to `1.0.0` and the Build to `1`.
+- [ ] **General:** set the Display Name to `MonthBase`, the Version to `1.0.0` and the Build to `1`.
 - [ ] **App icon:** in `App/Assets.xcassets/AppIcon`, drop in `assets/icon-1024.png`.
 - [ ] Run it on the simulator (▶) and on your own iPhone, and sign up once end-to-end.
 
@@ -39,13 +39,13 @@ Open `ios/App/App.xcworkspace` and select the **App** target:
 
 At [appstoreconnect.apple.com](https://appstoreconnect.apple.com), go to **Apps → + → New App**.
 
-- [ ] Platform iOS. Name `MonthWise`. Bundle ID: the one from step 1. SKU: `monthwise`.
+- [ ] Platform iOS. Name `MonthBase`. Bundle ID: the one from step 1. SKU: `monthwise`.
 - [ ] **App Privacy.** Declare Name and Email address (used for app functionality and linked to the user), and User Content (the tasks and notes). No tracking.
 - [ ] **Privacy Policy URL**, **Support URL**, and category **Business** or **Productivity**.
 
 ## 4. Subscriptions (Apple In-App Purchase)
 
-1. [ ] App Store Connect: open **Monetization → Subscriptions** and create a group called "MonthWise".
+1. [ ] App Store Connect: open **Monetization → Subscriptions** and create a group called "MonthBase".
 2. [ ] Add six auto-renewable subscriptions. Their IDs must match `config.js → revenuecat.products`:
 
    | Product ID | Duration | Price (same as the website) |
@@ -58,7 +58,7 @@ At [appstoreconnect.apple.com](https://appstoreconnect.apple.com), go to **Apps 
    | `monthwise.firm.yearly` | 1 year | $1,990 |
 
    Apple only allows its own price points. These are chosen to match them; if Apple doesn't offer one, pick the nearest and update `config.js` to the same price. Yearly is 10 × monthly (two months free).
-   The 30-day free trial is handled by MonthWise itself, so don't add an Apple introductory offer.
+   The 30-day free trial is handled by MonthBase itself, so don't add an Apple introductory offer.
 3. [ ] Agreements, Tax and Banking: sign the **Paid Apps** agreement. Purchases won't work without it.
 4. [ ] RevenueCat:
    - Create a project and add an iOS app with your bundle ID, plus the App Store Connect API key RevenueCat asks for.
@@ -92,7 +92,7 @@ Already built in for Apple's rules:
 
 ## 6. Let links open the app
 
-MonthWise runs at `https://monthwise.org`. To have invite and password-reset links open the iPhone app directly:
+MonthBase runs at `https://monthwise.org`. To have invite and password-reset links open the iPhone app directly:
 
 1. In `.well-known/apple-app-site-association`, replace `YOUR_TEAM_ID` with your Apple Team ID. You can find it at developer.apple.com → Membership.
 2. In Xcode, add the Associated Domain `applinks:monthwise.org`.

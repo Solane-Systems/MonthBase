@@ -1,10 +1,10 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  MonthWise configuration
+//  MonthBase configuration
 //  This is the only file you need to edit to go live.
 // ─────────────────────────────────────────────────────────────────────────────
 window.MONTHWISE_CONFIG = {
   // ── Backend ────────────────────────────────────────────────────────────────
-  // Connected to the MonthWise Supabase project (schema: supabase/schema.sql).
+  // Connected to the MonthBase Supabase project (schema: supabase/schema.sql).
   // Blank both values to run in DEMO MODE (data stays in the browser only).
   supabaseUrl: 'https://wglpkcargnkkanuddhdj.supabase.co',
   supabaseAnonKey: 'sb_publishable_DrQDh-5gWMoSTqeLmm3FVw_CfrU8Hko',   // public key — safe to ship
@@ -21,7 +21,7 @@ window.MONTHWISE_CONFIG = {
   maintenance: {
     on: true,
     previewKey: '20e08de68512',
-    message: 'We’re putting the finishing touches on MonthWise. Check back soon.',
+    message: 'We’re putting the finishing touches on MonthBase. Check back soon.',
   },
 
   // ── Trial & pricing ────────────────────────────────────────────────────────
@@ -59,10 +59,10 @@ window.MONTHWISE_CONFIG = {
 
   // ── Billing (web) ──────────────────────────────────────────────────────────
   // Create one Stripe Payment Link per plan/interval and paste the URLs here.
-  // MonthWise appends ?client_reference_id=<workspace id>&prefilled_email=<email>
+  // MonthBase appends ?client_reference_id=<workspace id>&prefilled_email=<email>
   // so the Stripe webhook (supabase/functions/stripe-webhook) can activate the
   // right workspace.
-  // Stripe product names must contain the plan name ("MonthWise Solo" / "Team" / "Firm").
+  // Stripe product names must contain the plan name ("MonthBase Solo" / "Team" / "Firm").
   paymentLinks: {   // Stripe TEST links — swap for the live ones before launch
     solo_monthly:  'https://buy.stripe.com/test_8x25kEeaMdjaanKaSacbC06',   // $29 / month
     solo_yearly:   'https://buy.stripe.com/test_9B6dRa5Ega6YbrO3pIcbC07',   // $290 / year
@@ -91,7 +91,7 @@ window.MONTHWISE_CONFIG = {
   // ── Company / legal ────────────────────────────────────────────────────────
   // Shown on privacy.html and terms.html. Fill in your registered business name,
   // a contact email you actually read, and the state/country whose laws apply.
-  legalName: 'MonthWise',          // e.g. 'Solvane Systems LLC'
+  legalName: 'MonthBase',          // e.g. 'Solvane Systems LLC'
   legalJurisdiction: '',           // e.g. 'the State of Florida, USA'
   supportEmail: 'support@monthwise.org',
   privacyUrl: 'privacy.html',      // App Store Connect needs the full address: <appUrl>privacy.html

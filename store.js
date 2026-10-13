@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  MonthWise data layer
+//  MonthBase data layer
 //  One API, two backends:
 //    • "cloud" – Supabase (real accounts, multi-user, real-time)  → config.js keys set
 //    • "local" – browser storage demo mode (single device)         → config.js keys blank

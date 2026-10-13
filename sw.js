@@ -1,6 +1,6 @@
-// MonthWise service worker — offline app shell.
+// MonthBase service worker — offline app shell.
 // Bump VERSION whenever you deploy so phones pick up the new files.
-const VERSION = 'monthwise-v1';
+const VERSION = 'monthbase-v2';
 const SHELL = [
   './', './index.html', './config.js', './store.js', './manifest.json',
   './assets/logo-full.png', './assets/logo-full-white.png', './assets/logo-mark.png',
