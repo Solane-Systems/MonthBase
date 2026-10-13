@@ -1,4 +1,4 @@
-# MonthWise
+# MonthBase
 
 The shared checklist for everything your team does every month: month-end close, project milestones, operations routines. One **company account** holds several **departments** (Accounting, Operations, HR…), and each department has its own monthly checklist, categories and people. Teams sign up, get their **first month free**, and then pick a subscription. The same code runs as a website and as an iPhone/iPad app.
 
@@ -36,7 +36,7 @@ APP_STORE.md        Step-by-step App Store checklist
 Project `wglpkcargnkkanuddhdj` is connected in `config.js`. Its database was created from `supabase/schema.sql` plus `supabase/migrations/002_departments.sql` and `003_one_company_per_owner.sql`, and both webhooks are deployed. For a brand-new project, run those files in order (schema.sql, then migrations 002, 003, 004). Every company account is isolated by Row Level Security, and members only see their own departments. Only the webhooks can mark an account as paid. After the trial ends, the database blocks edits, not just the app.
 
 ### Before taking paying customers (in the Supabase dashboard)
-1. **Authentication → URL Configuration.** Site URL: `https://monthwise.org/`. Redirect URLs: add `https://monthwise.org/**` (keep `https://solvane-system.github.io/MonthWise/**` too, for links sent before the move). Without this, email links go to `localhost:3000` and fail.
+1. **Authentication → URL Configuration.** Site URL: `https://monthwise.org/`. Redirect URLs: add `https://monthwise.org/**` (keep `https://solvane-system.github.io/MonthBase/**` too, for links sent before the move). Without this, email links go to `localhost:3000` and fail.
 2. **Authentication → SMTP Settings.** Connect an email service (e.g. Resend or Postmark). Supabase's built-in email is for testing only: a few emails per hour, and it may only deliver to your own team.
 3. **Billing → upgrade to Pro.** The free plan pauses after about a week of inactivity and has no daily backups.
 

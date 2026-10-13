@@ -1,4 +1,4 @@
-// MonthWise — RevenueCat webhook (Supabase Edge Function)
+// MonthBase — RevenueCat webhook (Supabase Edge Function)
 // Keeps organizations.plan / subscription_status in sync with Apple In-App Purchases.
 // The iPhone app uses the workspace id as the RevenueCat "app user id".
 //

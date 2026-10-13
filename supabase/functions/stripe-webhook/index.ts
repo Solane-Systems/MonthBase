@@ -1,10 +1,10 @@
-// MonthWise — Stripe webhook (Supabase Edge Function)
+// MonthBase — Stripe webhook (Supabase Edge Function)
 // Keeps organizations.plan / subscription_status in sync with Stripe.
 //
 // Deploy:   supabase functions deploy stripe-webhook --no-verify-jwt
 // Secrets:  STRIPE_SECRET_KEY=sk_... and STRIPE_WEBHOOK_SECRET=whsec_...
 //           Optional: PRICE_PLAN_MAP='{"price_123":"solo",...}'. Without it the plan is read
-//           from the Stripe product name ("MonthWise Solo" / "Team" / "Firm").
+//           from the Stripe product name ("MonthBase Solo" / "Team" / "Firm").
 // Stripe:   Developers → Webhooks → add endpoint https://<project>.supabase.co/functions/v1/stripe-webhook
 //           Events: checkout.session.completed, customer.subscription.created,
 //                   customer.subscription.updated, customer.subscription.deleted
@@ -16,7 +16,7 @@ const cryptoProvider = Stripe.createSubtleCryptoProvider();
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 const PRICE_PLAN: Record<string, string> = JSON.parse(Deno.env.get('PRICE_PLAN_MAP') || '{}');
 
-// Stripe status → MonthWise status
+// Stripe status → MonthBase status
 const STATUS: Record<string, string> = {
   trialing: 'active', active: 'active', past_due: 'past_due', unpaid: 'unpaid',
   canceled: 'canceled', incomplete: 'incomplete', incomplete_expired: 'canceled', paused: 'canceled',

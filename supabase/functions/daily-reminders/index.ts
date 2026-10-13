@@ -1,4 +1,4 @@
-// MonthWise — daily reminders + Monday summary (Supabase Edge Function)
+// MonthBase — daily reminders + Monday summary (Supabase Edge Function)
 //
 // Weekdays: each person gets one email listing their tasks due today/tomorrow, overdue tasks,
 // tasks sent back to them, and reviews waiting on them (nothing to report → no email).
@@ -18,7 +18,7 @@ const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const RESEND_KEY = Deno.env.get('RESEND_API_KEY') || '';
 const APP_URL = (Deno.env.get('APP_URL') || 'https://monthwise.org/').replace(/\/?$/, '/');
-const FROM = Deno.env.get('REMINDER_FROM') || 'MonthWise <reminders@monthwise.org>';
+const FROM = Deno.env.get('REMINDER_FROM') || 'MonthBase <reminders@monthwise.org>';
 const REPLY_TO = 'support@monthwise.org';
 const db = createClient(SUPABASE_URL, SERVICE_KEY);
 
@@ -61,12 +61,12 @@ const esc = (s: string) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp
 function layout(title: string, intro: string, body: string, footer: string) {
   return `<!doctype html><html><body style="margin:0;background:#f4f6fa;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#101828">
   <div style="max-width:600px;margin:0 auto;padding:24px 16px">
-    <div style="font-weight:800;font-size:18px;color:#0C2C5D;margin-bottom:16px">MonthWise</div>
+    <div style="font-weight:800;font-size:18px;color:#0C2C5D;margin-bottom:16px">MonthBase</div>
     <div style="background:#fff;border:1px solid #e4e7ec;border-radius:14px;padding:24px">
       <h1 style="font-size:20px;margin:0 0 6px">${esc(title)}</h1>
       <p style="margin:0 0 18px;color:#475467;font-size:14px">${intro}</p>
       ${body}
-      <a href="${APP_URL}" style="display:inline-block;margin-top:18px;background:#1170F3;color:#fff;text-decoration:none;font-weight:700;padding:10px 18px;border-radius:9px;font-size:14px">Open MonthWise</a>
+      <a href="${APP_URL}" style="display:inline-block;margin-top:18px;background:#1170F3;color:#fff;text-decoration:none;font-weight:700;padding:10px 18px;border-radius:9px;font-size:14px">Open MonthBase</a>
     </div>
     <p style="font-size:12px;color:#98a2b3;margin:16px 4px;line-height:1.5">${footer}</p>
   </div></body></html>`;
@@ -242,8 +242,8 @@ Deno.serve(async (req) => {
     if (url.searchParams.get('t') !== await sign(unsub, kind)) return new Response('This link is not valid.', { status: 400 });
     await db.from('members').update({ [kind]: false }).eq('id', unsub);
     return new Response(`<!doctype html><meta name="viewport" content="width=device-width"><body style="font-family:sans-serif;padding:40px;text-align:center">
-      <h2>You’re unsubscribed</h2><p>You won’t get ${kind === 'digest' ? 'the weekly summary' : 'daily reminders'} anymore. You can turn ${kind === 'digest' ? 'it' : 'them'} back on in MonthWise → Settings → Account.</p>
-      <p><a href="${APP_URL}">Open MonthWise</a></p></body>`, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+      <h2>You’re unsubscribed</h2><p>You won’t get ${kind === 'digest' ? 'the weekly summary' : 'daily reminders'} anymore. You can turn ${kind === 'digest' ? 'it' : 'them'} back on in MonthBase → Settings → Account.</p>
+      <p><a href="${APP_URL}">Open MonthBase</a></p></body>`, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
   }
 
   try {

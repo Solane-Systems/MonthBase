@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"/>
-  <title>MonthWise – Monthly Task Tracker</title>
-  <meta name="description" content="MonthWise turns recurring monthly work — month-end close, project milestones and operations checklists — into one shared tracker with owners, reviewers and smart deadlines. First month free."/>
+  <title>MonthBase – Month-End Close Tracker</title>
+  <meta name="description" content="MonthBase replaces the month-end close checklist in Excel with one live tracker: every task has an owner, a reviewer and a deadline that knows about weekends, holidays and closing into next month."/>
   <meta name="theme-color" content="#0C2C5D"/>
   <meta name="apple-mobile-web-app-capable" content="yes"/>
   <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
-  <meta name="apple-mobile-web-app-title" content="MonthWise"/>
+  <meta name="apple-mobile-web-app-title" content="MonthBase"/>
   <link rel="manifest" href="manifest.json"/>
   <link rel="icon" type="image/png" href="assets/favicon-32.png"/>
   <link rel="apple-touch-icon" href="assets/icon-180.png"/>
@@ -284,10 +284,10 @@
     .splash{position:fixed;inset:0;z-index:900;background:#fff;display:flex;align-items:center;justify-content:center;flex-direction:column;animation:fade .2s ease}
     .splash video{width:min(560px,86vw);height:auto;background:#fff}
     .splash-skip{position:absolute;right:max(20px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));}
-    .anim-logo{position:relative;width:min(420px,80vw);aspect-ratio:1200/186}
+    .anim-logo{position:relative;width:min(420px,80vw);aspect-ratio:1792/372}
     .anim-logo img{position:absolute;inset:0;width:100%;height:100%}
-    .anim-logo .mk{clip-path:inset(0 73.5% 0 0);animation:mkIn .9s cubic-bezier(.2,.8,.2,1) both}
-    .anim-logo .wd{clip-path:inset(0 0 0 29%);animation:wdIn .9s .35s cubic-bezier(.2,.8,.2,1) both}
+    .anim-logo .mk{clip-path:inset(0 77.8% 0 0);animation:mkIn .9s cubic-bezier(.2,.8,.2,1) both}
+    .anim-logo .wd{clip-path:inset(0 0 0 22.2%);animation:wdIn .9s .35s cubic-bezier(.2,.8,.2,1) both}
     @keyframes mkIn{from{opacity:0;transform:scale(.6) rotate(-8deg)}to{opacity:1;transform:none}}
     @keyframes wdIn{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
     .loader{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:spin .7s linear infinite}
@@ -481,7 +481,7 @@
 </head>
 <body>
 <div id="root"></div>
-<noscript><p style="padding:24px">MonthWise needs JavaScript enabled.</p></noscript>
+<noscript><p style="padding:24px">MonthBase needs JavaScript enabled.</p></noscript>
 
 <script type="text/babel" data-presets="react">
 const {useState,useEffect,useRef,useMemo,useCallback,useLayoutEffect}=React;
@@ -672,7 +672,7 @@ function Icon({name,size=18,stroke=2,style,className}){
     </svg>
   );
 }
-const Logo=({white,height=32,style})=><img src={white?"assets/logo-full-white.png":"assets/logo-full.png"} alt="MonthWise" style={{height,width:'auto',...style}}/>;
+const Logo=({white,height=32,style})=><img src={white?"assets/logo-full-white.png":"assets/logo-full.png"} alt="MonthBase" style={{height,width:'auto',...style}}/>;
 function Avatar({m,size=26}){
   if(!m) return <span className="avatar" style={{width:size,height:size,background:'#cfd6e3',fontSize:size*.38}}>?</span>;
   return <span className="avatar" title={m.name} style={{width:size,height:size,background:m.color||'#667085',fontSize:size*.38}}>{m.initials||'?'}</span>;
@@ -741,12 +741,12 @@ function Field({label,hint,children}){return <label className="field"><span clas
 function Toggle({on,onChange,disabled}){return <button type="button" className={`toggle ${on?'on':''}`} onClick={()=>!disabled&&onChange(!on)} aria-pressed={on} disabled={disabled}/>;}
 
 // ── Splash / intro video ──────────────────────────────────────────────────────
-function AnimatedLogo(){return <div className="anim-logo"><img className="mk" src="assets/logo-full.png" alt=""/><img className="wd" src="assets/logo-full.png" alt="MonthWise"/></div>;}
+function AnimatedLogo(){return <div className="anim-logo"><img className="mk" src="assets/logo-full.png" alt=""/><img className="wd" src="assets/logo-full.png" alt="MonthBase"/></div>;}
 function IntroSplash({onDone}){
   const vref=useRef();const [fallback,setFallback]=useState(false);const doneRef=useRef(false);
   const finish=useCallback(()=>{if(doneRef.current)return;doneRef.current=true;onDone();},[onDone]);
   useEffect(()=>{
-    // If the video can't start (e.g. a browser without HEVC support) show the animated logo instead.
+    // If the video can't start, show the animated logo instead.
     const t=setTimeout(()=>{const v=vref.current;if(!v||v.currentTime===0)setFallback(true);},2600);
     return()=>clearTimeout(t);
   },[]);
@@ -755,9 +755,7 @@ function IntroSplash({onDone}){
     <div className="splash" onClick={e=>e.stopPropagation()}>
       {!fallback?(
         <video ref={vref} autoPlay muted playsInline preload="auto" onEnded={finish} onError={()=>setFallback(true)}>
-          <source src="assets/monthwise-intro.mp4" type='video/mp4; codecs="hvc1"'/>
-          <source src="assets/monthwise-intro-h264.mp4" type="video/mp4"/>
-          <source src="assets/monthwise-intro.mp4" type="video/mp4" onError={()=>setFallback(true)}/>
+          <source src="assets/monthbase-intro.mp4" type="video/mp4" onError={()=>setFallback(true)}/>
         </video>
       ):<AnimatedLogo/>}
       <button className="btn btn-ghost splash-skip" onClick={finish}>Skip <Icon name="right" size={16}/></button>
@@ -848,7 +846,7 @@ function Landing({onStart,onSignIn}){
     ['What’s late right now','Scroll and guess','One dashboard, live'],
   ];
   const faqs=[
-    ['How is this different from a spreadsheet or Asana?','A spreadsheet doesn’t know who signed off or when a close deadline really falls. General task apps can repeat a task, but they don’t keep each month as its own record or understand “due on day 3 of the next month”. MonthWise is built around exactly that.'],
+    ['How is this different from a spreadsheet or Asana?','A spreadsheet doesn’t know who signed off or when a close deadline really falls. General task apps can repeat a task, but they don’t keep each month as its own record or understand “due on day 3 of the next month”. MonthBase is built around exactly that.'],
     ['How does the free month work?',`Every new company account gets ${CFG.trialDays||30} days of full access, with every feature. No credit card is needed to start. Pick a plan any time before the trial ends; your data stays exactly where it is.`],
     ['Is it only for accounting?','It’s built for month-end close first. Any team with work that repeats every month, such as payroll, compliance checks or client reporting, can use it too, each as its own entity.'],
     ['Do you charge per user?','No. You pay one price for the whole team. Plans differ only by how many entities and people you have, and every feature is in every plan.'],
@@ -856,7 +854,7 @@ function Landing({onStart,onSignIn}){
     ['Can I add people who don’t need a login?','Yes. Add anyone just to assign them tasks, and invite them to sign in later. Only people with an email count toward your plan.'],
     ['What happens if I don’t subscribe?','Your account becomes read-only. Nothing is deleted, you can still view and export everything, and you can subscribe whenever you’re ready.'],
     ['Can I cancel any time?','Yes. Plans are month-to-month, or yearly with one month free. Cancel whenever you like and keep access until the end of your billing period.'],
-    ['Does it work on my phone?','Yes. MonthWise works in any modern browser on phone, tablet and desktop, and you can add it to your home screen like an app.'],
+    ['Does it work on my phone?','Yes. MonthBase works in any modern browser on phone, tablet and desktop, and you can add it to your home screen like an app.'],
   ];
   return(
     <div className="lp">
@@ -900,7 +898,7 @@ function Landing({onStart,onSignIn}){
         <div className="lp-wrap">
           <div className="center" style={{textAlign:'center'}}>
             <div className="lp-h2">Built for how close actually works</div>
-            <p className="lp-sub center">General task apps don’t know what “due on day 3 of next month” means. MonthWise does.</p>
+            <p className="lp-sub center">General task apps don’t know what “due on day 3 of next month” means. MonthBase does.</p>
           </div>
           <div className="feat-grid">
             {features.map(([i,t,d])=><div className="feat" key={t}><div className="ic"><Icon name={i} size={22}/></div><h3>{t}</h3><p>{d}</p></div>)}
@@ -917,7 +915,7 @@ function Landing({onStart,onSignIn}){
             <div style={{display:'grid',gridTemplateColumns:'minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.1fr)',fontSize:'clamp(13px,3.4vw,15px)'}}>
               <div style={{padding:'14px clamp(10px,2.6vw,18px)',fontWeight:700,borderBottom:'1px solid var(--line)'}}></div>
               <div style={{padding:'14px clamp(10px,2.6vw,18px)',fontWeight:700,color:'var(--muted)',borderBottom:'1px solid var(--line)'}}>Spreadsheet</div>
-              <div style={{padding:'14px clamp(10px,2.6vw,18px)',fontWeight:700,color:'var(--blue)',borderBottom:'1px solid var(--line)'}}>MonthWise</div>
+              <div style={{padding:'14px clamp(10px,2.6vw,18px)',fontWeight:700,color:'var(--blue)',borderBottom:'1px solid var(--line)'}}>MonthBase</div>
               {compare.map(([a,b,c])=><React.Fragment key={a}>
                 <div style={{padding:'14px clamp(10px,2.6vw,18px)',fontWeight:600,borderBottom:'1px solid var(--line)'}}>{a}</div>
                 <div style={{padding:'14px clamp(10px,2.6vw,18px)',color:'var(--muted)',borderBottom:'1px solid var(--line)'}}>{b}</div>
@@ -981,7 +979,7 @@ function Landing({onStart,onSignIn}){
       <footer className="lp-foot">
         <div className="lp-wrap">
           <Logo height={24}/>
-          <span>© {new Date().getFullYear()} MonthWise. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} MonthBase. All rights reserved.</span>
           <span style={{marginLeft:'auto',display:'flex',gap:18}}>
             {CFG.privacyUrl&&<a href={CFG.privacyUrl}>Privacy</a>}
             {CFG.termsUrl&&<a href={CFG.termsUrl}>Terms</a>}
@@ -1110,7 +1108,7 @@ function AuthLayout({children}){
   return(
     <div className="auth">
       <aside className="auth-side">
-        <div className="brand-dark"><span className="brand-tile"><img src="assets/logo-mark.png" alt=""/></span><img className="wm" src="assets/wordmark-white.png" alt="MonthWise"/></div>
+        <div className="brand-dark"><span className="brand-tile"><img src="assets/logo-mark.png" alt=""/></span><img className="wm" src="assets/wordmark-white.png" alt="MonthBase"/></div>
         <h1>Every monthly task, owner and deadline in one shared checklist.</h1>
         <ul>
           <li><span className="i"><Icon name="sparkle" size={15}/></span><span><b style={{color:'#fff'}}>First month free.</b> Full access, no credit card.</span></li>
@@ -1118,7 +1116,7 @@ function AuthLayout({children}){
           <li><span className="i"><Icon name="users" size={15}/></span>Owners, reviewers and live progress for the whole team.</li>
           <li><span className="i"><Icon name="calendar" size={15}/></span>Deadlines that skip weekends and holidays.</li>
         </ul>
-        <div style={{marginTop:'auto',fontSize:13,opacity:.6}}>© {new Date().getFullYear()} MonthWise</div>
+        <div style={{marginTop:'auto',fontSize:13,opacity:.6}}>© {new Date().getFullYear()} MonthBase</div>
       </aside>
       <main className="auth-main">{children}</main>
     </div>
@@ -1160,7 +1158,7 @@ function AuthScreen({mode,setMode,onDone,onBack,invite}){
     }catch(e){setErr(e.message||'Something went wrong. Please try again.');}
     finally{setBusy(false);}
   };
-  const titles={signup:['Create your account',`Start your free ${CFG.trialDays||30}-day trial. No credit card required.`],signin:['Welcome back','Sign in to your MonthWise account.'],forgot:['Reset your password','Enter your email and we’ll send you a reset link.']};
+  const titles={signup:['Create your account',`Start your free ${CFG.trialDays||30}-day trial. No credit card required.`],signin:['Welcome back','Sign in to your MonthBase account.'],forgot:['Reset your password','Enter your email and we’ll send you a reset link.']};
   return(
     <AuthLayout>
       <div className="auth-card">
@@ -1192,7 +1190,7 @@ function AuthScreen({mode,setMode,onDone,onBack,invite}){
         </form>
         <div style={{textAlign:'center',fontSize:14}} className="muted">
           {mode==='signup'&&<>Already have an account? <button className="link-btn" onClick={()=>setMode('signin')}>Sign in</button></>}
-          {mode==='signin'&&<>New to MonthWise? <button className="link-btn" onClick={()=>setMode('signup')}>Start your free month</button></>}
+          {mode==='signin'&&<>New to MonthBase? <button className="link-btn" onClick={()=>setMode('signup')}>Start your free month</button></>}
           {mode==='forgot'&&<button className="link-btn" onClick={()=>setMode('signin')}>Back to sign in</button>}
         </div>
         {MW.mode==='local'&&<div className="hint" style={{textAlign:'center'}}><span className="demo-chip">Demo mode</span>&nbsp; Accounts and data are stored only in this browser.{MW.demo&&<><br/>Sample logins: <b>alex@demo.monthwise.org</b> (owner) or <b>jamie@demo.monthwise.org</b> (team member), password <b>demo1234</b></>}</div>}
@@ -1283,7 +1281,7 @@ function SetupWizard({user,onDone,onCancel,onSignOut}){
           <div className="stack" style={{marginTop:10}}>
             <p className="muted">Hi {user.name.split(' ')[0]} 👋 Your account holds your entities: each company you close the books for gets its own monthly checklist. Everything starts empty — you’ll add your own tasks in a moment.</p>
             <Field label="Company name"><input className="input" value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. Acme Inc." autoFocus/></Field>
-            <div className="field"><span className="label">What will you track in MonthWise?</span>
+            <div className="field"><span className="label">What will you track in MonthBase?</span>
               <div className="choice-grid">
                 {USE_CASES.map(u=>(
                   <button key={u.id} className={`choice ${useCase===u.id?'on':''}`} onClick={()=>pickUse(u.id)}>
@@ -1663,7 +1661,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
       const wsY=XLSX.utils.aoa_to_sheet([[`${who} — ${year} summary (owner status by month)`],[],['Task','Category','Owner',...MONTHS.map(m=>m.slice(0,3))],...yr]);
       wsY['!cols']=[{wch:44},{wch:22},{wch:22},...MONTHS.map(()=>({wch:8}))];
       XLSX.utils.book_append_sheet(wb,wsY,`${year} summary`);
-      const fileName=`MonthWise_${who.replace(/[^\w]+/g,'_')}_${MONTHS[mi]}_${year}.xlsx`;
+      const fileName=`MonthBase_${who.replace(/[^\w]+/g,'_')}_${MONTHS[mi]}_${year}.xlsx`;
       if(window.MonthWiseNative){await window.MonthWiseNative.shareFile(fileName,XLSX.write(wb,{bookType:'xlsx',type:'base64'}));return;}
       XLSX.writeFile(wb,fileName);
       ui.toast('Excel file downloaded','success');
@@ -1672,7 +1670,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
 
   // ── Tour steps ─────────────────────────────────────────────────────────────
   const tourSteps=[
-    {icon:'sparkle',title:`Welcome to ${org.name}!`,body:'This one-minute tour shows you how MonthWise works. Use the arrow keys or the buttons below — press Esc to leave at any time.'},
+    {icon:'sparkle',title:`Welcome to ${org.name}!`,body:'This one-minute tour shows you how MonthBase works. Use the arrow keys or the buttons below — press Esc to leave at any time.'},
     {target:'dept',title:'Entities',body:`You’re in ${dept?dept.name:'your first entity'}. Each entity, a company in your group or a client, has its own checklist, categories and people. Switch entities here${isAdmin?'; add more in Settings → Entities':''}.`},
     {target:'month',title:'Every month is its own checklist',body:org.deadlineMode==='next'?`You’re looking at the month you are closing. Its deadlines fall in the following month — e.g. closing ${MONTHS[mi]}, due in ${MONTHS[dl.m]}. Use the arrows, or tap the month to jump anywhere.`:'Each month gets a fresh copy of your checklist. Use the arrows, or tap the month to jump anywhere — past months keep their history.'},
     {target:'add-task',title:'Add a task once — it repeats monthly',body:'Give it a name, an owner, an optional reviewer and a due day. New months copy your task list automatically.'},
@@ -1697,7 +1695,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
       <header className="topbar">
         <div className="topbar-in">
           <div className="brand">
-            <img src="assets/logo-mark.png" alt="MonthWise"/>
+            <img src="assets/logo-mark.png" alt="MonthBase"/>
             <Menu align="left" button={(t)=><button className="org-btn" data-tour="dept" onClick={t} aria-label="Switch entity">
                 <span className="dot" style={{background:dept.color||'var(--blue)',width:10,height:10}}/>
                 <span className="org-lines">{org.name!==dept.name&&<small>{org.name}</small>}<b>{dept.name}</b></span><Icon name="down" size={15}/>
@@ -2202,7 +2200,7 @@ function ImportModal({org,cats,tasks,members,dept,onClose,onApply}){
             </div>
           </>}
         </>}
-        {!rows&&!err&&<div className="hint">Tip: columns like <b>Task</b>, <b>Category</b>, <b>Owner</b>, <b>Reviewer</b> and <b>Due day</b> are recognised automatically. Owners and reviewers are matched to your team by name or email. Due days can be a number (5), “5th”, a date, “EOM”, or a working day like “WD3”. A <b>Frequency</b> column can say Monthly, Quarterly, Yearly (Dec) or list months. <button className="link-btn" onClick={()=>{const csv='Task,Category,Owner,Reviewer,Due day,Frequency\r\nBank reconciliation,Cash & Banking,'+(members[0]?.name||'')+',,WD3,Monthly\r\nPayroll journal entry,Payroll,,,5,Monthly\r\nSales tax return,Tax,,,20,Quarterly\r\nMonthly management report,Reporting,,,EOM,Monthly\r\n';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv'}));a.download='MonthWise-import-sample.csv';document.body.appendChild(a);a.click();a.remove();}}>Download a sample file</button></div>}
+        {!rows&&!err&&<div className="hint">Tip: columns like <b>Task</b>, <b>Category</b>, <b>Owner</b>, <b>Reviewer</b> and <b>Due day</b> are recognised automatically. Owners and reviewers are matched to your team by name or email. Due days can be a number (5), “5th”, a date, “EOM”, or a working day like “WD3”. A <b>Frequency</b> column can say Monthly, Quarterly, Yearly (Dec) or list months. <button className="link-btn" onClick={()=>{const csv='Task,Category,Owner,Reviewer,Due day,Frequency\r\nBank reconciliation,Cash & Banking,'+(members[0]?.name||'')+',,WD3,Monthly\r\nPayroll journal entry,Payroll,,,5,Monthly\r\nSales tax return,Tax,,,20,Quarterly\r\nMonthly management report,Reporting,,,EOM,Monthly\r\n';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv'}));a.download='MonthBase-import-sample.csv';document.body.appendChild(a);a.click();a.remove();}}>Download a sample file</button></div>}
       </div>
     </Modal>
   );
@@ -2621,13 +2619,13 @@ function InviteModal({member,org,onClose}){
   const [link,setLink]=useState('');
   useEffect(()=>{MW.members.inviteLink(member).then(setLink).catch(e=>ui.toast(e.message,'error'));},[member]);
   const copy=async()=>{try{await navigator.clipboard.writeText(link);ui.toast('Invite link copied','success');}catch(e){ui.toast('Select the link and copy it manually','error');}};
-  const subject=`Join ${org.name} on MonthWise`;
-  const body=`Hi ${member.name.split(' ')[0]},\n\nI've added you to ${org.name} on MonthWise, where we track our monthly tasks.\n\nCreate your account with this email (${member.email}) using the link below:\n${link}\n\nThanks!`;
+  const subject=`Join ${org.name} on MonthBase`;
+  const body=`Hi ${member.name.split(' ')[0]},\n\nI've added you to ${org.name} on MonthBase, where we track our monthly tasks.\n\nCreate your account with this email (${member.email}) using the link below:\n${link}\n\nThanks!`;
   return(
     <Modal small onClose={onClose} title={`Invite ${member.name}`} sub="Share this link. When they sign up with their email they join automatically."
       footer={<><a className="btn btn-outline" href={`mailto:${member.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}><Icon name="mail" size={16}/>Email invite</a><button className="btn btn-primary" onClick={copy} disabled={!link}><Icon name="copy" size={16}/>Copy link</button></>}>
       <input className="input" readOnly value={link||'Creating link…'} onFocus={e=>e.target.select()}/>
-      <div className="hint">They can also simply sign up at MonthWise with <b>{member.email}</b> — they’ll be added to {org.name} automatically.</div>
+      <div className="hint">They can also simply sign up at MonthBase with <b>{member.email}</b> — they’ll be added to {org.name} automatically.</div>
     </Modal>
   );
 }
@@ -2833,7 +2831,7 @@ function BillingSettings({org,acc,isAdmin,choosePlan,restorePurchases,reloadOrg,
   return(<>
     <div className="card card-pad row wrap" style={{gap:16}}>
       <div style={{width:44,height:44,borderRadius:12,background:acc.state==='expired'?'var(--bad-50)':'var(--blue-50)',color:acc.state==='expired'?'var(--bad)':'var(--blue)',display:'flex',alignItems:'center',justifyContent:'center'}}><Icon name={acc.state==='active'?'shield':acc.state==='expired'?'lock':'sparkle'} size={22}/></div>
-      <div className="grow"><div className="card-title">{statusText}</div><div className="card-sub">{acc.state==='trial'?'Full access to every feature. Choose a plan any time — you won’t lose a thing.':acc.state==='expired'?'Subscribe to unlock editing again. All your data is safe.':'Thank you for using MonthWise.'}</div></div>
+      <div className="grow"><div className="card-title">{statusText}</div><div className="card-sub">{acc.state==='trial'?'Full access to every feature. Choose a plan any time — you won’t lose a thing.':acc.state==='expired'?'Subscribe to unlock editing again. All your data is safe.':'Thank you for using MonthBase.'}</div></div>
       {isAdmin&&acc.state==='active'&&MW.mode==='cloud'&&!IS_NATIVE&&<button className="btn btn-outline" onClick={manage}>Manage subscription</button>}
       {isAdmin&&IS_NATIVE&&nativeBilling&&<>
         <button className="btn btn-outline" onClick={restorePurchases}>Restore purchases</button>
@@ -2906,7 +2904,7 @@ function Paywall({acc,isAdmin,org,onClose,choosePlan,fits}){
   const [interval,setInterval]=useState('monthly');
   return(
     <Modal wide onClose={onClose} title={acc.state==='expired'?'Your free month has ended':'Choose a plan'}
-      sub={acc.state==='expired'?`Thanks for trying MonthWise! ${org.name} is now read-only — nothing has been deleted. Pick a plan to keep closing your months.`:'Upgrade any time.'}>
+      sub={acc.state==='expired'?`Thanks for trying MonthBase! ${org.name} is now read-only — nothing has been deleted. Pick a plan to keep closing your months.`:'Upgrade any time.'}>
       {!isAdmin&&<div className="info-box">Only the account owner or an admin can subscribe. Let them know — everything is waiting right where you left it.</div>}
       <IntervalToggle interval={interval} setInterval={setInterval}/>
       <PlansGrid interval={interval} cta="Subscribe" disabled={!isAdmin} onChoose={choosePlan} fits={fits}/>
@@ -2917,7 +2915,7 @@ function Paywall({acc,isAdmin,org,onClose,choosePlan,fits}){
 }
 function HelpCenter({org,onClose,onTour}){
   const topics=[
-    ['list','Your monthly checklist','Each month has its own copy of your task list. When a new month starts, MonthWise copies your current task list into it automatically. Past months keep their tasks, owners and statuses exactly as they were — perfect for audits.'],
+    ['list','Your monthly checklist','Each month has its own copy of your task list. When a new month starts, MonthBase copies your current task list into it automatically. Past months keep their tasks, owners and statuses exactly as they were — perfect for audits.'],
     ['plus','Adding and editing tasks','Tap “Add task”. Give it a name, category, owner, optional reviewer, start day and due day. When editing, choose whether the change applies to this month and later months, or only this month. Earlier months are never changed.'],
     ['check','Completing tasks & reviews','Tick the box to mark a task done (owner and reviewer). For a two-step sign-off, open Status: the owner marks their part Done, and the task shows “In review” until the reviewer marks it Done too. The completion date is filled in automatically and can be changed.'],
     ['calendar','How deadlines work',`${org.deadlineMode==='next'?'This company uses “following month” deadlines: when you close March, tasks are due in April.':'This company uses “same month” deadlines: March tasks are due in March.'} Due dates on weekends or holidays move to the next working day. Choose “End of month” to always use the last day, or “Working day” to set a deadline like the 3rd working day (weekends and your holidays don’t count). Need a one-off change? Open Details and set a deadline for this month only.`],
@@ -2929,7 +2927,7 @@ function HelpCenter({org,onClose,onTour}){
     ['card','Trial and billing',`Every company account starts with ${CFG.trialDays||30} days free. Choose a plan in Settings → Plan & billing. If the trial ends without a plan, the account turns read-only — nothing is deleted.`],
   ];
   return(
-    <Modal wide onClose={onClose} title="Help & how-to guides" sub="Everything you need to run your month in MonthWise."
+    <Modal wide onClose={onClose} title="Help & how-to guides" sub="Everything you need to run your month in MonthBase."
       footer={<>{CFG.supportEmail&&<a className="btn btn-outline" href={`mailto:${CFG.supportEmail}`}><Icon name="mail" size={16}/>Contact support</a>}<button className="btn btn-primary" onClick={onTour}><Icon name="play" size={15}/>Take the guided tour</button></>}>
       <div className="faq" style={{margin:0,maxWidth:'none'}}>
         {topics.map(([i,t,b],k)=><details key={t} open={k===0}><summary><span className="row"><Icon name={i} size={18} style={{color:'var(--blue)'}}/>{t}</span><Icon name="down" size={18}/></summary><p>{b}</p></details>)}
@@ -2959,7 +2957,7 @@ function Root(){
       const expired=/expired|invalid/i.test(l.code+' '+l.error);
       setTimeout(()=>ui.toast(expired?'That email link has expired or was already used. Sign in, or use “Forgot password?” to get a new link.':l.error,'error'),300);
       setAuthMode('signin');
-    }else if(l.confirmed){setTimeout(()=>ui.toast('Email confirmed — welcome to MonthWise!','success'),300);}
+    }else if(l.confirmed){setTimeout(()=>ui.toast('Email confirmed — welcome to MonthBase!','success'),300);}
     // Only tidy the URL after an error; successful links are cleared by Supabase once it has signed you in.
     if(l.error&&location.hash)history.replaceState(null,'',location.pathname+location.search);
   },[]);
@@ -3052,9 +3050,9 @@ function ComingSoon(){
         <Logo height={40}/>
         <span className="chip chip-blue">Launching soon</span>
         <h1 style={{fontSize:28,fontWeight:800,letterSpacing:'-.02em',margin:0}}>The shared checklist for everything your team does every month.</h1>
-        <p className="muted" style={{margin:0}}>{m.message||'We’re putting the finishing touches on MonthWise. Check back soon.'}</p>
-        {CFG.supportEmail&&<a className="btn btn-primary" href={`mailto:${CFG.supportEmail}?subject=${encodeURIComponent('Tell me when MonthWise launches')}`}><Icon name="mail" size={16}/>Get notified at launch</a>}
-        <div className="faint" style={{fontSize:13}}>© {new Date().getFullYear()} MonthWise</div>
+        <p className="muted" style={{margin:0}}>{m.message||'We’re putting the finishing touches on MonthBase. Check back soon.'}</p>
+        {CFG.supportEmail&&<a className="btn btn-primary" href={`mailto:${CFG.supportEmail}?subject=${encodeURIComponent('Tell me when MonthBase launches')}`}><Icon name="mail" size={16}/>Get notified at launch</a>}
+        <div className="faint" style={{fontSize:13}}>© {new Date().getFullYear()} MonthBase</div>
       </div>
     </div>
   );
