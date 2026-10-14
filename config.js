@@ -11,7 +11,7 @@ window.MONTHWISE_CONFIG = {
 
   // Public web address of the app (used for invite links and emails, and by the iPhone app).
   // Must match the Site URL in Supabase → Authentication → URL Configuration.
-  appUrl: 'https://monthwise.org/',
+  appUrl: 'https://monthbase.org/',
 
   // ── Maintenance / coming soon ──────────────────────────────────────────────
   // on: true shows a "launching soon" page to everyone. To use the real app while it's on,
@@ -93,7 +93,7 @@ window.MONTHWISE_CONFIG = {
   // a contact email you actually read, and the state/country whose laws apply.
   legalName: 'MonthBase',          // e.g. 'Solvane Systems LLC'
   legalJurisdiction: '',           // e.g. 'the State of Florida, USA'
-  supportEmail: 'support@monthwise.org',
+  supportEmail: 'support@monthbase.org',
   privacyUrl: 'privacy.html',      // App Store Connect needs the full address: <appUrl>privacy.html
   termsUrl: 'terms.html',
 };

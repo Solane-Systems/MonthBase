@@ -140,12 +140,12 @@
     };
 
     // Sample company for previewing the app (?demo=1). Two logins, password demo1234:
-    // alex@demo.monthwise.org (owner) and jamie@demo.monthwise.org (team member, US entity only).
+    // alex@demo.monthbase.org (owner) and jamie@demo.monthbase.org (team member, US entity only).
     async function seedSample() {
       const db = blank(), now = new Date(), pw = await hash('demo1234');
       const iso = d => d.toISOString();
-      const owner = { id: uuid(), email: 'alex@demo.monthwise.org', name: 'Alex Morgan', pw };
-      const jamieU = { id: uuid(), email: 'jamie@demo.monthwise.org', name: 'Jamie Lee', pw };
+      const owner = { id: uuid(), email: 'alex@demo.monthbase.org', name: 'Alex Morgan', pw };
+      const jamieU = { id: uuid(), email: 'jamie@demo.monthbase.org', name: 'Jamie Lee', pw };
       db.users.push(owner, jamieU); db.session = owner.id;
       const org = { id: uuid(), name: 'Harbor & Co.', useCase: 'accounting', deadlineMode: 'next', skipWeekends: true, plan: 'trial',
         subscriptionStatus: 'trialing', trialEndsAt: iso(addDays(now, 24)), currentPeriodEnd: null, createdAt: iso(addDays(now, -6)) };
@@ -159,7 +159,7 @@
         db.members.push(m); return m;
       };
       const alex = mem('Alex Morgan', owner.email, 'owner', [], owner.id);
-      const priya = mem('Priya Shah', 'priya@demo.monthwise.org', 'admin', [], null);
+      const priya = mem('Priya Shah', 'priya@demo.monthbase.org', 'admin', [], null);
       const jamie = mem('Jamie Lee', jamieU.email, 'member', [acc.id], jamieU.id);
       const sam = mem('Sam Ortiz', '', 'member', [ops.id], null);
       const cat = (n, i) => ({ name: n, color: ['#1170F3', '#12B76A', '#F79009', '#7A5AF8', '#E5484D'][i % 5] });

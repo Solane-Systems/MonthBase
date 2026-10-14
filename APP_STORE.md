@@ -13,7 +13,7 @@ A checklist from zero to "Ready for Sale". The code side is done. What's left ar
 ## 1. Create the iOS project (one time, on the Mac)
 
 ```bash
-git clone https://github.com/Solvane-System/MonthBase.git
+git clone https://github.com/Solvane-System/MonthWise.git
 cd MonthBase
 npm install
 npm run ios:add      # builds the app and creates the ios/ Xcode project
@@ -30,7 +30,7 @@ Open `ios/App/App.xcworkspace` and select the **App** target:
 
 - [ ] **Signing & Capabilities:** choose your Team, and keep "Automatically manage signing".
 - [ ] **+ Capability → In-App Purchase.**
-- [ ] **+ Capability → Associated Domains:** add `applinks:monthwise.org` (see step 6).
+- [ ] **+ Capability → Associated Domains:** add `applinks:monthbase.org` (see step 6).
 - [ ] **General:** set the Display Name to `MonthBase`, the Version to `1.0.0` and the Build to `1`.
 - [ ] **App icon:** in `App/Assets.xcassets/AppIcon`, drop in `assets/icon-1024.png`.
 - [ ] Run it on the simulator (▶) and on your own iPhone, and sign up once end-to-end.
@@ -92,10 +92,10 @@ Already built in for Apple's rules:
 
 ## 6. Let links open the app
 
-MonthBase runs at `https://monthwise.org`. To have invite and password-reset links open the iPhone app directly:
+MonthBase runs at `https://monthbase.org`. To have invite and password-reset links open the iPhone app directly:
 
 1. In `.well-known/apple-app-site-association`, replace `YOUR_TEAM_ID` with your Apple Team ID. You can find it at developer.apple.com → Membership.
-2. In Xcode, add the Associated Domain `applinks:monthwise.org`.
+2. In Xcode, add the Associated Domain `applinks:monthbase.org`.
 
 ## Releasing updates
 
