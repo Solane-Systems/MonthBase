@@ -1193,7 +1193,7 @@ function AuthScreen({mode,setMode,onDone,onBack,invite}){
           {mode==='signin'&&<>New to MonthBase? <button className="link-btn" onClick={()=>setMode('signup')}>Start your free month</button></>}
           {mode==='forgot'&&<button className="link-btn" onClick={()=>setMode('signin')}>Back to sign in</button>}
         </div>
-        {MW.mode==='local'&&<div className="hint" style={{textAlign:'center'}}><span className="demo-chip">Demo mode</span>&nbsp; Accounts and data are stored only in this browser.{MW.demo&&<><br/>Sample logins: <b>alex@demo.monthwise.org</b> (owner) or <b>jamie@demo.monthwise.org</b> (team member), password <b>demo1234</b></>}</div>}
+        {MW.mode==='local'&&<div className="hint" style={{textAlign:'center'}}><span className="demo-chip">Demo mode</span>&nbsp; Accounts and data are stored only in this browser.{MW.demo&&<><br/>Sample logins: <b>alex@demo.monthbase.org</b> (owner) or <b>jamie@demo.monthbase.org</b> (team member), password <b>demo1234</b></>}</div>}
       </div>
     </AuthLayout>
   );
@@ -1459,7 +1459,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
   const [statusTask,setStatusTask]=useState(null);const [editTask,setEditTask]=useState(null);
   const [monthPick,setMonthPick]=useState(false);const [help,setHelp]=useState(false);const [paywall,setPaywall]=useState(false);
   const [tour,setTour]=useState(false);
-  const [gsHidden,setGsHidden]=useState(()=>prefs.get('gs:'+orgId,MW.demo&&/@demo\.monthwise\.org$/i.test(user.email||'')));
+  const [gsHidden,setGsHidden]=useState(()=>prefs.get('gs:'+orgId,MW.demo&&/@demo\.monthbase\.org$/i.test(user.email||'')));
   const [showF,setShowF]=useState(false);
   const yearRef=useRef(year);yearRef.current=year;
   const materialized=useRef({});
@@ -2856,7 +2856,7 @@ function EmailPrefs({me,org,reload}){
   const test=async()=>{setBusy(true);try{await MW.notifications.sendTest();ui.toast(`Test email sent to ${me.email}`,'success');}catch(e){ui.toast(e.message,'error');}finally{setBusy(false);}};
   return(
     <div className="card card-pad stack">
-      <div><div className="card-title">Email notifications</div><div className="card-sub">For {org.name} · emails come from reminders@monthwise.org</div></div>
+      <div><div className="card-title">Email notifications</div><div className="card-sub">For {org.name} · emails come from reminders@monthbase.org</div></div>
       <div className="row"><div className="grow"><b>Daily reminders</b><div className="hint">Weekday mornings, only when something needs you: tasks due today or tomorrow, overdue tasks, tasks sent back to you and reviews waiting on you.</div></div><Toggle on={p.reminders} onChange={v=>set('reminders',v)}/></div>
       {isAdmin&&<div className="row"><div className="grow"><b>Monday summary</b><div className="hint">Where each entity’s close stands: done, in review, sent back, overdue and who’s behind.</div></div><Toggle on={p.digest} onChange={v=>set('digest',v)}/></div>}
       {MW.mode!=='local'&&me.email&&<div className="row wrap"><span className="hint grow">See what it looks like: we’ll email {me.email} your reminder for today right now.</span><button className="btn btn-outline btn-sm" disabled={busy} onClick={test}><Icon name="mail" size={15}/>{busy?'Sending…':'Send me a test email'}</button></div>}
@@ -2980,7 +2980,7 @@ function Root(){
       const want=opts.orgId||joined||prefs.get('org:'+u.id);
       const pick=ms.find(x=>x.org.id===want)||ms[0];
       setOrgId(pick.org.id);prefs.set('org:'+u.id,pick.org.id);
-      const sample=MW.demo&&/@demo\.monthwise\.org$/i.test(u.email||'');   // sample-company demo: straight to the app
+      const sample=MW.demo&&/@demo\.monthbase\.org$/i.test(u.email||'');   // sample-company demo: straight to the app
       if(!sample&&!prefs.get('tour:'+u.id,false))setTourReq(true);   // first visit on this device → offer the walkthrough
       if(!sample&&!prefs.get('introSeen',false)){setIntro(true);}
       setPhase('app');

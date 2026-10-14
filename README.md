@@ -5,7 +5,7 @@ The shared checklist for everything your team does every month: month-end close,
 ## How it fits together
 
 ```
-GitHub (this repo) ──► GitHub Actions ──► website  (GitHub Pages: monthwise.org)
+GitHub (this repo) ──► GitHub Actions ──► website  (GitHub Pages: monthbase.org)
         │
         └──► npm run ios ──► Xcode ──► App Store
                                    
@@ -36,7 +36,7 @@ APP_STORE.md        Step-by-step App Store checklist
 Project `wglpkcargnkkanuddhdj` is connected in `config.js`. Its database was created from `supabase/schema.sql` plus `supabase/migrations/002_departments.sql` and `003_one_company_per_owner.sql`, and both webhooks are deployed. For a brand-new project, run those files in order (schema.sql, then migrations 002, 003, 004). Every company account is isolated by Row Level Security, and members only see their own departments. Only the webhooks can mark an account as paid. After the trial ends, the database blocks edits, not just the app.
 
 ### Before taking paying customers (in the Supabase dashboard)
-1. **Authentication → URL Configuration.** Site URL: `https://monthwise.org/`. Redirect URLs: add `https://monthwise.org/**` (keep `https://solvane-system.github.io/MonthBase/**` too, for links sent before the move). Without this, email links go to `localhost:3000` and fail.
+1. **Authentication → URL Configuration.** Site URL: `https://monthbase.org/`. Redirect URLs: add `https://monthbase.org/**` (keep `https://solvane-system.github.io/MonthWise/**` too, for links sent before the move). Without this, email links go to `localhost:3000` and fail.
 2. **Authentication → SMTP Settings.** Connect an email service (e.g. Resend or Postmark). Supabase's built-in email is for testing only: a few emails per hour, and it may only deliver to your own team.
 3. **Billing → upgrade to Pro.** The free plan pauses after about a week of inactivity and has no daily backups.
 
@@ -57,9 +57,9 @@ Blank `supabaseUrl` in `config.js` to use the offline demo mode, where data stay
 ## Publish the website
 
 1. On GitHub, open **Settings → Pages** and set **Source** to **GitHub Actions**.
-2. Merge to `main`. The workflow builds the app and publishes it to `https://monthwise.org/`.
+2. Merge to `main`. The workflow builds the app and publishes it to `https://monthbase.org/`.
 
-The custom domain `monthwise.org` is set in **Settings → Pages** (the `CNAME` file) and points at GitHub Pages from Cloudflare DNS. If it ever changes, update `appUrl` in `config.js` and the Site URL in Supabase.
+The custom domain `monthbase.org` is set in **Settings → Pages** (the `CNAME` file) and points at GitHub Pages from Cloudflare DNS. If it ever changes, update `appUrl` in `config.js` and the Site URL in Supabase.
 
 Note: GitHub Pages on a private repository requires a paid GitHub plan. Netlify or Vercel work the same way: build command `npm run build`, publish directory `dist`.
 
@@ -72,4 +72,4 @@ Both write to the same subscription fields, so a customer can pay on either and 
 
 ## The intro video
 
-`assets/monthwise-intro.mp4` is HEVC/H.265, which plays on iPhone, iPad and Safari. Browsers that can't play it show an animated logo instead. To play it everywhere, add an H.264 export named `assets/monthwise-intro-h264.mp4`.
+`assets/monthbase-intro.mp4` is H.264, so it plays in every browser. If it can't start, an animated logo is shown instead.

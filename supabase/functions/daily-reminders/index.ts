@@ -17,9 +17,9 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const RESEND_KEY = Deno.env.get('RESEND_API_KEY') || '';
-const APP_URL = (Deno.env.get('APP_URL') || 'https://monthwise.org/').replace(/\/?$/, '/');
-const FROM = Deno.env.get('REMINDER_FROM') || 'MonthBase <reminders@monthwise.org>';
-const REPLY_TO = 'support@monthwise.org';
+const APP_URL = (Deno.env.get('APP_URL') || 'https://monthbase.org/').replace(/\/?$/, '/');
+const FROM = Deno.env.get('REMINDER_FROM') || 'MonthBase <reminders@monthbase.org>';
+const REPLY_TO = 'support@monthbase.org';
 const db = createClient(SUPABASE_URL, SERVICE_KEY);
 
 // ── Dates (mirrors the app: weekends/holidays push a deadline to the next working day) ──
