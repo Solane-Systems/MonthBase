@@ -2,7 +2,7 @@
   "applinks": {
     "details": [
       {
-        "appIDs": ["YOUR_TEAM_ID.com.solvanesystem.monthwise"],
+        "appIDs": ["YOUR_TEAM_ID.com.solanesystems.monthbase"],
         "components": [
           { "?": { "invite": "*" }, "comment": "Team invite links" },
           { "#": "*access_token=*", "comment": "Email confirmation and password reset" }
@@ -10,5 +10,5 @@
       }
     ]
   },
-  "webcredentials": { "apps": ["YOUR_TEAM_ID.com.solvanesystem.monthwise"] }
+  "webcredentials": { "apps": ["YOUR_TEAM_ID.com.solanesystems.monthbase"] }
 }

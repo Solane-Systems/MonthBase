@@ -1,6 +1,6 @@
 {
-  "appId": "com.solvanesystem.monthwise",
-  "appName": "MonthWise",
+  "appId": "com.solanesystems.monthbase",
+  "appName": "MonthBase",
   "webDir": "dist",
   "ios": {
     "contentInset": "never",
