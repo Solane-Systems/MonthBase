@@ -13,14 +13,14 @@ A checklist from zero to "Ready for Sale". The code side is done. What's left ar
 ## 1. Create the iOS project (one time, on the Mac)
 
 ```bash
-git clone https://github.com/Solvane-System/MonthWise.git
+git clone https://github.com/Solane-Systems/MonthBase.git
 cd MonthBase
 npm install
 npm run ios:add      # builds the app and creates the ios/ Xcode project
 git add ios && git commit -m "Add iOS project" && git push
 ```
 
-Before running this, check the bundle ID in `capacitor.config.json` (`com.solvanesystem.monthwise`). It's permanent once the app is published.
+Before running this, check the bundle ID in `capacitor.config.json` (`com.solanesystems.monthbase`). It's permanent once the app is published.
 
 From then on, `npm run ios` rebuilds the app and opens it in Xcode.
 

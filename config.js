@@ -91,7 +91,7 @@ window.MONTHWISE_CONFIG = {
   // ── Company / legal ────────────────────────────────────────────────────────
   // Shown on privacy.html and terms.html. Fill in your registered business name,
   // a contact email you actually read, and the state/country whose laws apply.
-  legalName: 'MonthBase',          // e.g. 'Solvane Systems LLC'
+  legalName: 'MonthBase',          // e.g. 'Solane Systems LLC'
   legalJurisdiction: '',           // e.g. 'the State of Florida, USA'
   supportEmail: 'support@monthbase.org',
   privacyUrl: 'privacy.html',      // App Store Connect needs the full address: <appUrl>privacy.html
