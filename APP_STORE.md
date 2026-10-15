@@ -13,7 +13,7 @@ A checklist from zero to "Ready for Sale". The code side is done. What's left ar
 ## 1. Create the iOS project (one time, on the Mac)
 
 ```bash
-git clone https://github.com/Solvane-System/MonthWise.git
+git clone https://github.com/Solane-Systems/MonthBase.git
 cd MonthBase
 npm install
 npm run ios:add      # builds the app and creates the ios/ Xcode project
