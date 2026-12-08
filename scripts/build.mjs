@@ -74,7 +74,7 @@ const copy = rel => {
   const src = path.join(root, rel);
   if (fs.existsSync(src)) fs.cpSync(src, path.join(out, rel), { recursive: true });
 };
-['config.js', 'store.js', 'native.js', 'manifest.json', 'sw.js', 'privacy.html', 'terms.html', 'assets', '.well-known', 'CNAME'].forEach(copy);
+['config.js', 'store.js', 'native.js', 'manifest.json', 'sw.js', 'privacy.html', 'terms.html', 'action.html', 'assets', '.well-known', 'CNAME'].forEach(copy);
 fs.writeFileSync(path.join(out, '.nojekyll'), ''); // let GitHub Pages serve .well-known
 
 const size = f => (fs.statSync(path.join(out, f)).size / 1024).toFixed(0) + ' KB';

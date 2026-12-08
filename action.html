@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"/>
+  <meta name="robots" content="noindex"/>
+  <title>MonthBase</title>
+  <link rel="icon" type="image/png" href="assets/favicon-32.png"/>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <script src="config.js"></script>
+  <style>
+    :root{--navy:#0C2C5D;--blue:#1170F3;--ink:#0F1B33;--ink-2:#344054;--muted:#667085;--line:#E4E8F0;--bg:#F5F7FB;--ok:#067647;--bad:#B42318}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--ink-2);line-height:1.55;font-size:16px;min-height:100vh}
+    header{background:#fff;border-bottom:1px solid var(--line);padding:16px}
+    header .in{max-width:520px;margin:0 auto}
+    header img{height:28px;display:block}
+    main{max-width:520px;margin:40px auto;background:#fff;border:1px solid var(--line);border-radius:18px;padding:32px}
+    .ctx{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+    h1{font-size:23px;line-height:1.25;color:var(--navy);letter-spacing:-.01em;margin-bottom:10px;overflow-wrap:anywhere}
+    p{margin-bottom:14px}
+    .muted{color:var(--muted);font-size:14px}
+    label{display:block;font-size:14px;font-weight:700;color:var(--ink);margin-bottom:6px}
+    textarea{width:100%;min-height:96px;font:inherit;font-size:15px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;resize:vertical;margin-bottom:14px}
+    textarea:focus{outline:2px solid var(--blue);outline-offset:1px}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:4px}
+    .btn{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 20px;border-radius:10px;border:1px solid transparent;font:inherit;font-weight:700;font-size:15px;cursor:pointer;text-decoration:none}
+    .btn:disabled{opacity:.55;cursor:default}
+    .primary{background:var(--blue);color:#fff}.ok{background:var(--ok);color:#fff}.danger{background:var(--bad);color:#fff}
+    .ghost{background:#fff;color:var(--ink);border-color:var(--line)}
+    .icon{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;margin-bottom:14px}
+    .i-ok{background:#ECFDF3;color:var(--ok)}.i-info{background:#EFF4FF;color:var(--blue)}.i-bad{background:#FEF3F2;color:var(--bad)}
+    .spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:s .8s linear infinite;margin:8px 0 16px}
+    @keyframes s{to{transform:rotate(360deg)}}
+    @media (max-width:560px){main{margin:0;border-radius:0;border-left:0;border-right:0;padding:24px 16px}}
+  </style>
+</head>
+<body>
+<header><div class="in"><a href="./"><img src="assets/logo-full.png" alt="MonthBase"/></a></div></header>
+<main id="box"><div class="spin" aria-label="Loading"></div></main>
+<script>
+// Confirms a button from a MonthBase email (Mark done / Approve / Send back / Unsubscribe).
+// Nothing happens until the person taps the button here — email scanners that open links can't
+// change anything. The signed link is checked and the change is made by the daily-reminders function.
+(function () {
+  var CFG = window.MONTHWISE_CONFIG || {};
+  var FN = (CFG.supabaseUrl || '') + '/functions/v1/daily-reminders';
+  var APP = CFG.appUrl || './';
+  var box = document.getElementById('box');
+  var q = new URLSearchParams(location.search);
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var openApp = '<a class="btn ghost" href="' + esc(APP) + '">Open MonthBase</a>';
+
+  function call(body) {
+    return fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CFG.supabaseAnonKey || '' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok && !j.error) j.error = 'Something went wrong (' + r.status + ').'; return j; }); })
+      .catch(function () { return { error: 'Could not reach MonthBase. Check your connection and try again.' }; });
+  }
+  function show(kind, title, text, extra) {
+    var ic = { ok: ['i-ok', '✓'], info: ['i-info', 'i'], bad: ['i-bad', '!'] }[kind];
+    box.innerHTML = '<div class="icon ' + ic[0] + '">' + ic[1] + '</div><h1>' + title + '</h1>' + (text ? '<p>' + text + '</p>' : '') + '<div class="row">' + (extra || '') + openApp + '</div>';
+  }
+  function fail(msg) { show('bad', 'That didn’t work', esc(msg)); }
+
+  // ── Unsubscribe ──
+  if (q.get('unsub')) {
+    var kind = q.get('k') === 'digest' ? 'digest' : 'reminders';
+    var what = kind === 'digest' ? 'the Monday summary' : 'daily reminder emails';
+    box.innerHTML = '<h1>Stop ' + what + '?</h1><p>You can turn ' + (kind === 'digest' ? 'it' : 'them') + ' back on any time in MonthBase → Settings → Account.</p>'
+      + '<div class="row"><button class="btn primary" id="go">Unsubscribe</button>' + openApp + '</div>';
+    document.getElementById('go').onclick = function () {
+      this.disabled = true;
+      call({ unsub: q.get('unsub'), k: kind, t: q.get('t') }).then(function (r) {
+        if (r.error) return fail(r.error);
+        show('ok', 'You’re unsubscribed', 'You won’t get ' + what + ' anymore.');
+      });
+    };
+    return;
+  }
+
+  // ── Task buttons ──
+  var p = q.get('p'), s = q.get('s');
+  if (!p || !s) return fail('This link is incomplete. Open MonthBase to update the task.');
+  call({ p: p, s: s, op: 'peek' }).then(function (r) {
+    if (r.error) return fail(r.error);
+    var ctx = '<div class="ctx">' + esc(r.org) + ' · ' + esc(r.month) + ' ' + esc(r.year) + ' close</div>';
+    var name = '“' + esc(r.task) + '”';
+    if (r.state === 'already') return show('ok', ctx + name + ' is already ' + (r.action === 'done' ? 'done' : 'signed off'), 'Nothing to change.');
+    if (r.state === 'not_ready') return show('info', ctx + name + ' isn’t ready for review', 'The owner hasn’t marked it done yet. You’ll get it in your reminder once they do.');
+    if (r.state === 'sent_back') return show('info', ctx + name + ' was already sent back', 'It’s with the owner. You’ll see it again once they finish it.');
+
+    var label = { done: 'Mark done', approve: 'Approve', sendback: 'Send back' }[r.action];
+    var cls = { done: 'primary', approve: 'ok', sendback: 'danger' }[r.action];
+    var q1 = { done: 'Mark ' + name + ' as done?', approve: 'Approve ' + name + '?', sendback: 'Send ' + name + ' back to the owner?' }[r.action];
+    box.innerHTML = ctx + '<h1>' + q1 + '</h1>'
+      + (r.action === 'sendback' ? '<label for="note">What needs fixing?</label><textarea id="note" maxlength="1000" placeholder="e.g. The bank statement for the 30th is missing."></textarea>'
+        : r.action === 'approve' ? '<p class="muted">This signs off the task as reviewed.</p>' : '<p class="muted">Today’s date is recorded as the completion date.</p>')
+      + '<div class="row"><button class="btn ' + cls + '" id="go">' + label + '</button>' + openApp + '</div>';
+    var go = document.getElementById('go'), note = document.getElementById('note');
+    if (note) { go.disabled = true; note.oninput = function () { go.disabled = !note.value.trim(); }; note.focus(); }
+    go.onclick = function () {
+      go.disabled = true; go.textContent = 'Saving…';
+      call({ p: p, s: s, op: 'do', note: note ? note.value : undefined }).then(function (d) {
+        if (d.error) return fail(d.error);
+        if (d.state === 'already') return show('ok', ctx + name + ' is already ' + (r.action === 'done' ? 'done' : 'signed off'), 'Nothing to change.');
+        var done = { done: ['Marked done', 'Nice work. ' + (r.action === 'done' ? 'If it needs review, the reviewer gets it next.' : '')],
+                     approve: ['Approved', 'The task is signed off.'],
+                     sendback: ['Sent back', 'The owner sees your reason in their next reminder and in the app.'] }[r.action];
+        show('ok', ctx + name + ': ' + done[0], done[1]);
+      });
+    };
+  });
+})();
+</script>
+</body>
+</html>
