@@ -8,7 +8,11 @@
 // repeatedly: email_log makes sure each person gets at most one email of each kind per day.
 //   POST {}                         → run for everyone (what the cron does)
 //   POST {"test":true} + user JWT   → send the caller their own email(s) right now
-//   GET  ?unsub=<member>&k=<kind>&t=<sig> → one-click unsubscribe link from the emails
+//   GET  ?unsub=<member>&k=<kind>&t=<sig> → one-click unsubscribe (List-Unsubscribe header)
+//   POST {p, s, op:'peek'|'do', note}  → a button from an email (Mark done / Approve / Send back),
+//        confirmed on monthbase.org/action.html. Links are signed and expire after 14 days; the
+//        change runs as that person through email_task_action(), so the app's rules apply.
+//   POST {unsub, k, t}               → unsubscribe confirmed on monthbase.org/action.html
 //
 // Secrets: RESEND_API_KEY (Resend → API Keys, "Sending access"). Optional: APP_URL, REMINDER_FROM.
 // Deploy:  supabase functions deploy daily-reminders --no-verify-jwt
@@ -20,6 +24,8 @@ const RESEND_KEY = Deno.env.get('RESEND_API_KEY') || '';
 const APP_URL = (Deno.env.get('APP_URL') || 'https://monthbase.org/').replace(/\/?$/, '/');
 const FROM = Deno.env.get('REMINDER_FROM') || 'MonthBase <reminders@monthbase.org>';
 const REPLY_TO = 'support@monthbase.org';
+const ACTION_URL = APP_URL + 'action.html';
+const LINK_DAYS = 14;
 const db = createClient(SUPABASE_URL, SERVICE_KEY);
 
 // ── Dates (mirrors the app: weekends/holidays push a deadline to the next working day) ──
@@ -48,13 +54,35 @@ const fmt = (d: Date) => `${DOW[d.getUTCDay()]} ${MONTHS[d.getUTCMonth()].slice(
 const done = (v?: string | null) => v === 'DONE' || v === 'N/A';
 
 // ── Unsubscribe links ──
-async function sign(member: string, kind: string) {
+async function hmac(text: string) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(SERVICE_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${member}:${kind}`));
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(text));
   return [...new Uint8Array(sig)].slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join('');
 }
+const sign = (member: string, kind: string) => hmac(`${member}:${kind}`);
+// One-click unsubscribe for mail apps (List-Unsubscribe header) …
 const unsubUrl = async (member: string, kind: string) =>
   `${SUPABASE_URL}/functions/v1/daily-reminders?unsub=${member}&k=${kind}&t=${await sign(member, kind)}`;
+// … and the link people click in the footer, which confirms on the website.
+const unsubPage = async (member: string, kind: string) =>
+  `${ACTION_URL}?unsub=${member}&k=${kind}&t=${await sign(member, kind)}`;
+
+// ── Buttons in emails: a signed, expiring link to monthbase.org/action.html ──
+const b64u = (s: string) => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = (s: string) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
+type Act = { k: 'done' | 'review'; o: string; d: string; y: number; m: number; t: string };
+async function actionUrl(member: string, a: Act, action: 'done' | 'approve' | 'sendback') {
+  const p = b64u(JSON.stringify({ m: member, o: a.o, d: a.d, y: a.y, mo: a.m, t: a.t, a: action, e: Math.floor(Date.now() / 1000) + LINK_DAYS * 86400 }));
+  return `${ACTION_URL}?p=${p}&s=${await hmac('act:' + p)}`;
+}
+const btn = (href: string, label: string, bg: string, fg = '#fff', border = bg) =>
+  `<a href="${href}" style="display:inline-block;margin:8px 6px 0 0;padding:6px 13px;border-radius:8px;border:1px solid ${border};background:${bg};color:${fg};font-size:12.5px;font-weight:700;text-decoration:none">${label}</a>`;
+async function buttons(member: string, a?: Act) {
+  if (!a) return '';
+  if (a.k === 'done') return btn(await actionUrl(member, a, 'done'), '✓ Mark done', '#1170F3');
+  return btn(await actionUrl(member, a, 'approve'), '✓ Approve', '#067647')
+    + btn(await actionUrl(member, a, 'sendback'), 'Send back', '#ffffff', '#B42318', '#F4C7C3');
+}
 
 // ── Email ──
 const esc = (s: string) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
@@ -71,11 +99,11 @@ function layout(title: string, intro: string, body: string, footer: string) {
     <p style="font-size:12px;color:#98a2b3;margin:16px 4px;line-height:1.5">${footer}</p>
   </div></body></html>`;
 }
-type Item = { name: string; dept: string; due: Date; note?: string };
+type Item = { name: string; dept: string; due: Date; note?: string; act?: Act; html?: string };
 function section(title: string, color: string, items: Item[], dueLabel = 'Due') {
   if (!items.length) return '';
   const rows = items.map(i => `<tr><td style="padding:8px 0;border-top:1px solid #f2f4f7;font-size:14px"><b>${esc(i.name)}</b>
-    <div style="color:#667085;font-size:12.5px">${esc(i.dept)}${i.note ? ` · ${esc(i.note)}` : ''}</div></td>
+    <div style="color:#667085;font-size:12.5px">${esc(i.dept)}${i.note ? ` · ${esc(i.note)}` : ''}</div>${i.html || ''}</td>
     <td style="padding:8px 0;border-top:1px solid #f2f4f7;font-size:13px;color:${color};white-space:nowrap;text-align:right;vertical-align:top">${dueLabel} ${fmt(i.due)}</td></tr>`).join('');
   return `<div style="margin:0 0 16px"><div style="font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:${color};margin-bottom:4px">${esc(title)} · ${items.length}</div>
     <table style="width:100%;border-collapse:collapse">${rows}</table></div>`;
@@ -137,6 +165,7 @@ async function buildForOrg(org: any, today: Date) {
         const due = effDate(t.deadlineDay ?? 0, s.adjusted_deadline ?? null, dueM.y, dueM.m, hol, skipW, t.dueMode);
         const ownerDone = done(s.owner_status), allDone = ownerDone && (!t.reviewerId || done(s.reviewer_status));
         const item: Item = { name: t.name, dept: deptName, due };
+        const act = (k: Act['k']): Act => ({ k, o: org.id, d: deptId, y, m, t: String(t.id) });
         if (y === closeIdx.y && m === closeIdx.m) {
           const g = digest.get(deptId) || { name: deptName, total: 0, done: 0, overdue: 0, review: 0, back: 0, behind: new Map() };
           g.total++; if (allDone) g.done++;
@@ -148,13 +177,14 @@ async function buildForOrg(org: any, today: Date) {
         if (allDone) continue;
         if (!ownerDone && t.ownerId) {
           const b = bucket(t.ownerId);
-          if (s.reviewer_status === 'SENT_BACK') b.back.push({ ...item, note: s.review_note ? `“${s.review_note}”` : 'sent back' });
-          else if (iso(due) === iso(today)) b.today.push(item);
-          else if (iso(due) === iso(tomorrow)) b.soon.push(item);
-          else if (due < today && due >= oldest) b.overdue.push(item);
+          const mine = { ...item, act: act('done') };
+          if (s.reviewer_status === 'SENT_BACK') b.back.push({ ...mine, note: s.review_note ? `“${s.review_note}”` : 'sent back' });
+          else if (iso(due) === iso(today)) b.today.push(mine);
+          else if (iso(due) === iso(tomorrow)) b.soon.push(mine);
+          else if (due < today && due >= oldest) b.overdue.push(mine);
         } else if (ownerDone && t.reviewerId && !s.reviewer_status) {
           const owner = members.find((x: any) => x.id === t.ownerId);
-          bucket(t.reviewerId).review.push({ ...item, note: owner ? `done by ${owner.name}` : undefined });
+          bucket(t.reviewerId).review.push({ ...item, act: act('review'), note: owner ? `done by ${owner.name}` : undefined });
         }
       }
     }
@@ -183,6 +213,7 @@ async function runOrg(org: any, today: Date, opts: { onlyUser?: string; force?: 
     if ((weekday || opts.force) && (m.reminders || opts.force) && b && count) {
       if (opts.force || await claim(m, org, 'daily', today)) {
         const n = count;
+        for (const list of [b.back, b.overdue, b.today, b.soon, b.review]) for (const i of list) i.html = await buttons(m.id, i.act);
         const body = section('Sent back to you', '#B42318', b.back)
           + section('Overdue', '#B42318', b.overdue, 'Was due')
           + section('Due today', '#B54708', b.today)
@@ -191,7 +222,7 @@ async function runOrg(org: any, today: Date, opts: { onlyUser?: string; force?: 
         const unsub = await unsubUrl(m.id, 'reminders');
         const subj = b.overdue.length ? `${b.overdue.length} overdue · ${n} task${n > 1 ? 's' : ''} need you — ${org.name}` : `${n} task${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} you — ${org.name}`;
         try { await send(m.email, subj, layout(`Good morning, ${m.name.split(' ')[0]}`, `Here’s what needs you in <b>${esc(org.name)}</b> today.`, body,
-          `You get this because you own or review tasks in ${esc(org.name)}. <a href="${unsub}" style="color:#98a2b3">Turn off daily reminders</a> or change it in Settings → Account.`), unsub); }
+          `You get this because you own or review tasks in ${esc(org.name)}. <a href="${await unsubPage(m.id, 'reminders')}" style="color:#98a2b3">Turn off daily reminders</a> or change it in Settings → Account.`), unsub); }
         catch (e) { if (!opts.force) await release(m, 'daily', today); throw e; }
         out.push(`daily:${m.email}`);
       }
@@ -210,7 +241,7 @@ async function runOrg(org: any, today: Date, opts: { onlyUser?: string; force?: 
         const unsub = await unsubUrl(m.id, 'digest');
         try { await send(m.email, `Weekly close summary — ${MONTHS[closeIdx.m]} · ${org.name}`,
           layout(`${MONTHS[closeIdx.m]} close: where things stand`, `Monday summary for <b>${esc(org.name)}</b>.`, `<table style="width:100%;border-collapse:collapse">${rows}</table>`,
-            `Sent to owners and admins every Monday. <a href="${unsub}" style="color:#98a2b3">Turn off the weekly summary</a> or change it in Settings → Account.`), unsub); }
+            `Sent to owners and admins every Monday. <a href="${await unsubPage(m.id, 'digest')}" style="color:#98a2b3">Turn off the weekly summary</a> or change it in Settings → Account.`), unsub); }
         catch (e) { if (!opts.force) await release(m, 'digest', today); throw e; }
         out.push(`digest:${m.email}`);
       }
@@ -227,6 +258,21 @@ async function claim(m: any, org: any, kind: string, today: Date) {
     { onConflict: 'member_id,kind,sent_on', ignoreDuplicates: true }).select('member_id');
   if (error) throw error;
   return (data || []).length > 0;
+}
+
+// A button from an email, confirmed on monthbase.org/action.html.
+async function emailAction(body: any) {
+  const p = String(body.p || '');
+  if (!p || body.s !== await hmac('act:' + p)) return json({ error: 'This link is not valid.' }, 400);
+  let a: any;
+  try { a = JSON.parse(unb64u(p)); } catch { return json({ error: 'This link is not valid.' }, 400); }
+  if (!a.e || a.e < Date.now() / 1000) return json({ error: 'This link has expired. Open MonthBase to update the task.' }, 410);
+  const peek = body.op !== 'do';
+  const { data, error } = await db.rpc('email_task_action', { p_member: a.m, p_org: a.o, p_dept: a.d, p_year: a.y, p_month: a.mo,
+    p_task: a.t, p_action: a.a, p_note: body.note ? String(body.note).slice(0, 1000) : null, p_peek: peek });
+  if (error) return json({ error: error.message }, 400);
+  const { data: org } = await db.from('organizations').select('name').eq('id', a.o).single();
+  return json({ ...(data as object), action: a.a, org: org?.name || '', month: MONTHS[a.mo], year: a.y });
 }
 
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' } });
@@ -248,6 +294,14 @@ Deno.serve(async (req) => {
 
   try {
     const body = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
+    if (body.p) return await emailAction(body);
+    if (body.unsub) {                                   // unsubscribe confirmed on the website
+      const kind = body.k === 'digest' ? 'digest' : 'reminders';
+      if (typeof body.unsub !== 'string' || body.t !== await sign(body.unsub, kind)) return json({ error: 'This link is not valid.' }, 400);
+      const { error } = await db.from('members').update({ [kind]: false }).eq('id', body.unsub);
+      if (error) throw error;
+      return json({ ok: true, kind });
+    }
     const now = new Date();
     const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
     let onlyUser: string | undefined, force = false;
