@@ -138,6 +138,8 @@
     .demo-bar button:hover{background:rgba(255,255,255,.14)}
     .demo-chip{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--violet-ink);background:var(--violet-50);padding:4px 8px;border-radius:6px}
     .bottom-nav{display:none}
+    .off-line{flex-wrap:wrap}.off-info{flex:1 1 200px;min-width:0}
+    @media (max-width:560px){.off-act{width:100%;justify-content:flex-end}}
     /* Time off calendar */
     .cal-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
     .cal-row{display:grid;align-items:stretch;border-bottom:1px solid var(--line-2);min-height:44px}
@@ -2586,14 +2588,14 @@ function TimeOffView({orgId,members,me,isAdmin,byId,holidays,today,guard,onChang
   const dayInfo=d=>{const w=new Date(ym.y,ym.m,d).getDay();const h=holsThisMonth.find(x=>x.day===d);
     return {weekend:w===0||w===6,hol:h,today:localDateStr(new Date(ym.y,ym.m,d))===todayIso,w};};
   const OffLine=({t,actions})=>{const p=byId[t.memberId];const k=OFF_KINDS[t.kind]||OFF_KINDS.other;const wd=workdaysIn(t.start,t.end,holidays);return(
-    <div className="list-row" style={{alignItems:'flex-start'}}>
+    <div className="list-row off-line" style={{alignItems:'flex-start'}}>
       <Avatar m={p} size={30}/>
-      <div className="grow" style={{minWidth:0}}>
+      <div className="grow off-info">
         <b>{p?p.name:'Someone'}</b> <span className="chip" style={{background:k[2],color:k[1],marginLeft:4}}>{k[0]}</span>{t.status==='pending'&&<span className="chip chip-warn" style={{marginLeft:4}}>Waiting for approval</span>}
         <div className="muted" style={{fontSize:13}}>{fmtRange(t.start,t.end)} · {wd} working day{wd===1?'':'s'}{t.backupId&&byId[t.backupId]?<> · backup {byId[t.backupId].name}</>:''}</div>
         {t.note&&<div className="faint" style={{fontSize:13}}>“{t.note}”</div>}
       </div>
-      <div className="row" style={{gap:6}}>{actions}</div>
+      {actions&&<div className="row off-act" style={{gap:6}}>{actions}</div>}
     </div>);};
   return(
     <div className="stack" style={{gap:16}}>
