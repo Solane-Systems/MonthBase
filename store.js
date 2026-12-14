@@ -103,7 +103,7 @@
   // ════════════════════════════════════════════════════════════════════════════
   function createLocal() {
     const KEY = 'monthwise:v1';
-    const blank = () => ({ v: 2, users: [], session: null, orgs: [], members: [], departments: [], config: {}, monthTasks: {}, statuses: {}, history: [] });
+    const blank = () => ({ v: 2, users: [], session: null, orgs: [], members: [], departments: [], config: {}, monthTasks: {}, statuses: {}, history: [], timeOff: [], goals: [] });
     let memory = null; // fallback when storage is blocked (private mode etc.)
     // Demo data saved before departments existed: move each company's tasks into a "General" department.
     const migrate = db => {
@@ -206,8 +206,41 @@
           });
         });
       }
+      // Time off and goals, around today.
+      const dIso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const day = n => dIso(addDays(now, n));
+      const monday = addDays(now, -((now.getDay() + 6) % 7));
+      const off = (member, kind, a, b, status, backup, note) => ({ id: uuid(), orgId: org.id, memberId: member.id, kind, start: day(a), end: day(b), status,
+        backupId: backup ? backup.id : null, note: note || '', createdAt: iso(addDays(now, -3)) });
+      db.timeOff = [
+        off(jamie, 'vacation', 7, 11, 'approved', sam, 'Family trip'),
+        off(priya, 'sick', -1, 0, 'approved', alex),
+        off(sam, 'personal', 16, 17, 'pending', null, 'Moving house'),
+        off(alex, 'vacation', 22, 26, 'approved', priya),
+      ];
+      const goal = (member, period, start, title, done) => ({ id: uuid(), orgId: org.id, memberId: member.id, period, periodStart: dIso(start), title, done: !!done,
+        note: '', sortOrder: 0, createdAt: iso(addDays(now, -2)) });
+      const firstOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      db.goals = [
+        goal(alex, 'week', monday, 'Review the flash report with the CFO', true),
+        goal(alex, 'week', monday, 'Agree the audit timeline with the auditors'),
+        goal(jamie, 'week', monday, 'Clear the bank reconciliation exceptions', true),
+        goal(jamie, 'week', monday, 'Write down the AP accrual steps'),
+        goal(priya, 'week', monday, 'Payroll journal reviewed by Wednesday'),
+        goal(alex, 'month', firstOfMonth, 'Close the month by working day 5'),
+        goal(jamie, 'month', firstOfMonth, 'Fewer than 10 open reconciling items', true),
+        goal(sam, 'month', firstOfMonth, 'Intercompany balances agreed with the UK'),
+      ];
       write(db);
     }
+
+    // Who is signed in, in this company, and are they an owner/admin?
+    const meIn = (db, orgId) => db.members.find(x => x.orgId === orgId && x.userId === db.session);
+    const isAdm = m => !!m && (m.role === 'owner' || m.role === 'admin');
+    const checkOff = (db, r) => {
+      if (!r.start || !r.end || r.end < r.start) throw new Error('The end date has to be on or after the start date.');
+      if (r.backupId && r.backupId === r.memberId) throw new Error('The backup has to be someone else');
+    };
 
     return {
       mode: 'local',
@@ -386,6 +419,74 @@
           });
         },
       },
+      timeOff: {
+        async list(orgId, from, to) {
+          return (read().timeOff || []).filter(t => t.orgId === orgId && t.end >= from && t.start <= to).map(t => ({ ...t }))
+            .sort((a, b) => a.start.localeCompare(b.start));
+        },
+        async add(orgId, rec) {
+          return tx(db => {
+            const me = meIn(db, orgId); if (!me) throw new Error('You are not part of this company account');
+            if (!isAdm(me) && rec.memberId !== me.id) throw new Error('You can only request time off for yourself');
+            const t = { id: uuid(), orgId, memberId: rec.memberId, kind: rec.kind || 'vacation', start: rec.start, end: rec.end, note: rec.note || '',
+              backupId: rec.backupId || null, status: isAdm(me) ? (rec.status || 'approved') : 'pending', createdAt: new Date().toISOString() };
+            checkOff(db, t); (db.timeOff = db.timeOff || []).push(t); return { ...t };
+          });
+        },
+        async update(id, patch) {
+          tx(db => {
+            const t = (db.timeOff || []).find(x => x.id === id); if (!t) return;
+            const me = meIn(db, t.orgId);
+            if (!isAdm(me)) {
+              if (!me || t.memberId !== me.id) throw new Error('You can only change your own time off');
+              if (t.status !== 'pending') throw new Error('This time off has already been decided. Ask an admin to change it, or cancel it.');
+              patch = { ...patch, status: 'pending' };
+            }
+            const next = { ...t, ...patch }; checkOff(db, next); Object.assign(t, next);
+          });
+        },
+        async remove(id) {
+          tx(db => {
+            const t = (db.timeOff || []).find(x => x.id === id); if (!t) return;
+            const me = meIn(db, t.orgId);
+            if (!isAdm(me) && (!me || t.memberId !== me.id)) throw new Error('You can only cancel your own time off');
+            db.timeOff = db.timeOff.filter(x => x.id !== id);
+          });
+        },
+      },
+      goals: {
+        async list(orgId, period, periodStart) {
+          const db = read(), me = meIn(db, orgId);
+          return (db.goals || []).filter(g => g.orgId === orgId && g.period === period && g.periodStart === periodStart && (isAdm(me) || (me && g.memberId === me.id)))
+            .map(g => ({ ...g })).sort((a, b) => a.sortOrder - b.sortOrder || a.createdAt.localeCompare(b.createdAt));
+        },
+        async add(orgId, rec) {
+          return tx(db => {
+            const me = meIn(db, orgId);
+            if (!isAdm(me) && (!me || rec.memberId !== me.id)) throw new Error('You can only add your own goals');
+            const g = { id: uuid(), orgId, memberId: rec.memberId, period: rec.period, periodStart: rec.periodStart, title: String(rec.title || '').trim(),
+              done: false, note: rec.note || '', sortOrder: rec.sortOrder || 0, createdAt: new Date().toISOString() };
+            if (!g.title) throw new Error('Type a goal first');
+            (db.goals = db.goals || []).push(g); return { ...g };
+          });
+        },
+        async update(id, patch) {
+          tx(db => {
+            const g = (db.goals || []).find(x => x.id === id); if (!g) return;
+            const me = meIn(db, g.orgId);
+            if (!isAdm(me) && (!me || g.memberId !== me.id)) throw new Error('You can only change your own goals');
+            Object.assign(g, patch);
+          });
+        },
+        async remove(id) {
+          tx(db => {
+            const g = (db.goals || []).find(x => x.id === id); if (!g) return;
+            const me = meIn(db, g.orgId);
+            if (!isAdm(me) && (!me || g.memberId !== me.id)) throw new Error('You can only remove your own goals');
+            db.goals = db.goals.filter(x => x.id !== id);
+          });
+        },
+      },
       notifications: {
         async setPrefs(orgId, prefs) {
           tx(db => { const me = db.members.find(x => x.orgId === orgId && x.userId === db.session); if (me) Object.assign(me, Object.fromEntries(Object.entries(prefs).filter(([, v]) => v != null))); });
@@ -423,6 +524,7 @@
       db.members = db.members.filter(m => m.orgId !== orgId);
       db.departments = db.departments.filter(d => d.orgId !== orgId);
       delete db.config[orgId]; delete db.monthTasks[orgId]; delete db.statuses[orgId];
+      db.timeOff = (db.timeOff || []).filter(t => t.orgId !== orgId); db.goals = (db.goals || []).filter(g => g.orgId !== orgId);
     }
   }
 
@@ -443,6 +545,11 @@
     const taskToRow = (orgId, deptId, y, m, t, i) => ({ org_id: orgId, dept_id: deptId, year: y, month: m, task_id: String(t.id), name: t.name, category: t.category || '', owner_id: t.ownerId || null, reviewer_id: t.reviewerId || null, start_day: t.startDay, deadline_day: t.deadlineDay, due_mode: t.dueMode === 'wd' ? 'wd' : 'day', months: t.months && t.months.length ? t.months : null, sort_order: i + 1, updated_at: new Date().toISOString() });
     const ST = { ownerStatus: 'owner_status', reviewerStatus: 'reviewer_status', completionDate: 'completion_date', adjustedDeadline: 'adjusted_deadline', notes: 'notes', reviewNote: 'review_note' };
     const statusFromRow = r => { const o = {}; Object.entries(ST).forEach(([k, c]) => { o[k] = r[c]; }); return o; };
+    const OFF = { memberId: 'member_id', kind: 'kind', start: 'start_date', end: 'end_date', note: 'note', status: 'status', backupId: 'backup_id' };
+    const offFromRow = r => ({ id: r.id, orgId: r.org_id, memberId: r.member_id, kind: r.kind, start: r.start_date, end: r.end_date, note: r.note || '', status: r.status,
+      backupId: r.backup_id, decidedAt: r.decided_at, createdAt: r.created_at });
+    const goalFromRow = r => ({ id: r.id, orgId: r.org_id, memberId: r.member_id, period: r.period, periodStart: r.period_start, title: r.title, done: r.done,
+      note: r.note || '', sortOrder: r.sort_order, createdAt: r.created_at });
     const userOf = u => u && ({ id: u.id, email: u.email, name: (u.user_metadata && u.user_metadata.name) || u.email.split('@')[0] });
     const redirect = () => WEB_BASE || undefined;
 
@@ -567,6 +674,35 @@
             .order('created_at', { ascending: false }).limit(50))
             .map(r => ({ field: r.field, old: r.old_value, new: r.new_value, memberId: r.member_id, at: r.created_at, override: r.override }));
         },
+      },
+      timeOff: {
+        async list(orgId, from, to) {
+          return check(await sb.from('time_off').select('*').eq('org_id', orgId).lte('start_date', to).gte('end_date', from).order('start_date')).map(offFromRow);
+        },
+        async add(orgId, rec) {
+          return offFromRow(check(await sb.from('time_off').insert({ org_id: orgId, member_id: rec.memberId, kind: rec.kind || 'vacation', start_date: rec.start, end_date: rec.end,
+            note: rec.note || null, backup_id: rec.backupId || null, status: rec.status || 'approved' }).select().single()));
+        },
+        async update(id, patch) {
+          const row = {}; Object.entries(OFF).forEach(([k, c]) => { if (k in patch) row[c] = patch[k] === '' ? null : patch[k]; });
+          check(await sb.from('time_off').update(row).eq('id', id));
+        },
+        async remove(id) { check(await sb.from('time_off').delete().eq('id', id)); },
+      },
+      goals: {
+        async list(orgId, period, periodStart) {
+          return check(await sb.from('goals').select('*').eq('org_id', orgId).eq('period', period).eq('period_start', periodStart)
+            .order('sort_order').order('created_at')).map(goalFromRow);
+        },
+        async add(orgId, rec) {
+          return goalFromRow(check(await sb.from('goals').insert({ org_id: orgId, member_id: rec.memberId, period: rec.period, period_start: rec.periodStart,
+            title: String(rec.title || '').trim(), note: rec.note || null, sort_order: rec.sortOrder || 0 }).select().single()));
+        },
+        async update(id, patch) {
+          const row = {}; ['title', 'done', 'note'].forEach(k => { if (k in patch) row[k] = patch[k]; });
+          check(await sb.from('goals').update(row).eq('id', id));
+        },
+        async remove(id) { check(await sb.from('goals').delete().eq('id', id)); },
       },
       notifications: {
         async setPrefs(orgId, { reminders, digest }) { check(await sb.rpc('set_my_email_prefs', { p_org: orgId, p_reminders: reminders ?? null, p_digest: digest ?? null })); },

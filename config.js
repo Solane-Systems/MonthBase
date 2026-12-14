@@ -52,6 +52,7 @@ window.MONTHWISE_CONFIG = {
   everyPlan: [
     'Monthly, quarterly & yearly tasks', 'Owner & reviewer sign-off with full history', 'Working-day, weekend- and holiday-aware deadlines',
     'Daily reminder emails & Monday summary', 'Dashboard with overdue & late tracking', 'Excel import & export',
+    'Team time-off calendar with approvals', 'Weekly & monthly goals',
     'Real-time updates for the whole team', 'Works on desktop, tablet and phone',
   ],
   // During the free month the account gets this plan's limits (everything unlocked).
