@@ -138,6 +138,30 @@
     .demo-bar button:hover{background:rgba(255,255,255,.14)}
     .demo-chip{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--violet-ink);background:var(--violet-50);padding:4px 8px;border-radius:6px}
     .bottom-nav{display:none}
+    /* Time off calendar */
+    .cal-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+    .cal-row{display:grid;align-items:stretch;border-bottom:1px solid var(--line-2);min-height:44px}
+    .cal-row:last-child{border-bottom:0}
+    .cal-name{display:flex;align-items:center;gap:8px;padding:6px 12px;font-size:13.5px;font-weight:600;color:var(--ink);position:sticky;left:0;background:#fff;z-index:2;min-width:0;border-right:1px solid var(--line-2)}
+    .cal-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .cal-head .cal-name{font-size:12.5px;font-weight:600}
+    .cal-d{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 0;font-size:12px;color:var(--muted);line-height:1.2}
+    .cal-d b{font-size:13px;color:var(--ink)}.cal-d small{font-size:10.5px;text-transform:uppercase}
+    .cal-d.now b{background:var(--blue);color:#fff;border-radius:999px;padding:1px 6px}
+    .cal-c{border-left:1px solid var(--line-2)}
+    .cal-c.we,.cal-d.we{background:#F7F8FA}.cal-c.hol,.cal-d.hol{background:repeating-linear-gradient(45deg,#F7F8FA,#F7F8FA 4px,#EEF1F5 4px,#EEF1F5 8px)}
+    .cal-c.now{background:rgba(17,112,243,.06)}
+    .cal-bar{align-self:center;height:28px;margin:0 2px;border:1px solid;border-left-width:4px;border-radius:7px;font-size:12px;font-weight:700;text-align:left;padding:0 6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;z-index:1;cursor:pointer;min-width:0}
+    .cal-bar span{overflow:hidden;text-overflow:ellipsis;display:block}
+    .cal-bar.pend{border-style:dashed;opacity:.85}
+    .off-legend{gap:12px;font-size:12px;color:var(--muted)}.off-legend span{display:inline-flex;align-items:center;gap:5px}
+    .off-legend i{width:12px;height:12px;border-radius:3px;border:1px solid;display:inline-block}.off-legend i.pend{border:1px dashed var(--muted);background:#fff}
+    /* Goals */
+    .goal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+    .goal-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line-2)}
+    .goal-row .check{width:24px;height:24px;flex:none}
+    .goal-t{font-size:14.5px;color:var(--ink);cursor:text;min-width:0;overflow-wrap:anywhere}.goal-t.done{color:var(--muted);text-decoration:line-through}
+    .tab-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--warn);color:#fff;font-size:11px;font-weight:800;margin-left:2px}
     .main{max-width:1320px;margin:0 auto;padding:20px 20px 40px}
     .banner{display:flex;align-items:center;gap:10px;padding:10px 20px;font-size:13px;font-weight:500;justify-content:center;flex-wrap:wrap;text-align:center}
     .banner-warn{background:var(--warn-50);color:var(--warn-ink);border-bottom:1px solid #fedf89}
@@ -1468,6 +1492,11 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
   const isAdmin=me.role==='owner'||me.role==='admin';
   const acc=MW.accessOf(org);const ro=!acc.canWrite;
   const byId=useMemo(()=>Object.fromEntries(members.map(m=>[m.id,m])),[members]);
+  // Time off around today: for the "Away" warning on tasks and the approvals badge.
+  const [off,setOff]=useState([]);const [offVer,setOffVer]=useState(0);
+  useEffect(()=>{let live=true;const t0=localDateStr(today);
+    MW.timeOff.list(orgId,addIso(t0,-62),addIso(t0,400)).then(r=>{if(live)setOff(r);}).catch(()=>{});
+    return()=>{live=false;};},[orgId,offVer,today]);
   // ── Departments: admins see all; members see the ones they belong to (none set = all)
   const myDepts=isAdmin||!(me.departments||[]).length?depts:depts.filter(d=>me.departments.includes(d.id));
   const visibleDepts=myDepts.length?myDepts:depts;
@@ -1688,7 +1717,8 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
 
   if(!ready||!dept) return <BootSplash/>;
 
-  const navItems=[['checklist','list','Checklist'],['dashboard','chart','Dashboard'],['team','users','Team'],['settings','sliders','Settings']];
+  const offPending=isAdmin?off.filter(t=>t.status==='pending').length:0;
+  const navItems=[['checklist','list','Checklist'],['dashboard','chart','Dashboard'],['timeoff','calendar','Time off'],['goals','flag','Goals'],['team','users','Team'],['settings','sliders','Settings']];
   const trialCls=acc.state==='expired'?'bad':(acc.state==='trial'&&acc.daysLeft<=7)?'warn':'';
   return(
     <div>
@@ -1710,7 +1740,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
             </Menu>
           </div>
           <nav className="tabs">
-            {navItems.map(([v,i,l])=><button key={v} data-tour={'nav-'+v} className={`tab ${view===v?'on':''}`} onClick={()=>setView(v)}><Icon name={i} size={17}/>{l}</button>)}
+            {navItems.map(([v,i,l])=><button key={v} data-tour={'nav-'+v} className={`tab ${view===v?'on':''}`} onClick={()=>setView(v)}><Icon name={i} size={17}/>{l}{v==='timeoff'&&offPending>0&&<span className="tab-badge" aria-label={`${offPending} waiting for approval`}>{offPending}</span>}</button>)}
           </nav>
           <div className="topbar-right">
             {MW.mode==='local'&&<span className="demo-chip hide-sm" title="Data is stored only in this browser">Demo</span>}
@@ -1811,12 +1841,14 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
                   <button className="btn btn-outline btn-lg" onClick={openTour}><Icon name="play" size={16}/>Take the tour</button>
                 </div>
               </div>
-              :<Checklist tasks={filtered} allCount={tasks.length} cats={cfg.cats} byId={byId} getSt={getSt} effD={effD} stateOf={stateOf} dl={dl} ro={ro} patch={patch} me={me} isAdmin={isAdmin}
+              :<Checklist off={off} tasks={filtered} allCount={tasks.length} cats={cfg.cats} byId={byId} getSt={getSt} effD={effD} stateOf={stateOf} dl={dl} ro={ro} patch={patch} me={me} isAdmin={isAdmin}
                   onStatus={(t,start)=>setStatusTask(start?{...t,_start:start}:t)} onEdit={t=>guard()&&setEditTask(t)} clearFilters={()=>{setFCat('All');setFPerson('All');setFState('All');}}/>}
           </div>
         </>}
         {view==='dashboard'&&<Dashboard org={org} tasks={tasks} tasksFor={tasksFor} mtasks={mtasks} statuses={statuses} year={year} mi={mi} members={deptMembers}
           depts={visibleDepts} allTasks={allTasks} conf={conf} deptId={deptId} onPickDept={id=>{switchDept(id);setView('checklist');}} byId={byId} cats={cfg.cats} holidays={holidays} getSt={getSt} effD={effD} stateOf={stateOf} today={today} counts={counts} pct={pct} goMonth={(m)=>{goMonth(year,m);setView('checklist');}} onStatus={setStatusTask}/>}
+        {view==='timeoff'&&<TimeOffView orgId={orgId} members={members} me={me} isAdmin={isAdmin} byId={byId} holidays={holidays} today={today} guard={guard} onChanged={()=>setOffVer(v=>v+1)}/>}
+        {view==='goals'&&<GoalsView orgId={orgId} members={members} me={me} isAdmin={isAdmin} byId={byId} today={today} guard={guard}/>}
         {view==='team'&&<TeamView org={org} members={members} depts={depts} deptId={deptId} me={me} isAdmin={isAdmin} ro={ro} seatsUsed={seatsUsed} seatMax={seatMax} tasks={tasks} reload={()=>loadAll(year)} openBilling={()=>{setSettingsTab('billing');setView('settings');}} guard={guard}/>}
         {view==='settings'&&<SettingsView tab={settingsTab} setTab={setSettingsTab} org={org} setOrg={setOrg} user={user} me={me} isAdmin={isAdmin} ro={ro} acc={acc} cfg={cfg} saveCfg={saveCfg} tpl={tpl} mtasks={mtasks} setMtasks={setMtasks} year={year} orgId={orgId}
           depts={depts} dept={dept} deptId={deptId} switchDept={switchDept} limits={limits} conf={conf} members={members} seatsUsed={seatsUsed} openBilling={()=>setSettingsTab('billing')}
@@ -1865,7 +1897,7 @@ function rightsOf(t,me,isAdmin){
   const isOwner=!!me&&me.id===t.ownerId,isRev=!!me&&me.id===t.reviewerId;
   return{isOwner,isRev,owner:!t.ownerId||isOwner||isAdmin,review:!!t.reviewerId&&!isOwner&&(isRev||isAdmin)};
 }
-function Checklist({tasks,allCount,cats,byId,getSt,effD,stateOf,dl,ro,patch,onStatus,onEdit,clearFilters,me,isAdmin}){
+function Checklist({off,tasks,allCount,cats,byId,getSt,effD,stateOf,dl,ro,patch,onStatus,onEdit,clearFilters,me,isAdmin}){
   const order=[...cats.map(c=>c.name),...tasks.map(t=>t.category||'')];
   const groups={};tasks.forEach(t=>{(groups[t.category||'']=groups[t.category||'']||[]).push(t);});
   const colorOf=c=>cats.find(x=>x.name===c)?.color||'#98A2B3';
@@ -1920,6 +1952,8 @@ function Checklist({tasks,allCount,cats,byId,getSt,effD,stateOf,dl,ro,patch,onSt
                   </div>
                   <div className="task-meta">
                     <Avatar m={owner} size={20}/><span>{owner?owner.name:'Unassigned'}</span>
+                    {!ownerDone&&(()=>{const aw=awayOn(off,t.ownerId,localDateStr(ed));const bk=aw&&byId[aw.backupId];
+                      return aw&&<span className="chip chip-warn" title={`${owner?owner.name:"The owner"} is away ${fmtRange(aw.start,aw.end)}${bk?`; ${bk.name} is the backup`:''}`}><Icon name="calendar" size={12}/>Away{bk?` · backup ${bk.name.split(' ')[0]}`:''}</span>;})()}
                     {rev&&<><Icon name="right" size={12}/><Avatar m={rev} size={20}/><span className="hide-sm">{rev.name} <span className="faint">(review)</span></span></>}
                     {freqLabel(t)&&<span className="faint hide-xs">· {freqLabel(t)}</span>}
                     {st.completionDate&&<span className="faint done-on">· done {fmtDate(new Date(st.completionDate+'T00:00:00'),{month:'short',day:'numeric'})}</span>}
@@ -2507,6 +2541,275 @@ function Dashboard({org,tasks,tasksFor,mtasks,statuses,year,mi,members,byId,cats
 }
 
 // ── Team ──────────────────────────────────────────────────────────────────────
+// ── Time off (team calendar) ─────────────────────────────────────────────────
+const OFF_KINDS={vacation:['Vacation','#067647','#D1FADF'],sick:['Sick','#B42318','#FEE4E2'],personal:['Personal','#B54708','#FEF0C7'],other:['Other','#475467','#EAECF0']};
+const pDate=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);};
+const addIso=(s,n)=>localDateStr(new Date(pDate(s).getTime()+n*864e5+36e5));
+const fmtShort=s=>fmtDate(pDate(s),{month:'short',day:'numeric'});
+const fmtRange=(a,b)=>a===b?fmtShort(a):`${fmtShort(a)} – ${fmtShort(b)}`;
+// Working days in a range: Mon–Fri that aren't company holidays.
+function workdaysIn(a,b,holidays){
+  let n=0;for(let d=pDate(a);d<=pDate(b);d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)){
+    const w=d.getDay();const hol=((holidays||{})[monthKey(d.getFullYear(),d.getMonth())]||[]).some(h=>h.day===d.getDate());
+    if(w!==0&&w!==6&&!hol)n++;}
+  return n;
+}
+// The approved time off a person has on a date (yyyy-mm-dd), if any.
+const awayOn=(off,memberId,iso)=>memberId?(off||[]).find(t=>t.memberId===memberId&&t.status==='approved'&&t.start<=iso&&t.end>=iso)||null:null;
+
+function TimeOffView({orgId,members,me,isAdmin,byId,holidays,today,guard,onChanged}){
+  const [ym,setYm]=useState({y:today.getFullYear(),m:today.getMonth()});
+  const [items,setItems]=useState(null);const [upcoming,setUpcoming]=useState([]);
+  const [edit,setEdit]=useState(null);              // null | {} (new) | time-off record
+  const todayIso=localDateStr(today);
+  const dim=daysInMonth(ym.y,ym.m);
+  const from=`${ym.y}-${String(ym.m+1).padStart(2,'0')}-01`,to=`${ym.y}-${String(ym.m+1).padStart(2,'0')}-${String(dim).padStart(2,'0')}`;
+  const load=useCallback(async()=>{
+    try{const [a,b]=await Promise.all([MW.timeOff.list(orgId,from,to),MW.timeOff.list(orgId,todayIso,addIso(todayIso,400))]);setItems(a);setUpcoming(b);}
+    catch(e){setItems([]);ui.toast(e.message,'error');}
+  },[orgId,from,to,todayIso]);
+  useEffect(()=>{load();},[load]);
+  const changed=()=>{load();onChanged&&onChanged();};
+  const nav=d=>setYm(p=>shiftMonth(p.y,p.m,d));
+  const decide=async(t,status)=>{
+    if(!guard())return;
+    try{await MW.timeOff.update(t.id,{status});ui.toast(status==='approved'?`Approved for ${byId[t.memberId]?.name||'them'}`:'Declined','success');changed();}
+    catch(e){ui.toast(e.message,'error');}
+  };
+  const pending=upcoming.filter(t=>t.status==='pending');
+  const mine=upcoming.filter(t=>t.memberId===me?.id&&t.status!=='declined');
+  const awayToday=(items||[]).filter(t=>t.status==='approved'&&t.start<=todayIso&&t.end>=todayIso);
+  const people=[...members].sort((a,b)=>(a.id===me?.id?-1:b.id===me?.id?1:a.name.localeCompare(b.name)));
+  const cols=`minmax(150px,190px) repeat(${dim},minmax(30px,1fr))`;
+  const days=Array.from({length:dim},(_,i)=>i+1);
+  const holsThisMonth=(holidays||{})[monthKey(ym.y,ym.m)]||[];
+  const dayInfo=d=>{const w=new Date(ym.y,ym.m,d).getDay();const h=holsThisMonth.find(x=>x.day===d);
+    return {weekend:w===0||w===6,hol:h,today:localDateStr(new Date(ym.y,ym.m,d))===todayIso,w};};
+  const OffLine=({t,actions})=>{const p=byId[t.memberId];const k=OFF_KINDS[t.kind]||OFF_KINDS.other;const wd=workdaysIn(t.start,t.end,holidays);return(
+    <div className="list-row" style={{alignItems:'flex-start'}}>
+      <Avatar m={p} size={30}/>
+      <div className="grow" style={{minWidth:0}}>
+        <b>{p?p.name:'Someone'}</b> <span className="chip" style={{background:k[2],color:k[1],marginLeft:4}}>{k[0]}</span>{t.status==='pending'&&<span className="chip chip-warn" style={{marginLeft:4}}>Waiting for approval</span>}
+        <div className="muted" style={{fontSize:13}}>{fmtRange(t.start,t.end)} · {wd} working day{wd===1?'':'s'}{t.backupId&&byId[t.backupId]?<> · backup {byId[t.backupId].name}</>:''}</div>
+        {t.note&&<div className="faint" style={{fontSize:13}}>“{t.note}”</div>}
+      </div>
+      <div className="row" style={{gap:6}}>{actions}</div>
+    </div>);};
+  return(
+    <div className="stack" style={{gap:16}}>
+      <div className="row wrap">
+        <div className="grow"><h1 style={{fontSize:24,fontWeight:800,letterSpacing:'-.02em'}}>Time off</h1>
+          <p className="muted">Who’s away and when, so nobody’s close tasks are forgotten.{!isAdmin&&' Your requests go to an owner or admin to approve.'}</p></div>
+        <button className="btn btn-primary" onClick={()=>guard()&&setEdit({})}><Icon name="plus" size={16}/>{isAdmin?'Add time off':'Request time off'}</button>
+      </div>
+
+      {isAdmin&&pending.length>0&&<div className="card card-pad stack" style={{gap:4}}>
+        <div className="row"><div className="card-title grow">Waiting for your approval</div><span className="chip chip-warn">{pending.length}</span></div>
+        {pending.map(t=><OffLine key={t.id} t={t} actions={<>
+          <button className="btn btn-outline btn-sm" onClick={()=>decide(t,'declined')}>Decline</button>
+          <button className="btn btn-primary btn-sm" onClick={()=>decide(t,'approved')}><Icon name="check" size={15}/>Approve</button></>}/>)}
+      </div>}
+
+      <div className="card">
+        <div className="row wrap" style={{padding:'14px 16px',borderBottom:'1px solid var(--line)',gap:8}}>
+          <button className="icon-btn" onClick={()=>nav(-1)} aria-label="Previous month"><Icon name="left"/></button>
+          <b style={{fontSize:16,minWidth:140,textAlign:'center'}}>{MONTHS[ym.m]} {ym.y}</b>
+          <button className="icon-btn" onClick={()=>nav(1)} aria-label="Next month"><Icon name="right"/></button>
+          <button className="btn btn-outline btn-sm" onClick={()=>setYm({y:today.getFullYear(),m:today.getMonth()})}>Today</button>
+          <div className="grow"/>
+          <div className="row wrap off-legend">{Object.entries(OFF_KINDS).map(([k,[l,c,bg]])=><span key={k}><i style={{background:bg,borderColor:c}}/>{l}</span>)}<span><i className="pend"/>Pending</span></div>
+        </div>
+        <div className="cal-wrap">
+          <div className="cal" style={{minWidth:190+dim*30}}>
+            <div className="cal-row cal-head" style={{gridTemplateColumns:cols}}>
+              <div className="cal-name muted">{people.length} {people.length===1?'person':'people'}</div>
+              {days.map(d=>{const i=dayInfo(d);return <div key={d} className={`cal-d ${i.weekend?'we':''} ${i.hol?'hol':''} ${i.today?'now':''}`} title={i.hol?i.hol.name:undefined}>
+                <small>{DOWS[i.w].slice(0,2)}</small><b>{d}</b></div>;})}
+            </div>
+            {people.map(p=>{
+              const mineHere=(items||[]).filter(t=>t.memberId===p.id&&t.status!=='declined');
+              return(
+                <div key={p.id} className="cal-row" style={{gridTemplateColumns:cols}}>
+                  <div className="cal-name" style={{gridRow:1,gridColumn:1}}><Avatar m={p} size={24}/><span>{p.name}{p.id===me?.id&&<span className="faint"> (you)</span>}</span></div>
+                  {days.map(d=>{const i=dayInfo(d);return <div key={d} className={`cal-c ${i.weekend?'we':''} ${i.hol?'hol':''} ${i.today?'now':''}`} style={{gridRow:1,gridColumn:d+1}}/>;})}
+                  {mineHere.map(t=>{
+                    const s=t.start<from?1:pDate(t.start).getDate(),e=t.end>to?dim:pDate(t.end).getDate();const k=OFF_KINDS[t.kind]||OFF_KINDS.other;const len=e-s+1;
+                    return <button key={t.id} className={`cal-bar ${t.status==='pending'?'pend':''}`} style={{gridRow:1,gridColumn:`${s+1} / span ${len}`,background:k[2],color:k[1],borderColor:k[1]}}
+                      title={`${p.name}: ${k[0]}, ${fmtRange(t.start,t.end)}${t.status==='pending'?' (waiting for approval)':''}`} onClick={()=>setEdit(t)}>
+                      <span>{len>=2?k[0]:''}{len>=4?` · ${workdaysIn(t.start,t.end,holidays)}d`:''}</span></button>;
+                  })}
+                </div>);
+            })}
+          </div>
+        </div>
+        {items===null&&<div className="hint" style={{padding:12}}>Loading…</div>}
+      </div>
+
+      <div className="grid-2" style={{alignItems:'start'}}>
+        <div className="card card-pad stack" style={{gap:4}}>
+          <div className="card-title">Away today</div>
+          {awayToday.length?awayToday.map(t=><OffLine key={t.id} t={t}/>):<div className="hint">Everyone’s in today.</div>}
+        </div>
+        <div className="card card-pad stack" style={{gap:4}}>
+          <div className="card-title">Your time off</div>
+          {mine.length?mine.slice(0,6).map(t=><OffLine key={t.id} t={t} actions={<button className="btn btn-ghost btn-sm" onClick={()=>setEdit(t)}>Open</button>}/>)
+            :<div className="hint">Nothing coming up. Use “{isAdmin?'Add time off':'Request time off'}” to plan a holiday.</div>}
+        </div>
+      </div>
+
+      {edit&&<OffModal item={edit} orgId={orgId} members={members} me={me} isAdmin={isAdmin} byId={byId} holidays={holidays} guard={guard}
+        onClose={()=>setEdit(null)} onSaved={()=>{setEdit(null);changed();}}/>}
+    </div>
+  );
+}
+
+function OffModal({item,orgId,members,me,isAdmin,byId,holidays,guard,onClose,onSaved}){
+  const isNew=!item.id;const todayIso=localDateStr();
+  const [f,setF]=useState(isNew?{memberId:me?.id||'',kind:'vacation',start:todayIso,end:todayIso,backupId:'',note:''}:{...item,backupId:item.backupId||''});
+  const [busy,setBusy]=useState(false);
+  const own=f.memberId===me?.id;
+  const canEdit=isNew||isAdmin||(own&&item.status==='pending');
+  const canRemove=!isNew&&(isAdmin||own);
+  const valid=f.memberId&&f.start&&f.end&&f.end>=f.start;
+  const wd=valid?workdaysIn(f.start,f.end,holidays):0;
+  const run=async(fn,msg)=>{if(!guard())return;setBusy(true);try{await fn();ui.toast(msg,'success');onSaved();}catch(e){ui.toast(e.message,'error');}finally{setBusy(false);}};
+  const save=()=>run(async()=>{
+    const rec={memberId:f.memberId,kind:f.kind,start:f.start,end:f.end,backupId:f.backupId||null,note:f.note.trim()};
+    if(isNew)await MW.timeOff.add(orgId,{...rec,status:isAdmin?'approved':'pending'});else await MW.timeOff.update(item.id,rec);
+  },isNew?(isAdmin?'Time off added':'Request sent for approval'):'Saved');
+  const remove=async()=>{
+    const ok=await ui.confirm({title:own?'Cancel this time off?':'Delete this time off?',body:`${byId[item.memberId]?.name||'This'}: ${fmtRange(item.start,item.end)}.`,confirmText:own?'Cancel time off':'Delete',danger:true});
+    if(ok)run(()=>MW.timeOff.remove(item.id),own?'Time off cancelled':'Deleted');
+  };
+  const status=!isNew&&({pending:['chip-warn','Waiting for approval'],approved:['chip-ok','Approved'],declined:['chip-bad','Declined']}[item.status]);
+  return(
+    <Modal onClose={onClose} title={isNew?(isAdmin?'Add time off':'Request time off'):`${byId[item.memberId]?.name||'Time off'}`}
+      head={status&&<span className={`chip ${status[0]}`} style={{marginBottom:8}}>{status[1]}</span>}
+      sub={isNew&&!isAdmin?'An owner or admin approves it. You’ll see it on the calendar straight away as pending.':null}
+      footer={<>
+        {canRemove&&<button className="btn btn-danger" style={{marginRight:'auto'}} disabled={busy} onClick={remove}><Icon name="trash" size={16}/>{own?'Cancel time off':'Delete'}</button>}
+        {!isNew&&isAdmin&&item.status!=='declined'&&<button className="btn btn-outline" disabled={busy} onClick={()=>run(()=>MW.timeOff.update(item.id,{status:'declined'}),'Declined')}>Decline</button>}
+        {!isNew&&isAdmin&&item.status!=='approved'&&<button className="btn btn-outline" disabled={busy} onClick={()=>run(()=>MW.timeOff.update(item.id,{status:'approved'}),'Approved')}><Icon name="check" size={15}/>Approve</button>}
+        {canEdit?<button className="btn btn-primary" disabled={!valid||busy} onClick={save}>{busy?'Saving…':isNew?(isAdmin?'Add':'Send request'):'Save changes'}</button>
+          :<button className="btn btn-outline" onClick={onClose}>Close</button>}
+      </>}>
+      {isAdmin&&isNew&&<Field label="Who">
+        <select className="select" value={f.memberId} onChange={e=>setF(p=>({...p,memberId:e.target.value,backupId:p.backupId===e.target.value?'':p.backupId}))}>
+          {members.map(m=><option key={m.id} value={m.id}>{m.name}{m.id===me?.id?' (you)':''}</option>)}
+        </select></Field>}
+      <div className="field"><span className="label">Type</span>
+        <div className="seg">{Object.entries(OFF_KINDS).map(([k,[l]])=><button type="button" key={k} disabled={!canEdit} className={f.kind===k?'on':''} onClick={()=>setF(p=>({...p,kind:k}))}>{l}</button>)}</div></div>
+      <div className="grid-2">
+        <Field label="First day off"><input type="date" className="input" value={f.start} disabled={!canEdit} onChange={e=>{const v=e.target.value;setF(p=>({...p,start:v,end:p.end<v?v:p.end}));}}/></Field>
+        <Field label="Last day off"><input type="date" className="input" value={f.end} min={f.start} disabled={!canEdit} onChange={e=>setF(p=>({...p,end:e.target.value}))}/></Field>
+      </div>
+      <div className="hint" style={{marginTop:-6}}>{valid?<><b>{wd}</b> working day{wd===1?'':'s'} (weekends and company holidays not counted)</>:'The last day has to be on or after the first day.'}</div>
+      <Field label="Backup (optional)" hint="Covers their close tasks while they’re away. Their tasks show an “Away” warning on the checklist.">
+        <select className="select" value={f.backupId} disabled={!canEdit} onChange={e=>setF(p=>({...p,backupId:e.target.value}))}>
+          <option value="">No backup</option>{members.filter(m=>m.id!==f.memberId).map(m=><option key={m.id} value={m.id}>{m.name}</option>)}
+        </select></Field>
+      <Field label="Note (optional)"><input className="input" maxLength={500} value={f.note} disabled={!canEdit} onChange={e=>setF(p=>({...p,note:e.target.value}))} placeholder="e.g. Family trip"/></Field>
+    </Modal>
+  );
+}
+
+// ── Goals (weekly / monthly) ─────────────────────────────────────────────────
+const mondayOf=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()-((d.getDay()+6)%7));
+function GoalsView({orgId,members,me,isAdmin,byId,today,guard}){
+  const [period,setPeriod]=useState(()=>prefs.get('goalsPeriod:'+orgId,'week'));
+  const [anchor,setAnchor]=useState(today);
+  const [goals,setGoals]=useState(null);const [prev,setPrev]=useState([]);
+  useEffect(()=>{prefs.set('goalsPeriod:'+orgId,period);},[period,orgId]);
+  const start=period==='week'?mondayOf(anchor):new Date(anchor.getFullYear(),anchor.getMonth(),1);
+  const startIso=localDateStr(start);
+  const prevStart=period==='week'?new Date(start.getFullYear(),start.getMonth(),start.getDate()-7):new Date(start.getFullYear(),start.getMonth()-1,1);
+  const prevIso=localDateStr(prevStart);
+  const isCurrent=startIso===localDateStr(period==='week'?mondayOf(today):new Date(today.getFullYear(),today.getMonth(),1));
+  const label=period==='week'?`${fmtDate(start,{month:'short',day:'numeric'})} – ${fmtDate(new Date(start.getFullYear(),start.getMonth(),start.getDate()+6),{month:'short',day:'numeric',year:'numeric'})}`:`${MONTHS[start.getMonth()]} ${start.getFullYear()}`;
+  const load=useCallback(async()=>{
+    try{const [a,b]=await Promise.all([MW.goals.list(orgId,period,startIso),MW.goals.list(orgId,period,prevIso)]);setGoals(a);setPrev(b);}
+    catch(e){setGoals([]);ui.toast(e.message,'error');}
+  },[orgId,period,startIso,prevIso]);
+  useEffect(()=>{load();},[load]);
+  const move=d=>setAnchor(a=>period==='week'?new Date(a.getFullYear(),a.getMonth(),a.getDate()+7*d):new Date(a.getFullYear(),a.getMonth()+d,1));
+  const act=async(fn)=>{if(!guard())return false;try{await fn();await load();return true;}catch(e){ui.toast(e.message,'error');return false;}};
+  const add=(memberId,title)=>act(()=>MW.goals.add(orgId,{memberId,period,periodStart:startIso,title,sortOrder:(goals||[]).length}));
+  const toggle=g=>{setGoals(gs=>gs.map(x=>x.id===g.id?{...x,done:!x.done}:x));act(()=>MW.goals.update(g.id,{done:!g.done}));};
+  const rename=(g,title)=>title.trim()&&title.trim()!==g.title&&act(()=>MW.goals.update(g.id,{title:title.trim()}));
+  const remove=g=>act(()=>MW.goals.remove(g.id));
+  const carry=async()=>{
+    const left=prev.filter(g=>g.memberId===me?.id&&!g.done&&!(goals||[]).some(x=>x.memberId===me.id&&x.title===g.title));
+    if(!guard())return;
+    try{for(const g of left)await MW.goals.add(orgId,{memberId:me.id,period,periodStart:startIso,title:g.title});await load();ui.toast(`${left.length} goal${left.length>1?'s':''} carried over`,'success');}
+    catch(e){ui.toast(e.message,'error');}
+  };
+  const of=id=>(goals||[]).filter(g=>g.memberId===id);
+  const myGoals=me?of(me.id):[];
+  const carryN=me?prev.filter(g=>g.memberId===me.id&&!g.done&&!myGoals.some(x=>x.title===g.title)).length:0;
+  const others=isAdmin?members.filter(m=>m.id!==me?.id):[];
+  const unit=period==='week'?'week':'month';
+  return(
+    <div className="stack" style={{gap:16}}>
+      <div className="row wrap">
+        <div className="grow"><h1 style={{fontSize:24,fontWeight:800,letterSpacing:'-.02em'}}>Goals</h1>
+          <p className="muted">{isAdmin?'Your goals, and your team’s at a glance.':'Your weekly and monthly goals. Only you and your owners or admins can see them.'}</p></div>
+        <div className="seg">{[['week','Weekly'],['month','Monthly']].map(([v,l])=><button type="button" key={v} className={period===v?'on':''} onClick={()=>setPeriod(v)}>{l}</button>)}</div>
+      </div>
+      <div className="row wrap" style={{gap:8}}>
+        <button className="icon-btn" onClick={()=>move(-1)} aria-label={`Previous ${unit}`}><Icon name="left"/></button>
+        <b style={{fontSize:16,minWidth:170,textAlign:'center'}}>{period==='week'?`Week of ${label}`:label}</b>
+        <button className="icon-btn" onClick={()=>move(1)} aria-label={`Next ${unit}`}><Icon name="right"/></button>
+        {!isCurrent&&<button className="btn btn-outline btn-sm" onClick={()=>setAnchor(today)}>This {unit}</button>}
+      </div>
+
+      {me&&<GoalCard person={me} you goals={myGoals} loading={goals===null} unit={unit} onAdd={t=>add(me.id,t)} onToggle={toggle} onRename={rename} onRemove={remove}
+        extra={carryN>0&&<button className="btn btn-outline btn-sm" onClick={carry}><Icon name="right" size={14}/>Carry over {carryN} unfinished from last {unit}</button>}/>}
+
+      {isAdmin&&<>
+        <div className="row"><div className="card-title grow">Team · {label}</div>
+          <span className="muted" style={{fontSize:13}}>{(goals||[]).filter(g=>g.memberId!==me?.id&&g.done).length} of {(goals||[]).filter(g=>g.memberId!==me?.id).length} done</span></div>
+        <div className="goal-grid">
+          {others.map(m=><GoalCard key={m.id} person={m} goals={of(m.id)} loading={goals===null} unit={unit} compact
+            onAdd={t=>add(m.id,t)} onToggle={toggle} onRename={rename} onRemove={remove}/>)}
+          {!others.length&&<div className="hint">Add people on the Team page to see their goals here.</div>}
+        </div>
+      </>}
+    </div>
+  );
+}
+function GoalCard({person,you,goals,loading,unit,compact,onAdd,onToggle,onRename,onRemove,extra}){
+  const [text,setText]=useState('');const [editing,setEditing]=useState(null);const [draft,setDraft]=useState('');
+  const done=goals.filter(g=>g.done).length;
+  const submit=async()=>{const t=text.trim();if(!t)return;if(await onAdd(t)!==false)setText('');};
+  return(
+    <div className="card card-pad stack" style={{gap:10}}>
+      <div className="row">
+        <Avatar m={person} size={compact?28:32}/>
+        <div className="grow" style={{minWidth:0}}><b>{you?`Your goals this ${unit}`:person.name}</b>
+          <div className="faint" style={{fontSize:12.5}}>{goals.length?`${done} of ${goals.length} done`:loading?'Loading…':'No goals yet'}</div></div>
+        {goals.length>0&&<div className="progress" style={{width:80}}><span style={{width:`${done/goals.length*100}%`,background:done===goals.length?'var(--ok)':'var(--blue)'}}/></div>}
+      </div>
+      {goals.length>0&&<div>
+        {goals.map(g=>(
+          <div key={g.id} className="goal-row">
+            <button className={`check ${g.done?'on':''}`} onClick={()=>onToggle(g)} aria-label={g.done?`Mark ${g.title} as not done`:`Mark ${g.title} as done`}>{g.done&&<Icon name="check" size={14} stroke={3}/>}</button>
+            {editing===g.id
+              ?<input className="input grow" autoFocus value={draft} onChange={e=>setDraft(e.target.value)} maxLength={300}
+                  onBlur={()=>{onRename(g,draft);setEditing(null);}} onKeyDown={e=>{if(e.key==='Enter'){onRename(g,draft);setEditing(null);}if(e.key==='Escape')setEditing(null);}}/>
+              :<span className={`grow goal-t ${g.done?'done':''}`} onClick={()=>{setEditing(g.id);setDraft(g.title);}} title="Click to edit">{g.title}</span>}
+            <button className="icon-btn" onClick={()=>onRemove(g)} aria-label={`Remove ${g.title}`}><Icon name="x" size={15}/></button>
+          </div>))}
+      </div>}
+      <div className="row">
+        <input className="input grow" value={text} maxLength={300} onChange={e=>setText(e.target.value)} onKeyDown={e=>e.key==='Enter'&&submit()}
+          placeholder={you?(unit==='week'?'Add a goal for this week…':'Add a goal for this month…'):`Add a goal for ${person.name.split(' ')[0]}…`} aria-label={`New goal for ${person.name}`}/>
+        <button className="btn btn-outline" onClick={submit} disabled={!text.trim()}><Icon name="plus" size={15}/>Add</button>
+      </div>
+      {extra}
+    </div>
+  );
+}
+
 function TeamView({org,members,depts,deptId,me,isAdmin,ro,seatsUsed,seatMax,tasks,reload,openBilling,guard}){
   const multi=depts.length>1;
   const deptName=id=>(depts.find(d=>d.id===id)||{}).name;
@@ -2922,6 +3225,8 @@ function HelpCenter({org,onClose,onTour}){
     ['refresh','Quarterly and yearly tasks','In the task form, “Repeats” sets how often a task comes up: every month, quarterly (the March, June, September and December checklists), once a year in a month you pick, or any months you choose. In other months the task is simply not on the checklist.'],
     ['alert','Overdue vs. late','“Overdue” means the deadline passed and the task still isn’t done. “Late” means it was completed, but after its deadline. The dashboard tracks both, plus your on-time rate.'],
     ['users','Team, roles and invites','Add people from the Team page. With an email they get an invite link — or they can simply sign up with that email and join automatically. Without an email they can still be assigned tasks. Admins see every entity and manage the team, company settings and billing.'],
+    ['calendar','Time off','Plan holidays and sick days in Time off. Anyone can request days off; owners and admins approve them (what they add is approved straight away). Pick a backup to cover your close tasks: tasks due while you’re away show an “Away” warning on the checklist. Working days exclude weekends and your company holidays.'],
+    ['flag','Goals','Add weekly and monthly goals in Goals and tick them off as you go. Unfinished goals can be carried over to the next week or month. Only you and your owners and admins can see your goals; owners and admins see the whole team’s and can add goals for anyone.'],
     ['grid','Entities','An entity is each company you close the books for: your company, a subsidiary or, for firms, a client. Each has its own checklist, categories and people. Switch entities from the top-left menu. Admins add entities in Settings → Entities and choose which entities each member can see on the Team page.'],
     ['download','Exporting','Use Export (on the checklist or in Settings → Workspace) to download the month plus a full-year summary as an Excel workbook.'],
     ['card','Trial and billing',`Every company account starts with ${CFG.trialDays||30} days free. Choose a plan in Settings → Plan & billing. If the trial ends without a plan, the account turns read-only — nothing is deleted.`],
