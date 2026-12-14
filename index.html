@@ -138,6 +138,19 @@
     .demo-bar button:hover{background:rgba(255,255,255,.14)}
     .demo-chip{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--violet-ink);background:var(--violet-50);padding:4px 8px;border-radius:6px}
     .bottom-nav{display:none}
+    .mgr-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-bottom:16px}
+    .mgr-card{padding:16px;text-align:left;cursor:pointer;border:1px solid var(--line);transition:border-color .15s}
+    .mgr-card:hover{border-color:var(--blue)}.mgr-card.on{border-color:var(--blue);box-shadow:0 0 0 3px rgba(17,112,243,.15)}
+    .mgr-card .ell{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .mgr-tbl tr.click{cursor:pointer}.mgr-tbl tr.click:hover td{background:#F9FAFB}
+    .mgr-note{max-width:260px;font-size:13px;color:var(--muted)}
+    .mgr-tbl td:first-child{min-width:190px}
+    @media (max-width:560px){.mgr-cards{grid-template-columns:1fr 1fr;gap:8px}.mgr-card{padding:12px}}
+    .ym-tbl th,.ym-tbl td{text-align:center;padding:8px 4px}.ym-tbl th:first-child,.ym-tbl td:first-child{text-align:left;padding-left:16px;position:sticky;left:0;background:#fff;z-index:1}
+    .ym-tbl th.on{color:var(--blue)}.ym-tbl td.on{background:rgba(17,112,243,.04)}
+    .ym-tbl .link-btn{font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit}
+    .ym-cell{display:flex;flex-direction:column;align-items:center;min-width:58px;padding:6px 4px;border-radius:8px;line-height:1.25;width:100%}
+    .ym-cell b{font-size:13px}.ym-cell span{font-size:11px;color:var(--muted)}.ym-cell em{font-style:normal;font-size:10.5px;font-weight:700;color:var(--warn-ink)}.ym-cell em.bad{color:var(--bad-ink)}
     .off-line{flex-wrap:wrap}.off-info{flex:1 1 200px;min-width:0}
     @media (max-width:560px){.off-act{width:100%;justify-content:flex-end}}
     /* Time off calendar */
@@ -2429,6 +2442,9 @@ function MonthPicker({year,mi,mode,onClose,onPick}){
 
 // ── Dashboard ─────────────────────────────────────────────────────────────────
 function Dashboard({org,tasks,tasksFor,mtasks,statuses,year,mi,members,byId,cats,holidays,getSt,effD,stateOf,today,counts,pct,goMonth,onStatus,depts,allTasks,conf,deptId,onPickDept}){
+  const [dashTab,setDashTabS]=useState(()=>prefs.get('dashTab:'+org.id,'overview'));
+  const setDashTab=k=>{setDashTabS(k);prefs.set('dashTab:'+org.id,k);};
+  const [dashWho,setDashWho]=useState(null);
   const skipW=org.skipWeekends!==false;
   // Every entity's progress for the selected month (shown when there is more than one).
   const deptRows=(depts||[]).map(d=>{
@@ -2480,7 +2496,7 @@ function Dashboard({org,tasks,tasksFor,mtasks,statuses,year,mi,members,byId,cats
   if(!tasks.length) return(<>{deptCard}
     <div className="card empty"><div className="empty-art"><Icon name="chart" size={36}/></div><h2>Nothing to report yet</h2><p>Once you add tasks to your checklist, this dashboard shows progress, workload per person, and anything overdue.</p></div>
   </>);
-  return(<>
+  const overview=(<>
     {deptCard}
     <div className="kpis">
       <div className="card kpi row" style={{gap:14}}><Ring pct={pct} size={56} stroke={6}/><div><div className="section-title">Completion</div><div style={{fontSize:13}} className="muted">{doneAll} of {tasks.length} tasks</div></div></div>
@@ -2539,6 +2555,86 @@ function Dashboard({org,tasks,tasksFor,mtasks,statuses,year,mi,members,byId,cats
         </tbody>
       </table>
     </div>
+  </>);
+  // Each person's progress in every month of the year (owned tasks only).
+  const yearPeople=members.map(m=>{
+    const cells=MONTHS.map((_,i)=>{
+      const list=(mtasks[monthKey(year,i)]?tasksFor(i):(year*12+i<firstIdx?[]:tasksFor(i))).filter(t=>t.ownerId===m.id);
+      const d=org.deadlineMode==='next'?shiftMonth(year,i,1):{y:year,m:i};let done=0,late=0,overdue=0;
+      list.forEach(t=>{const st=statuses[`${year}-${i}-${t.id}`]||{};const x=taskState(t,st,calcEffDay(t.deadlineDay,st.adjustedDeadline,d.y,d.m,holidays,skipW,t.dueMode),today);
+        if(x==='done')done++;if(x==='late'){done++;late++;}if(x==='overdue')overdue++;});
+      return{total:list.length,done,late,overdue,pct:list.length?Math.round(done/list.length*100):0};});
+    const upto=today.getFullYear()*12+today.getMonth();const past=cells.filter((c,i)=>year*12+i+(org.deadlineMode==='next'?1:0)<=upto);
+    const total=past.reduce((a,c)=>a+c.total,0),done=past.reduce((a,c)=>a+c.done,0),late=past.reduce((a,c)=>a+c.late,0);
+    if(!cells.some(c=>c.total))return null;
+    return{m,cells,total,done,late,pct:total?Math.round(done/total*100):0};
+  }).filter(Boolean);
+  const cellColor=c=>!c.total?'transparent':c.overdue?'var(--bad-50,#FEF3F2)':c.pct>=100?(c.late?'#FFFAEB':'#ECFDF3'):c.pct>0?'var(--blue-50)':'#F9FAFB';
+  const teamByMonth=(
+    <div className="card" style={{overflowX:'auto'}}>
+      <div className="card-pad" style={{paddingBottom:4}}><div className="row"><div className="card-title grow">Team by month — {year}</div><span className="hint">Tasks each person owns, done out of total. Year counts months that are already due. Tap a month to open it.</span></div></div>
+      <table className="tbl ym-tbl">
+        <thead><tr><th>Person</th>{MONTHS.map((m,i)=><th key={m} className={i===mi?'on':''}><button className="link-btn" onClick={()=>goMonth(i)}>{m.slice(0,3)}</button></th>)}<th>Year</th></tr></thead>
+        <tbody>
+          {yearPeople.map(p=>(
+            <tr key={p.m.id}>
+              <td><div className="row" style={{gap:8}}><Avatar m={p.m} size={26}/><b style={{whiteSpace:'nowrap'}}>{p.m.name}</b></div></td>
+              {p.cells.map((c,i)=>(
+                <td key={i} className={i===mi?'on':''}>
+                  {c.total?<button className="ym-cell" style={{background:cellColor(c)}} onClick={()=>goMonth(i)} title={`${p.m.name}, ${MONTHS[i]}: ${c.done} of ${c.total} done${c.late?`, ${c.late} late`:''}${c.overdue?`, ${c.overdue} overdue`:''}`}>
+                    <b>{c.pct}%</b><span>{c.done}/{c.total}</span>{c.overdue?<em className="bad">{c.overdue} overdue</em>:c.late?<em>{c.late} late</em>:null}
+                  </button>:<span className="faint">—</span>}
+                </td>))}
+              <td>{p.total?<><b>{p.pct}%</b><div className="faint" style={{fontSize:12}}>{p.done}/{p.total}{p.late?` · ${p.late} late`:''}</div></>:<span className="faint">—</span>}</td>
+            </tr>))}
+          {!yearPeople.length&&<tr><td colSpan={14} className="muted">Assign owners to tasks to see each person's year here.</td></tr>}
+        </tbody>
+      </table>
+    </div>);
+  // Manager view: every person's tasks for this month, with owner and reviewer status.
+  const [who,setWho]=[dashWho,setDashWho];
+  const groupsM=[...members.map(m=>({m,list:tasks.filter(t=>t.ownerId===m.id)})),{m:null,list:tasks.filter(t=>!t.ownerId||!byId[t.ownerId])}].filter(g=>g.list.length);
+  const fmtD=d=>fmtDate(d,{weekday:'short',month:'short',day:'numeric'});
+  const stat=list=>{const st=list.map(stateOf);return{done:st.filter(x=>x==='done'||x==='late').length,overdue:st.filter(x=>x==='overdue').length,review:st.filter(x=>x==='review').length};};
+  const revChip=(t,st)=>!t.reviewerId?<span className="faint">No review</span>
+    :st.reviewerStatus==='SENT_BACK'?<span className="chip chip-bad">Sent back</span>
+    :isDoneVal(st.reviewerStatus)?<span className="chip chip-ok">Approved</span>
+    :isDoneVal(st.ownerStatus)?<span className="chip chip-violet">To review</span>:<span className="faint">Waiting</span>;
+  const managerView=(<>
+    <div className="mgr-cards">
+      {groupsM.map(g=>{const x=stat(g.list);const pc=Math.round(x.done/g.list.length*100);const id=g.m?g.m.id:'none';return(
+        <button key={id} className={`card mgr-card ${who===id?'on':''}`} onClick={()=>setWho(who===id?null:id)}>
+          <div className="row" style={{gap:10}}>{g.m?<Avatar m={g.m} size={36}/>:<span className="avatar" style={{width:36,height:36,background:'#98A2B3'}}>?</span>}
+            <div className="grow" style={{minWidth:0,textAlign:'left'}}><b className="ell">{g.m?g.m.name:'Unassigned'}</b><div className="faint" style={{fontSize:12.5}}>{g.list.length} task{g.list.length===1?'':'s'}</div></div></div>
+          <div className="progress" style={{margin:'12px 0 8px'}}><span style={{width:`${pc}%`,background:pc===100?'var(--ok)':g.m?.color||'var(--blue)'}}/></div>
+          <div className="row" style={{fontSize:12.5}}><span className="grow" style={{color:'var(--ok-ink,#067647)',fontWeight:700,textAlign:'left'}}>{x.done} done{x.overdue?<span style={{color:'var(--bad-ink)'}}> · {x.overdue} overdue</span>:''}</span><span className="muted">{pc}%</span></div>
+        </button>);})}
+    </div>
+    {who&&<div className="row" style={{margin:'0 0 10px'}}><span className="muted grow">Showing one person.</span><button className="btn btn-outline btn-sm" onClick={()=>setWho(null)}>Show everyone</button></div>}
+    {groupsM.filter(g=>!who||(g.m?g.m.id:'none')===who).map(g=>{const x=stat(g.list);return(
+      <div key={g.m?g.m.id:'none'} className="card" style={{marginBottom:16,overflowX:'auto'}}>
+        <div className="row card-pad" style={{gap:10,paddingBottom:10}}>{g.m?<Avatar m={g.m} size={32}/>:null}<b className="grow" style={{fontSize:16}}>{g.m?g.m.name:'Unassigned'}</b>
+          <span className="muted" style={{fontSize:13}}>{x.done}/{g.list.length} done{x.overdue?` · ${x.overdue} overdue`:''}{x.review?` · ${x.review} in review`:''}</span></div>
+        <table className="tbl mgr-tbl">
+          <thead><tr><th>Task</th><th>Category</th><th>Due</th><th>Status</th><th>Reviewer</th><th>Completed</th><th>Notes</th></tr></thead>
+          <tbody>{g.list.map(t=>{const st=getSt(t.id);const s=stateOf(t);const [fc,fl]=flowOf(t,st,s);const d=effDate(effD(t));const col=cats.find(c=>c.name===(t.category||''))?.color||'#98A2B3';const rv=byId[t.reviewerId];return(
+            <tr key={t.id} className="click" onClick={()=>onStatus(t)}>
+              <td><b style={{fontSize:13.5}}>{t.name}</b></td>
+              <td><span className="row" style={{gap:6,whiteSpace:'nowrap'}}><span className="dot" style={{background:col}}/>{t.category||'General'}</span></td>
+              <td style={{whiteSpace:'nowrap',color:s==='overdue'?'var(--bad-ink)':'inherit',fontWeight:s==='overdue'?700:400}}>{fmtD(d)}</td>
+              <td>{s==='overdue'?<span className="chip chip-bad">Overdue</span>:<span className={`chip ${fc}`}>{fl}</span>}</td>
+              <td><div className="row" style={{gap:6,whiteSpace:'nowrap'}}>{rv&&<Avatar m={rv} size={20}/>}{revChip(t,st)}</div></td>
+              <td style={{whiteSpace:'nowrap'}}>{st.completionDate?fmtShort(st.completionDate):<span className="faint">—</span>}</td>
+              <td className="mgr-note">{st.notes||<span className="faint">—</span>}</td>
+            </tr>);})}</tbody>
+        </table>
+      </div>);})}
+  </>);
+  return(<>
+    <div className="seg" style={{marginBottom:16}}>
+      {[['overview','Overview'],['manager','Manager view'],['people','Team by month']].map(([k,l])=><button key={k} className={dashTab===k?'on':''} onClick={()=>setDashTab(k)}>{l}</button>)}
+    </div>
+    {dashTab==='manager'?managerView:dashTab==='people'?teamByMonth:overview}
   </>);
 }
 
