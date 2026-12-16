@@ -889,7 +889,7 @@ function Landing({onStart,onSignIn}){
     ['How does the free month work?',`Every new company account gets ${CFG.trialDays||30} days of full access, with every feature. No credit card is needed to start. Pick a plan any time before the trial ends; your data stays exactly where it is.`],
     ['Is it only for accounting?','It’s built for month-end close first. Any team with work that repeats every month, such as payroll, compliance checks or client reporting, can use it too, each as its own entity.'],
     ['Do you charge per user?','No. You pay one price for the whole team. Plans differ only by how many entities and people you have, and every feature is in every plan.'],
-    ['What counts as an entity?','Each company you close books for: your company, a subsidiary or, for firms, a client. Every entity gets its own checklist, categories and people, and you choose who can see each one.'],
+    ['What counts as an entity?','Whatever you want a separate checklist for: a department (Finance, Payroll, HR), a company in your group, or, for firms, a client. Every entity gets its own checklist, categories and people, and you choose who can see each one.'],
     ['Can I add people who don’t need a login?','Yes. Add anyone just to assign them tasks, and invite them to sign in later. Only people with an email count toward your plan.'],
     ['What happens if I don’t subscribe?','Your account becomes read-only. Nothing is deleted, you can still view and export everything, and you can subscribe whenever you’re ready.'],
     ['Can I cancel any time?','Yes. Plans are month-to-month, or yearly with one month free. Cancel whenever you like and keep access until the end of your billing period.'],
@@ -1329,7 +1329,7 @@ function SetupWizard({user,onDone,onCancel,onSignOut}){
                 ))}
               </div>
             </div>
-            {useCase&&<Field label="Your first entity" hint="Usually your company itself. Leave blank to use the company name. Add subsidiaries or clients later in Settings → Entities.">
+            {useCase&&<Field label="Your first entity" hint="Your company, or a department like Finance. Leave blank to use the company name. Add more departments, companies or clients later in Settings → Entities.">
               <input className="input" value={deptName} onChange={e=>{deptTouched.current=true;setDeptName(e.target.value);}} placeholder={name.trim()||'e.g. Acme Inc.'}/>
             </Field>}
           </div>
@@ -1715,7 +1715,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
   // ── Tour steps ─────────────────────────────────────────────────────────────
   const tourSteps=[
     {icon:'sparkle',title:`Welcome to ${org.name}!`,body:'This one-minute tour shows you how MonthBase works. Use the arrow keys or the buttons below — press Esc to leave at any time.'},
-    {target:'dept',title:'Entities',body:`You’re in ${dept?dept.name:'your first entity'}. Each entity, a company in your group or a client, has its own checklist, categories and people. Switch entities here${isAdmin?'; add more in Settings → Entities':''}.`},
+    {target:'dept',title:'Entities',body:`You’re in ${dept?dept.name:'your first entity'}. Each entity, a department, a company in your group or a client, has its own checklist, categories and people. Switch entities here${isAdmin?'; add more in Settings → Entities':''}.`},
     {target:'month',title:'Every month is its own checklist',body:org.deadlineMode==='next'?`You’re looking at the month you are closing. Its deadlines fall in the following month — e.g. closing ${MONTHS[mi]}, due in ${MONTHS[dl.m]}. Use the arrows, or tap the month to jump anywhere.`:'Each month gets a fresh copy of your checklist. Use the arrows, or tap the month to jump anywhere — past months keep their history.'},
     {target:'add-task',title:'Add a task once — it repeats monthly',body:'Give it a name, an owner, an optional reviewer and a due day. New months copy your task list automatically.'},
     {target:'list',title:'Work through the checklist',body:'Tick the box to complete a task. Open Status for reviewer sign-off, completion dates, a one-off deadline change or notes.'},
@@ -3110,13 +3110,13 @@ function DepartmentSettings({orgId,depts,deptId,switchDept,isAdmin,limits,conf,m
     {isAdmin&&<div className="card card-pad stack">
       <div className="row wrap">
         <div className="grow"><div className="card-title">Add an entity</div>
-          <div className="card-sub">A company in your group or, for firms, a client. Each entity gets its own checklist, categories and people.</div></div>
+          <div className="card-sub">A department, a company in your group or, for firms, a client. Each entity gets its own checklist, categories and people.</div></div>
         <span className="chip chip-blue">{depts.length} of {max==null?'unlimited':max} used</span>
       </div>
       {full
         ?<div className="info-box row wrap"><span className="grow">Your plan includes {max} {max>1?'entities':'entity'}. Upgrade to add more.</span><button className="btn btn-primary btn-sm" onClick={openBilling}>See plans</button></div>
         :<>
-          <div className="row"><input ref={inputRef} className="input" value={name} onChange={e=>setName(e.target.value)} placeholder="Entity name, e.g. Acme UK Ltd or a client name" onKeyDown={e=>e.key==='Enter'&&add()} aria-label="New entity name"/><button className="btn btn-primary" onClick={()=>add()} disabled={busy}><Icon name="plus" size={16}/>Add entity</button></div>
+          <div className="row"><input ref={inputRef} className="input" value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. Payroll, Acme UK Ltd or a client name" onKeyDown={e=>e.key==='Enter'&&add()} aria-label="New entity name"/><button className="btn btn-primary" onClick={()=>add()} disabled={busy}><Icon name="plus" size={16}/>Add entity</button></div>
         </>}
     </div>}
     <div className="card card-pad stack">
@@ -3325,7 +3325,7 @@ function HelpCenter({org,onClose,onTour}){
     ['users','Team, roles and invites','Add people from the Team page. With an email they get an invite link — or they can simply sign up with that email and join automatically. Without an email they can still be assigned tasks. Admins see every entity and manage the team, company settings and billing.'],
     ['calendar','Time off','Plan holidays and sick days in Time off. Anyone can request days off; owners and admins approve them (what they add is approved straight away). Pick a backup to cover your close tasks: tasks due while you’re away show an “Away” warning on the checklist. Working days exclude weekends and your company holidays.'],
     ['flag','Goals','Add weekly and monthly goals in Goals and tick them off as you go. Unfinished goals can be carried over to the next week or month. Only you and your owners and admins can see your goals; owners and admins see the whole team’s and can add goals for anyone.'],
-    ['grid','Entities','An entity is each company you close the books for: your company, a subsidiary or, for firms, a client. Each has its own checklist, categories and people. Switch entities from the top-left menu. Admins add entities in Settings → Entities and choose which entities each member can see on the Team page.'],
+    ['grid','Entities','An entity is anything that needs its own checklist: a department, a company in your group or, for firms, a client. Each has its own checklist, categories and people. Switch entities from the top-left menu. Admins add entities in Settings → Entities and choose which entities each member can see on the Team page.'],
     ['download','Exporting','Use Export (on the checklist or in Settings → Workspace) to download the month plus a full-year summary as an Excel workbook.'],
     ['card','Trial and billing',`Every company account starts with ${CFG.trialDays||30} days free. Choose a plan in Settings → Plan & billing. If the trial ends without a plan, the account turns read-only — nothing is deleted.`],
   ];
