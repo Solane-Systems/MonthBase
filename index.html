@@ -138,6 +138,18 @@
     .demo-bar button:hover{background:rgba(255,255,255,.14)}
     .demo-chip{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--violet-ink);background:var(--violet-50);padding:4px 8px;border-radius:6px}
     .bottom-nav{display:none}
+    .learn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+    .learn-card{padding:16px;text-align:left;cursor:pointer;border:1px solid var(--line);display:flex;flex-direction:column;justify-content:space-between;transition:border-color .15s,transform .15s}
+    .learn-card:hover{border-color:var(--blue);transform:translateY(-1px)}
+    .learn-ic{width:34px;height:34px;border-radius:10px;background:var(--blue-50);color:var(--blue);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+    .learn-card.done .learn-ic{background:#ECFDF3;color:var(--ok)}
+    .learn-steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px;font-size:14.5px;line-height:1.5}
+    .learn-steps li::marker{color:var(--blue);font-weight:700}
+    .learn-video{position:relative;padding-top:56.25%;border-radius:12px;overflow:hidden;background:#0B1220;margin-bottom:16px}
+    .learn-video iframe,.learn-video video{position:absolute;inset:0;width:100%;height:100%;border:0}
+    .terms{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:0 24px}
+    .terms>div{padding:12px 4px;border-bottom:1px solid var(--line-2)}.terms dt{font-weight:700;color:var(--ink);margin-bottom:3px}.terms dd{margin:0;color:var(--muted);font-size:13.5px;line-height:1.45}
+    .roles-tbl td:not(:first-child),.roles-tbl th:not(:first-child){text-align:center}.roles-tbl td.yes{color:var(--ok);font-weight:800}.roles-tbl td.no{color:var(--faint)}
     .mgr-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-bottom:16px}
     .mgr-card{padding:16px;text-align:left;cursor:pointer;border:1px solid var(--line);transition:border-color .15s}
     .mgr-card:hover{border-color:var(--blue)}.mgr-card.on{border-color:var(--blue);box-shadow:0 0 0 3px rgba(17,112,243,.15)}
@@ -1766,9 +1778,10 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
               </button>
             )}
             <Menu button={(t)=><button data-tour="help" className="icon-btn" onClick={t} aria-label="Help"><Icon name="help" size={20}/></button>}>
+              <button className="menu-item" onClick={()=>setView('learn')}><Icon name="book" size={16}/>Learn: lessons & key terms</button>
               <button className="menu-item" onClick={openTour}><Icon name="play" size={16}/>Take the guided tour</button>
               <button className="menu-item" onClick={()=>{setGsHidden(false);prefs.set('gs:'+orgId,false);setView('checklist');}}><Icon name="flag" size={16}/>Getting started checklist</button>
-              <button className="menu-item" onClick={()=>setHelp(true)}><Icon name="book" size={16}/>Help & how-to guides</button>
+              <button className="menu-item" onClick={()=>setHelp(true)}><Icon name="help" size={16}/>Help & how-to guides</button>
               <button className="menu-item" onClick={onReplayIntro}><Icon name="sparkle" size={16}/>Replay intro</button>
               {CFG.supportEmail&&<><div className="menu-sep"/><a className="menu-item" href={`mailto:${CFG.supportEmail}`}><Icon name="mail" size={16}/>Contact support</a></>}
             </Menu>
@@ -1863,6 +1876,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
         {view==='dashboard'&&<Dashboard org={org} tasks={tasks} tasksFor={tasksFor} mtasks={mtasks} statuses={statuses} year={year} mi={mi} members={deptMembers}
           depts={visibleDepts} allTasks={allTasks} conf={conf} deptId={deptId} onPickDept={id=>{switchDept(id);setView('checklist');}} byId={byId} cats={cfg.cats} holidays={holidays} getSt={getSt} effD={effD} stateOf={stateOf} today={today} counts={counts} pct={pct} goMonth={(m)=>{goMonth(year,m);setView('checklist');}} onStatus={setStatusTask}/>}
         {view==='timeoff'&&<TimeOffView orgId={orgId} members={members} me={me} isAdmin={isAdmin} byId={byId} holidays={holidays} today={today} guard={guard} onChanged={()=>setOffVer(v=>v+1)}/>}
+        {view==='learn'&&<LearnView me={me} isAdmin={isAdmin} goTo={(v,t)=>{if(t)setSettingsTab(t);setView(v);window.scrollTo(0,0);}}/>}
         {view==='goals'&&<GoalsView orgId={orgId} members={members} me={me} isAdmin={isAdmin} byId={byId} today={today} guard={guard}/>}
         {view==='team'&&<TeamView org={org} members={members} depts={depts} deptId={deptId} me={me} isAdmin={isAdmin} ro={ro} seatsUsed={seatsUsed} seatMax={seatMax} tasks={tasks} reload={()=>loadAll(year)} openBilling={()=>{setSettingsTab('billing');setView('settings');}} guard={guard}/>}
         {view==='settings'&&<SettingsView tab={settingsTab} setTab={setSettingsTab} org={org} setOrg={setOrg} user={user} me={me} isAdmin={isAdmin} ro={ro} acc={acc} cfg={cfg} saveCfg={saveCfg} tpl={tpl} mtasks={mtasks} setMtasks={setMtasks} year={year} orgId={orgId}
@@ -1880,7 +1894,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
       {editTask!==null&&<TaskModal task={editTask||null} members={deptMembers} me={me} cats={cfg.cats} defaultCat={fCat!=='All'?fCat:''} org={org} mi={mi} year={year} dl={dl} holidays={holidays} skipW={skipW} scope={scope} setScope={setScope}
         onClose={()=>setEditTask(null)} onSave={saveTask} onDelete={deleteTask} addCategory={async name=>{if(!cfg.cats.some(c=>c.name===name))await saveCfg('cats',[...cfg.cats,{name,color:CAT_COLORS[cfg.cats.length%CAT_COLORS.length]}]);}}/>}
       {monthPick&&<MonthPicker year={year} mi={mi} mode={org.deadlineMode} onClose={()=>setMonthPick(false)} onPick={(y,m)=>{goMonth(y,m);setMonthPick(false);}}/>}
-      {help&&<HelpCenter org={org} onClose={()=>setHelp(false)} onTour={()=>{setHelp(false);openTour();}}/>}
+      {help&&<HelpCenter org={org} onClose={()=>setHelp(false)} onTour={()=>{setHelp(false);openTour();}} onLearn={()=>{setHelp(false);setView('learn');}}/>}
       {paywall&&<Paywall acc={acc} isAdmin={isAdmin} org={org} fits={planFits(depts.length,seatsUsed)} onClose={()=>setPaywall(false)} choosePlan={choosePlan}/>}
       {tour&&<Tour steps={tourSteps} onClose={closeTour}/>}
     </div>
@@ -3314,7 +3328,196 @@ function Paywall({acc,isAdmin,org,onClose,choosePlan,fits}){
     </Modal>
   );
 }
-function HelpCenter({org,onClose,onTour}){
+// ── Learn: lessons, key terms and roles ──────────────────────────────────────
+// Each lesson: [id, icon, title, minutes, who ('all'|'admin'), summary, steps[], try: [view, settingsTab?, label]]
+const LESSONS=[
+  ['basics','list','Your monthly close in 2 minutes',2,'all','What the checklist is and how months work.',[
+    'Each month has its own checklist. Pick the month at the top of the Checklist with the arrows or the month name.',
+    '“Closing November, due in December” means you’re closing November’s books and the tasks are due in December. Your company chooses this in Settings.',
+    'When a new month starts, MonthBase copies the task list into it. Past months keep their tasks, owners and statuses exactly as they were.',
+    'The numbers at the top show how many tasks are done, in review, in progress, overdue and still to do.',
+  ],['checklist',null,'Open the checklist']],
+  ['done','check','Mark your task done',2,'all','Finish your part and send it for review.',[
+    'Use the “Everyone” filter and choose My tasks to see only yours.',
+    'Click Mark done on the task (or tick its checkbox). The completion date is filled in for you.',
+    'If the task has a reviewer, it now shows “In review” until they approve it. If not, it’s done.',
+    'Clicked by mistake? Untick the checkbox to undo it.',
+    'Open Details to add a note, change the completion date or see the task’s history.',
+  ],['checklist',null,'Find my tasks']],
+  ['review','users','Review someone’s work',2,'all','Approve a task, or send it back with a reason.',[
+    'Tasks you review show Approve and Send back buttons once the owner has marked them done.',
+    'Approve signs the task off: it turns green and counts as done.',
+    'Send back returns it to the owner. You must write a reason, and the owner sees it on the task and in their email.',
+    'Nobody can approve their own work, not even an admin. Every step is saved in the task’s history.',
+  ],['checklist',null,'Open the checklist']],
+  ['email','mail','Act straight from your email',1,'all','Use the buttons in your daily reminder, without signing in.',[
+    'On weekdays you get one email listing what’s due today or tomorrow, what’s overdue, and what’s waiting for your review. No email when nothing needs you.',
+    'Tap Mark done, Approve or Send back in the email. A MonthBase page opens: tap once more to confirm.',
+    'The buttons only work for you and expire after 14 days.',
+    'Turn the emails off in Settings → Account, or with the link at the bottom of any email.',
+  ],['settings','account','Open my email settings']],
+  ['timeoff','calendar','Request time off',1,'all','Tell the team when you’re away and who covers for you.',[
+    'Open Time off and click Request time off.',
+    'Pick the type (vacation, sick, personal, other) and your first and last day. It counts working days for you.',
+    'Choose a backup: tasks due while you’re away show an “Away · backup” warning on the checklist.',
+    'An owner or admin approves it. Until then it shows dashed on the calendar.',
+  ],['timeoff',null,'Open Time off']],
+  ['goals','flag','Set your weekly and monthly goals',1,'all','Keep a short list of what you want to get done.',[
+    'Open Goals and choose Weekly or Monthly.',
+    'Type a goal and press Enter. Tick it off when it’s done; click its text to edit it.',
+    'Unfinished goals can be carried over to the next week or month with one click.',
+    'Only you and your owners and admins can see your goals.',
+  ],['goals',null,'Open Goals']],
+  ['build','plus','Build your checklist',4,'admin','Add tasks, owners, reviewers and deadlines.',[
+    'Click Add task. Give it a name, a category, an owner and (for sign-off) a reviewer.',
+    'Set the deadline as a day of the month (e.g. the 5th) or a working day (e.g. the 3rd working day).',
+    'Use Repeats for tasks that aren’t monthly: quarterly, once a year, or chosen months.',
+    'Already have the checklist in Excel? Use Import: MonthBase maps your columns. Or try Guided setup.',
+    'When you edit a task, choose whether it applies from this month on, or only this month. Earlier months never change.',
+  ],['checklist',null,'Open the checklist']],
+  ['deadlines','alert','Deadlines, weekends and holidays',2,'admin','How due dates move, and what overdue and late mean.',[
+    'A deadline that lands on a weekend or company holiday moves to the next working day. The task shows “moved from 5th”.',
+    'Add your company holidays in Settings → Holidays. They also count for working-day deadlines and time off.',
+    'Overdue: the deadline has passed and the task isn’t done. Late: it was done, but after the deadline.',
+    'You can change one month’s deadline for a single task in its Details without changing other months.',
+  ],['settings','holidays','Open Holidays']],
+  ['team','users','Invite your team and set roles',2,'admin','Add people and choose what they can do.',[
+    'Open Team and click Add person. With an email they get an invite; without one they can still be assigned tasks.',
+    'Choose a role: Admin (manages everything) or Member (works on their own tasks).',
+    'Choose which entities each member can see. Admins see all of them.',
+    'Your plan sets how many people can sign in. Team shows how many seats are used.',
+  ],['team',null,'Open Team']],
+  ['entities','grid','Entities: departments and companies',2,'admin','Give each department, company or client its own checklist.',[
+    'An entity is anything that needs its own checklist: a department (Finance, Payroll), a company in your group, or a client.',
+    'Add entities in Settings → Entities. Each one gets its own tasks, categories and people.',
+    'Switch between entities with the menu at the top left.',
+    'The Dashboard shows all entities side by side, so you can see which one is behind.',
+  ],['settings','departments','Open Entities']],
+  ['track','chart','Track the close on the Dashboard',2,'admin','See who’s behind before it’s late.',[
+    'Overview: completion, on-time rate, overdue tasks, and the whole year at a glance.',
+    'Manager view: a card per person, and a table of each person’s tasks with status, reviewer, completion date and notes.',
+    'Team by month: every person’s progress for every month of the year. Tap a cell to open that month.',
+    'On Mondays, owners and admins also get a summary email of the current close.',
+  ],['dashboard',null,'Open the Dashboard']],
+  ['approve','calendar','Approve time off and guide goals',1,'admin','Handle requests and see everyone’s goals.',[
+    'Requests waiting for you appear at the top of Time off, and as a number on the tab. Approve or decline them.',
+    'Time off you add for someone is approved straight away.',
+    'In Goals you see every person’s goals and can add goals for them.',
+  ],['timeoff',null,'Open Time off']],
+  ['export','download','Export for your auditor',1,'admin','Hand over the month as an Excel file.',[
+    'Click Export on the checklist to download the month and a full-year summary as an Excel workbook.',
+    'It includes owners, reviewers, deadlines, completion dates and notes.',
+    'Each task’s history (who did what, and when) is kept in MonthBase for every month.',
+  ],['checklist',null,'Open the checklist']],
+];
+const TERMS=[
+  ['Close','The work to finish a month’s books: reconciliations, accruals, reports and reviews. MonthBase gives each month its own checklist.'],
+  ['Closing month / due month','The month you’re closing, and the month its tasks are due. With “following month” deadlines, closing November means tasks are due in December.'],
+  ['Entity','Anything that needs its own checklist: a department, a company in your group, or a client. Each entity has its own tasks, categories and people.'],
+  ['Category','A group of related tasks, like Cash & Banking or Payroll. Used to sort the checklist and the dashboard.'],
+  ['Task owner','The person responsible for doing a task and marking it done. (Not the same as the Owner role.)'],
+  ['Reviewer','The person who checks a task after its owner marks it done, and approves it or sends it back.'],
+  ['Sign-off','The two steps of a task: the owner marks it done, then the reviewer approves it.'],
+  ['In review','The owner has marked the task done; it’s waiting for the reviewer.'],
+  ['Sent back','The reviewer returned the task to its owner, with a reason.'],
+  ['Working day','A weekday that isn’t a company holiday. “3rd working day” means the third such day of the month.'],
+  ['Moved deadline','A deadline on a weekend or holiday moves to the next working day. The task shows where it moved from.'],
+  ['Overdue','The deadline has passed and the task isn’t done yet.'],
+  ['Late','The task was done, but after its deadline.'],
+  ['On-time rate','Of the tasks that are finished or already due, the share finished by the deadline.'],
+  ['Repeats','How often a task appears: every month, quarterly, once a year, or chosen months.'],
+  ['Owner (role)','The one person who created the company account. Same access as an admin, and the only one who can delete the company.'],
+  ['Admin','A manager who sees every entity and manages tasks, the team, settings, billing and approvals.'],
+  ['Member','A team member who works on their tasks in the entities they’re given, requests time off and keeps their own goals.'],
+  ['Seat','A person who can sign in. Your plan sets how many seats you have. People without an email don’t use a seat.'],
+  ['Backup','The person who covers your close tasks while you’re away.'],
+  ['Read-only','What happens when the trial ends without a plan: everything stays, but nothing can be changed until you choose a plan.'],
+];
+const ROLE_ROWS=[
+  ['See the checklist and dashboard','all entities','all entities','their entities'],
+  ['Add, edit and delete tasks and categories','✓','✓','—'],
+  ['Mark their own tasks done','✓','✓','✓'],
+  ['Approve or send back tasks they review','✓','✓','✓'],
+  ['Approve their own work','—','—','—'],
+  ['Invite people, set roles and entity access','✓','✓','—'],
+  ['Approve time off','✓','✓','request only'],
+  ['Goals','everyone’s','everyone’s','their own'],
+  ['Billing and company settings','✓','✓','—'],
+  ['Delete the company account','✓','—','—'],
+];
+// A tutorial video URL (YouTube, Loom, Vimeo or .mp4) set in config.js → tutorialVideos.
+function videoEmbed(url){
+  if(!url)return null;
+  let m=url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([\w-]{6,})/);if(m)return{src:`https://www.youtube-nocookie.com/embed/${m[1]}`};
+  m=url.match(/loom\.com\/(?:share|embed)\/([\w-]+)/);if(m)return{src:`https://www.loom.com/embed/${m[1]}`};
+  m=url.match(/vimeo\.com\/(?:video\/)?(\d+)/);if(m)return{src:`https://player.vimeo.com/video/${m[1]}`};
+  if(/\.(mp4|webm)(\?|$)/i.test(url))return{video:url};
+  return null;
+}
+function LearnView({me,isAdmin,goTo}){
+  const key='learn:'+(me?.id||'');
+  const [doneIds,setDoneIds]=useState(()=>prefs.get(key,[]));
+  const [tab,setTab]=useState('lessons');const [open,setOpen]=useState(null);const [q,setQ]=useState('');
+  const vids=CFG.tutorialVideos||{};
+  const mark=(id,v=true)=>{const n=v?[...new Set([...doneIds,id])]:doneIds.filter(x=>x!==id);setDoneIds(n);prefs.set(key,n);};
+  const mine=LESSONS.filter(l=>l[4]==='all'||isAdmin);
+  const count=mine.filter(l=>doneIds.includes(l[0])).length;
+  const tracks=[['all','For everyone','The basics every team member needs.'],...(isAdmin?[['admin','For owners and admins','Set up the close and keep the team on track.']]:[])];
+  const lesson=open&&LESSONS.find(l=>l[0]===open);
+  const terms=TERMS.filter(([t,d])=>!q||(t+' '+d).toLowerCase().includes(q.toLowerCase()));
+  return(<>
+    <div className="page-head row wrap" style={{marginBottom:16,gap:12}}>
+      <div className="grow"><h1 style={{fontSize:24,fontWeight:800,letterSpacing:'-.02em',margin:0}}>Learn MonthBase</h1><div className="muted">Short lessons, key terms and who can do what.</div></div>
+      <div className="row" style={{gap:10}}><Ring pct={mine.length?Math.round(count/mine.length*100):0} size={44}/><div style={{fontSize:13}}><b>{count} of {mine.length}</b><div className="faint">lessons done</div></div></div>
+    </div>
+    <div className="seg" style={{marginBottom:16}}>
+      {[['lessons','Lessons'],['terms','Key terms'],['roles','Roles']].map(([k,l])=><button key={k} className={tab===k?'on':''} onClick={()=>setTab(k)}>{l}</button>)}
+    </div>
+    {tab==='lessons'&&tracks.map(([w,t,sub])=>(
+      <div key={w} style={{marginBottom:20}}>
+        <div style={{marginBottom:10}}><div className="card-title">{t}</div><div className="card-sub">{sub}</div></div>
+        <div className="learn-grid">
+          {LESSONS.filter(l=>l[4]===w).map((l,i)=>{const d=doneIds.includes(l[0]);return(
+            <button key={l[0]} className={`card learn-card ${d?'done':''}`} onClick={()=>setOpen(l[0])}>
+              <div className="row" style={{gap:10,alignItems:'flex-start'}}>
+                <span className="learn-ic">{d?<Icon name="check" size={18} stroke={3}/>:<Icon name={l[1]} size={18}/>}</span>
+                <div className="grow" style={{minWidth:0,textAlign:'left'}}><b>{l[2]}</b><div className="muted" style={{fontSize:13,marginTop:2}}>{l[5]}</div></div>
+              </div>
+              <div className="row" style={{marginTop:12,fontSize:12.5,gap:8}}>
+                <span className="faint">Lesson {i+1} · {l[3]} min</span>{vids[l[0]]&&<span className="chip chip-blue"><Icon name="play" size={11}/>Video</span>}
+                <span className="grow"/>{d?<span className="chip chip-ok">Done</span>:<span style={{color:'var(--blue)',fontWeight:700}}>Start →</span>}
+              </div>
+            </button>);})}
+        </div>
+      </div>))}
+    {tab==='terms'&&<div className="card card-pad">
+      <input className="input" placeholder="Search terms…" value={q} onChange={e=>setQ(e.target.value)} style={{marginBottom:8}}/>
+      <dl className="terms">{terms.map(([t,d])=><div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
+      {!terms.length&&<div className="muted" style={{padding:12}}>No term matches “{q}”.</div>}
+    </div>}
+    {tab==='roles'&&<div className="card" style={{overflowX:'auto'}}>
+      <div className="card-pad" style={{paddingBottom:4}}><div className="card-title">Who can do what</div><div className="card-sub">Owners and admins see the same screens. The database enforces these rules, not just the screen.{me&&<> You are {me.role==='owner'?'the owner':me.role==='admin'?'an admin':'a member'}.</>}</div></div>
+      <table className="tbl roles-tbl">
+        <thead><tr><th></th><th>Owner</th><th>Admin</th><th>Member</th></tr></thead>
+        <tbody>{ROLE_ROWS.map(r=><tr key={r[0]}><td>{r[0]}</td>{r.slice(1).map((c,i)=><td key={i} className={c==='✓'?'yes':c==='—'?'no':''}>{c}</td>)}</tr>)}</tbody>
+      </table>
+      <div className="card-pad hint" style={{paddingTop:8}}>There is one owner: whoever created the company account. Add as many admins and members as your plan allows in Team.</div>
+    </div>}
+    {lesson&&(()=>{const v=videoEmbed(vids[lesson[0]]);const list=mine;const idx=list.findIndex(l=>l[0]===lesson[0]);const next=list[idx+1];const d=doneIds.includes(lesson[0]);return(
+      <Modal wide onClose={()=>setOpen(null)} title={lesson[2]} sub={`${lesson[4]==='admin'?'For owners and admins':'For everyone'} · ${lesson[3]} min`}
+        footer={<>
+          <button className="btn btn-outline" onClick={()=>{setOpen(null);goTo(lesson[7][0],lesson[7][1]);}}><Icon name="right" size={15}/>{lesson[7][2]}</button>
+          <div className="grow"/>
+          {d?<button className="btn btn-ghost" onClick={()=>mark(lesson[0],false)}>Mark as not done</button>
+            :<button className="btn btn-primary" onClick={()=>{mark(lesson[0]);next?setOpen(next[0]):setOpen(null);}}><Icon name="check" size={15}/>{next?'Done, next lesson':'Done'}</button>}
+        </>}>
+        {v&&<div className="learn-video">{v.video?<video src={v.video} controls playsInline/>:<iframe src={v.src} title={lesson[2]} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen/>}</div>}
+        <ol className="learn-steps">{lesson[6].map((s,i)=><li key={i}>{s}</li>)}</ol>
+      </Modal>);})()}
+  </>);
+}
+
+function HelpCenter({org,onClose,onTour,onLearn}){
   const topics=[
     ['list','Your monthly checklist','Each month has its own copy of your task list. When a new month starts, MonthBase copies your current task list into it automatically. Past months keep their tasks, owners and statuses exactly as they were — perfect for audits.'],
     ['plus','Adding and editing tasks','Tap “Add task”. Give it a name, category, owner, optional reviewer, start day and due day. When editing, choose whether the change applies to this month and later months, or only this month. Earlier months are never changed.'],
@@ -3331,7 +3534,7 @@ function HelpCenter({org,onClose,onTour}){
   ];
   return(
     <Modal wide onClose={onClose} title="Help & how-to guides" sub="Everything you need to run your month in MonthBase."
-      footer={<>{CFG.supportEmail&&<a className="btn btn-outline" href={`mailto:${CFG.supportEmail}`}><Icon name="mail" size={16}/>Contact support</a>}<button className="btn btn-primary" onClick={onTour}><Icon name="play" size={15}/>Take the guided tour</button></>}>
+      footer={<>{CFG.supportEmail&&<a className="btn btn-outline" href={`mailto:${CFG.supportEmail}`}><Icon name="mail" size={16}/>Contact support</a>}{onLearn&&<button className="btn btn-outline" onClick={onLearn}><Icon name="book" size={15}/>Lessons & key terms</button>}<button className="btn btn-primary" onClick={onTour}><Icon name="play" size={15}/>Take the guided tour</button></>}>
       <div className="faq" style={{margin:0,maxWidth:'none'}}>
         {topics.map(([i,t,b],k)=><details key={t} open={k===0}><summary><span className="row"><Icon name={i} size={18} style={{color:'var(--blue)'}}/>{t}</span><Icon name="down" size={18}/></summary><p>{b}</p></details>)}
       </div>

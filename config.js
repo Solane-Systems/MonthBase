@@ -55,6 +55,12 @@ window.MONTHWISE_CONFIG = {
     'Team time-off calendar with approvals', 'Weekly & monthly goals',
     'Real-time updates for the whole team', 'Works on desktop, tablet and phone',
   ],
+  // Tutorial videos for the Learn page (Help menu → Learn). Paste a YouTube, Loom or Vimeo link
+  // (or an .mp4 URL) next to a lesson to show the video above its steps. Empty = steps only.
+  tutorialVideos: {
+    basics: '', done: '', review: '', email: '', timeoff: '', goals: '',
+    build: '', deadlines: '', team: '', entities: '', track: '', approve: '', export: '',
+  },
   // During the free month the account gets this plan's limits (everything unlocked).
   trialPlan: 'firm',
 
