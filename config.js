@@ -33,19 +33,19 @@ window.MONTHWISE_CONFIG = {
   // Yearly = 10 months (2 months free).
   plans: [
     {
-      id: 'solo', name: 'Solo', monthly: 29, yearly: 290, seats: 5, departments: 1,
-      blurb: 'For a small finance team closing one company.',
-      features: ['1 entity', 'Up to 5 people'],
+      id: 'solo', name: 'Solo', monthly: 29, yearly: 290, seats: 10, departments: 1,
+      blurb: 'For one team or one company.',
+      features: ['1 entity', 'Up to 10 people'],
     },
     {
-      id: 'team', name: 'Team', monthly: 79, yearly: 790, seats: 25, departments: 3, popular: true,
-      blurb: 'For finance teams closing a group of companies.',
-      features: ['Up to 3 entities', 'Up to 25 people', 'All-entities overview'],
+      id: 'team', name: 'Team', monthly: 79, yearly: 790, seats: 30, departments: 3, popular: true,
+      blurb: 'For several departments, or a small group of companies.',
+      features: ['Up to 3 entities', 'Up to 30 people', 'All-entities overview'],
     },
     {
-      id: 'firm', name: 'Firm', monthly: 199, yearly: 1990, seats: 75, departments: 15,
-      blurb: 'For bookkeeping and CPA firms closing for clients.',
-      features: ['Up to 15 client entities', 'Up to 75 people', 'All-clients overview', 'Priority email support'],
+      id: 'firm', name: 'Firm', monthly: 199, yearly: 1990, seats: 50, departments: 5,
+      blurb: 'For larger teams, groups of companies, or firms closing for clients.',
+      features: ['Up to 5 entities', 'Up to 50 people', 'All-entities overview', 'Priority email support'],
     },
   ],
   // Included in every plan (shown under the pricing cards).
