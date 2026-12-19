@@ -421,6 +421,40 @@
     .show-tabs button{display:flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:9px;font-weight:700;font-size:13.5px;color:var(--muted)}
     .show-tabs button.on{background:var(--navy);color:#fff}
     .show-card{animation:fadeUp .35s ease}
+    .show-tabs{max-width:100%;overflow-x:auto;scrollbar-width:none}.show-tabs::-webkit-scrollbar{display:none}.show-tabs button{flex-shrink:0;white-space:nowrap}
+    .show-tabs button{padding:0 11px;font-size:13px;gap:5px}
+    @media (max-width:640px){.show-tabs{align-self:stretch}.show-tabs button{padding:0 10px;font-size:12.5px}}
+    .use-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:26px;text-align:left}
+    .use{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:6px}
+    .use .ic{width:38px;height:38px;border-radius:11px;background:var(--blue-50);color:var(--blue);display:flex;align-items:center;justify-content:center;margin-bottom:4px}
+    .use b{font-size:15px;color:var(--navy)}.use span{color:var(--muted);font-size:13.5px;line-height:1.45}
+    @media (max-width:900px){.use-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    .cant{max-width:760px;margin:28px auto 0;padding:0;overflow:hidden}
+    .cant-hd,.cant-row{display:grid;grid-template-columns:minmax(0,1fr) 96px 96px;align-items:center}
+    .cant-hd{padding:12px 18px;border-bottom:1px solid var(--line);font-weight:700;font-size:13px;color:var(--muted);text-align:center}.cant-hd .mb{color:var(--blue)}
+    .cant-row{padding:13px 18px;border-bottom:1px solid var(--line-2);font-size:15px}.cant-row:last-child{border-bottom:0}
+    .cant-row .t{display:flex;gap:10px;align-items:center;font-weight:600;color:var(--ink)}.cant-row .t svg{color:var(--blue);flex-shrink:0}
+    .cant-row .no{color:var(--faint);text-align:center;display:flex;justify-content:center}.cant-row .yes{color:var(--ok);display:flex;justify-content:center}
+    @media (max-width:640px){.cant-hd,.cant-row{grid-template-columns:minmax(0,1fr) 64px 64px}.cant-row{font-size:13.5px;padding:12px}.cant-row .t svg{display:none}}
+    .mm-from{width:34px;height:34px;border-radius:10px;background:var(--blue-50);color:var(--blue);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .mm-body{padding:6px 18px 12px}
+    .mm-sec{padding:8px 0}.mm-st{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+    .mm-task{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;font-size:13.5px}
+    .mm-task small{display:block;color:var(--muted);font-size:11.5px}
+    .mm-btn{background:var(--blue);color:#fff;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;white-space:nowrap}.mm-btn.alt{background:var(--violet,#7A5AF8)}
+    .mm-tip{display:flex;gap:6px;align-items:center;margin-top:8px;font-size:12px;color:var(--muted);font-weight:600}
+    .mm-monday{display:flex;gap:8px;align-items:flex-start;padding:11px 18px;background:var(--blue-50);color:var(--navy-2);font-size:12.5px}.mm-monday svg{flex-shrink:0;margin-top:2px}
+    .mt-req{display:flex;align-items:center;gap:10px;margin:12px 18px;padding:10px 12px;border:1px solid #FEDF89;background:#FFFAEB;border-radius:12px;font-size:13.5px}
+    .mt-req small{display:block;color:var(--muted);font-size:11.5px}
+    .mt-cal{padding:0 12px 10px;overflow:hidden}
+    .mt-row{display:grid;grid-template-columns:86px repeat(10,minmax(0,1fr));align-items:center;min-height:36px;border-bottom:1px solid var(--line-2);position:relative}
+    .mt-row.hd span{font-size:10px;font-weight:700;color:var(--muted);text-align:center;display:flex;flex-direction:column}.mt-row.hd b{font-size:12px;color:var(--ink)}
+    .mt-row.hd span.now b{color:var(--blue)}
+    .mt-row .nm{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;grid-row:1;grid-column:1}
+    .mt-row .c{grid-row:1;height:100%;border-left:1px solid var(--line-2)}
+    .mt-row .c:nth-child(7),.mt-row .c:nth-child(8),.mt-row .c:nth-child(9),.mt-row .c:nth-child(10),.mt-row .c:nth-child(11),.mt-row .c:nth-child(12){}
+    @media (max-width:640px){.mt-cal{padding:0 8px 10px}.mt-row{grid-template-columns:62px repeat(10,minmax(0,1fr))}.mt-row .nm{font-size:11.5px;gap:4px}.mt-row .nm .avatar{display:none}.mt-row.hd b{font-size:11px}.mt-bar{font-size:10px;padding:0 4px}}
+    .mt-bar{grid-row:1;height:22px;margin:0 2px;border:1px solid;border-left-width:3px;border-radius:6px;font-size:11px;font-weight:700;padding:0 6px;display:flex;align-items:center;overflow:hidden;white-space:nowrap}
     @media (min-width:901px){.show-card{min-height:556px}}
     .show-cap{text-align:center;color:var(--muted);font-size:14px;min-height:40px;padding:0 10px}
     @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -877,32 +911,38 @@ function Landing({onStart,onSignIn}){
   useEffect(()=>{const h=()=>setScrolled(window.scrollY>8);window.addEventListener('scroll',h);return()=>window.removeEventListener('scroll',h);},[]);
   const go=id=>e=>{e.preventDefault();document.getElementById(id)?.scrollIntoView({behavior:'smooth'});};
   const demoUrl='?demo=1';
-  const pains=[
-    ['users','“Who’s doing the bank rec this month?”','Ownership lives in someone’s head, so every close starts with a round of emails.'],
-    ['check','“Is it reviewed, or just done?”','A green cell in a spreadsheet doesn’t tell you whether anyone checked the work.'],
-    ['calendar','“The 5th is a Saturday. So when is it due?”','Close deadlines fall in the next month and dodge weekends and holidays. Spreadsheets don’t know that.'],
+  const uses=[
+    ['chart','Month-end close','Bank recs, accruals, payroll journals, the management pack.'],
+    ['users','Payroll & HR','Timesheets in, payroll run, pension upload, new-starter checks.'],
+    ['shield','Tax & compliance','VAT and sales tax returns, filings, quarterly and yearly deadlines.'],
+    ['building','Client work','Bookkeeping and reporting for every client, each with its own list.'],
+    ['sliders','Operations','Stock counts, inspections, renewals, monthly supplier reviews.'],
   ];
   const features=[
-    ['refresh','Every month keeps its own record','Change next month’s task list without rewriting history. Each past close stays exactly as it happened: owners, due dates and sign-offs.'],
-    ['users','Done, then reviewed','Every task has an owner and, where it matters, a reviewer. You can see at a glance what’s finished and what’s still waiting for sign-off.'],
-    ['calendar','Deadlines that know your calendar','Closing March, due in April. A deadline on a Saturday or a company holiday moves to the next working day automatically.'],
-    ['chart','See who’s behind before it’s late','Overdue tasks, late completions and reviews waiting, plus each person’s workload, all on one screen.'],
-    ['download','Hand your auditor an Excel file','Export any month with tasks, owners, reviewers, statuses and completion dates in one click.'],
-    ['zap','One live list for the whole team','No more “which version is current?”. Everyone works from the same checklist, and people without a login cost nothing.'],
+    ['mail','Stop chasing people','Every weekday morning, each person gets one short email with what’s due, what’s overdue and what’s waiting on them. They tick it off right from the email, without even signing in.'],
+    ['calendar','Vacations don’t derail the month','A shared time-off calendar with approvals. Pick a backup, and any task due while someone’s away is flagged with who’s covering it.'],
+    ['chart','Know who’s behind before it’s late','One dashboard shows the month, the whole year and every person’s progress. On Mondays you get a summary in your inbox.'],
+    ['refresh','Set it up once. Never again.','Next month’s list is ready on the 1st. Quarterly and yearly tasks show up only in the right months. Already in Excel? Import it in minutes.'],
+    ['clock','Deadlines that think for you','“The 3rd working day” or “the 5th, but not on a weekend”: due dates skip weekends and your company holidays on their own.'],
+    ['check','Proof, whenever someone asks','Every month is kept exactly as it happened: who did what, and when. Need a second pair of eyes? Add a reviewer to any task. Export to Excel in one click.'],
   ];
-  const compare=[
-    ['Who owns each task','Whoever remembers','Named owner on every task'],
-    ['Review and sign-off','A colour in a cell','Owner, then reviewer, tracked'],
-    ['Weekends and holidays','Worked out by hand','Deadlines move automatically'],
-    ['Last month’s close','Overwritten or lost in a copy','Kept exactly as it happened'],
-    ['What’s late right now','Scroll and guess','One dashboard, live'],
+  const cant=[
+    ['Emails each person when their task is due','mail'],
+    ['Lets them tick it off from their inbox','check'],
+    ['Knows who’s on vacation, and who’s covering','calendar'],
+    ['Moves a deadline off a Saturday or holiday by itself','clock'],
+    ['Has next month’s list ready on the 1st','refresh'],
+    ['Shows quarterly tasks only in the right months','layers'],
+    ['Tells you who changed what, and when','list'],
+    ['Works on a phone without pinching and zooming','zap'],
   ];
   const faqs=[
-    ['How is this different from a spreadsheet or Asana?','A spreadsheet doesn’t know who signed off or when a close deadline really falls. General task apps can repeat a task, but they don’t keep each month as its own record or understand “due on day 3 of the next month”. MonthBase is built around exactly that.'],
+    ['How is this different from a spreadsheet or Asana?','A spreadsheet can list the tasks, but it won’t remind anyone, doesn’t know who’s on vacation, and gets overwritten every month. General task apps can repeat a task, but they don’t keep each month as its own record or understand “the 3rd working day of next month”. MonthBase does all of that, and nothing you don’t need.'],
     ['How does the free month work?',`Every new company account gets ${CFG.trialDays||30} days of full access, with every feature. No credit card is needed to start. Pick a plan any time before the trial ends; your data stays exactly where it is.`],
-    ['Is it only for accounting?','It’s built for month-end close first. Any team with work that repeats every month, such as payroll, compliance checks or client reporting, can use it too, each as its own entity.'],
+    ['Is it only for accounting?','No. It was built inside a real month-end close, so it handles the hard deadline rules accountants need. But any team with work that repeats every month uses it the same way: payroll, HR, compliance, client reporting, operations. Give each team or company its own entity.'],
     ['Do you charge per user?','No. You pay one price for the whole team. Plans differ only by how many entities and people you have, and every feature is in every plan.'],
     ['What counts as an entity?','Whatever you want a separate checklist for: a department (Finance, Payroll, HR), a company in your group, or, for firms, a client. Every entity gets its own checklist, categories and people, and you choose who can see each one.'],
+    ['Does every task need a reviewer?','No. A task can simply have an owner who ticks it off. Add a reviewer only where a second check matters; MonthBase then tracks the sign-off for you.'],
     ['Can I add people who don’t need a login?','Yes. Add anyone just to assign them tasks, and invite them to sign in later. Only people with an email count toward your plan.'],
     ['What happens if I don’t subscribe?','Your account becomes read-only. Nothing is deleted, you can still view and export everything, and you can subscribe whenever you’re ready.'],
     ['Can I cancel any time?','Yes. Plans are month-to-month, or yearly with one month free. Cancel whenever you like and keep access until the end of your billing period.'],
@@ -924,9 +964,9 @@ function Landing({onStart,onSignIn}){
       <header className="lp-hero">
         <div className="lp-wrap">
           <div>
-            <span className="eyebrow"><Icon name="sparkle" size={15}/>Your first month is free</span>
-            <h1>Month-end close, under control.<br/><em>On time, every month.</em></h1>
-            <p className="lead">Replace the close checklist in Excel with one live tracker your finance team works from. Every task has an owner, a reviewer and a deadline that already knows about weekends, holidays and closing into next month.</p>
+            <span className="eyebrow"><Icon name="sparkle" size={15}/>For every task your team repeats each month</span>
+            <h1>Monthly work, under control.<br/><em>On time, every month.</em></h1>
+            <p className="lead">The month-end close, payroll, filings, client reports: MonthBase gives every recurring task an owner and a deadline, reminds people by email before it slips, and shows you who’s behind, so you never have to chase anyone again.</p>
             <div className="lp-cta">
               <button className="btn btn-primary btn-lg" onClick={onStart}>Start your free month <Icon name="right" size={18}/></button>
               <a className="btn btn-outline btn-lg" href={demoUrl}>Try the live demo</a>
@@ -939,9 +979,10 @@ function Landing({onStart,onSignIn}){
 
       <section className="lp-section alt" style={{padding:'48px 0'}}>
         <div className="lp-wrap center" style={{textAlign:'center'}}>
-          <div className="lp-h2" style={{fontSize:30}}>If your close lives in a spreadsheet, you’ve heard these.</div>
-          <div className="feat-grid" style={{marginTop:28,textAlign:'left'}}>
-            {pains.map(([i,t,d])=><div className="feat" key={t}><div className="ic"><Icon name={i} size={22}/></div><h3>{t}</h3><p>{d}</p></div>)}
+          <div className="lp-h2" style={{fontSize:30}}>One place for everything your team repeats each month</div>
+          <p className="lp-sub center">Built inside a real month-end close. Works for any monthly routine.</p>
+          <div className="use-grid">
+            {uses.map(([i,t,d])=><div className="use" key={t}><div className="ic"><Icon name={i} size={20}/></div><b>{t}</b><span>{d}</span></div>)}
           </div>
         </div>
       </section>
@@ -949,8 +990,8 @@ function Landing({onStart,onSignIn}){
       <section className="lp-section" id="features">
         <div className="lp-wrap">
           <div className="center" style={{textAlign:'center'}}>
-            <div className="lp-h2">Built for how close actually works</div>
-            <p className="lp-sub center">General task apps don’t know what “due on day 3 of next month” means. MonthBase does.</p>
+            <div className="lp-h2">The month runs itself. You just watch it close.</div>
+            <p className="lp-sub center">MonthBase does the reminding, the deadline maths and the record-keeping, so your team just does the work.</p>
           </div>
           <div className="feat-grid">
             {features.map(([i,t,d])=><div className="feat" key={t}><div className="ic"><Icon name={i} size={22}/></div><h3>{t}</h3><p>{d}</p></div>)}
@@ -961,19 +1002,12 @@ function Landing({onStart,onSignIn}){
       <section className="lp-section alt" id="compare">
         <div className="lp-wrap">
           <div className="center" style={{textAlign:'center'}}>
-            <div className="lp-h2">The same close, without the spreadsheet</div>
+            <div className="lp-h2">Things your spreadsheet will never do</div>
+            <p className="lp-sub center">A spreadsheet is a great list. It just can’t follow up for you.</p>
           </div>
-          <div className="card" style={{maxWidth:820,margin:'28px auto 0',overflow:'hidden',padding:0}}>
-            <div style={{display:'grid',gridTemplateColumns:'minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.1fr)',fontSize:'clamp(13px,3.4vw,15px)'}}>
-              <div style={{padding:'14px clamp(10px,2.6vw,18px)',fontWeight:700,borderBottom:'1px solid var(--line)'}}></div>
-              <div style={{padding:'14px clamp(10px,2.6vw,18px)',fontWeight:700,color:'var(--muted)',borderBottom:'1px solid var(--line)'}}>Spreadsheet</div>
-              <div style={{padding:'14px clamp(10px,2.6vw,18px)',fontWeight:700,color:'var(--blue)',borderBottom:'1px solid var(--line)'}}>MonthBase</div>
-              {compare.map(([a,b,c])=><React.Fragment key={a}>
-                <div style={{padding:'14px clamp(10px,2.6vw,18px)',fontWeight:600,borderBottom:'1px solid var(--line)'}}>{a}</div>
-                <div style={{padding:'14px clamp(10px,2.6vw,18px)',color:'var(--muted)',borderBottom:'1px solid var(--line)'}}>{b}</div>
-                <div style={{padding:'14px clamp(10px,2.6vw,18px)',borderBottom:'1px solid var(--line)',display:'flex',gap:8,alignItems:'flex-start'}}><span style={{color:'var(--ok)',flexShrink:0,marginTop:2}}><Icon name="check" size={16}/></span>{c}</div>
-              </React.Fragment>)}
-            </div>
+          <div className="cant card">
+            <div className="cant-hd"><span/><span>Spreadsheet</span><span className="mb">MonthBase</span></div>
+            {cant.map(([t,i])=><div className="cant-row" key={t}><span className="t"><Icon name={i} size={16}/>{t}</span><span className="no"><Icon name="x" size={16}/></span><span className="yes"><Icon name="check" size={17} stroke={3}/></span></div>)}
           </div>
         </div>
       </section>
@@ -981,16 +1015,16 @@ function Landing({onStart,onSignIn}){
       <section className="lp-section" id="how">
         <div className="lp-wrap">
           <div className="center" style={{textAlign:'center'}}>
-            <div className="lp-h2">Set up once. Close every month.</div>
-            <p className="lp-sub center">Add your checklist one time. From then on, each new month creates itself.</p>
+            <div className="lp-h2">Set up once. Done every month.</div>
+            <p className="lp-sub center">Add your tasks one time. From then on, each new month creates itself.</p>
           </div>
           <div className="steps3">
-            <div className="step3"><div className="n">1</div><h3>Add your close tasks</h3><p>Enter each recurring task once, grouped by category, with its due day. Choose whether deadlines fall in the same month or the month after.</p></div>
-            <div className="step3"><div className="n">2</div><h3>Assign owners and reviewers</h3><p>Put a name on every task and a second name on the ones that need checking. Invite people now, or add them without a login.</p></div>
-            <div className="step3"><div className="n">3</div><h3>Close, then repeat</h3><p>Your team ticks things off and signs off reviews. You watch what’s late. Next month’s checklist is ready on the 1st.</p></div>
+            <div className="step3"><div className="n">1</div><h3>Add your monthly tasks</h3><p>Type them in, or import the spreadsheet you already have. Give each one a due day, like the 5th or the 3rd working day, and how often it repeats.</p></div>
+            <div className="step3"><div className="n">2</div><h3>Put a name on each task</h3><p>Every task gets an owner. Add a reviewer only where a second check matters. Invite your team, or add people without a login.</p></div>
+            <div className="step3"><div className="n">3</div><h3>Let MonthBase do the chasing</h3><p>People get a reminder each morning and tick tasks off from the email. You watch the dashboard. Next month’s list is ready on the 1st.</p></div>
           </div>
           <div className="center" style={{textAlign:'center',marginTop:28}}>
-            <a className="btn btn-outline btn-lg" href={demoUrl}>See a sample company’s close <Icon name="right" size={18}/></a>
+            <a className="btn btn-outline btn-lg" href={demoUrl}>See a sample company in action <Icon name="right" size={18}/></a>
           </div>
         </div>
       </section>
@@ -1018,8 +1052,8 @@ function Landing({onStart,onSignIn}){
       <section className="lp-section">
         <div className="lp-wrap">
           <div className="cta-band">
-            <h2>Ready to close next month on time?</h2>
-            <p style={{opacity:.85,fontSize:17,margin:'10px auto 26px',maxWidth:520}}>Set it up this week and run your next close from one list. Your first month is free, with no credit card.</p>
+            <h2>Never chase a monthly task again.</h2>
+            <p style={{opacity:.85,fontSize:17,margin:'10px auto 26px',maxWidth:520}}>Set it up this week and let MonthBase do the reminding. Your first month is free, with no credit card.</p>
             <div style={{display:'flex',gap:12,justifyContent:'center',flexWrap:'wrap'}}>
               <button className="btn btn-lg" style={{background:'#fff',color:'var(--navy)'}} onClick={onStart}>Start your free month <Icon name="right" size={18}/></button>
               <a className="btn btn-lg" style={{background:'transparent',color:'#fff',border:'1px solid rgba(255,255,255,.5)'}} href={demoUrl}>Try the live demo</a>
@@ -1060,18 +1094,18 @@ function MockTop({title,sub,pct}){
 function MockChecklist(){
   const groups=[
     ['Cash & Banking','#1170F3','2/2',[
-      ['Bank reconciliations','AK','JM','done','Wed Sep 2',null],
-      ['Credit card reconciliation','RS','AK','done','Thu Sep 3',null]]],
-    ['Payables & Payroll','#12B76A','1/3',[
-      ['Accounts payable cut-off','JM','AK','review','Thu Sep 3',null],
-      ['Payroll journal entry','LT','JM','overdue','Tue Sep 1',null],
-      ['Accrued expenses','RS',null,'pending','Mon Sep 7','moved from 5th · weekend']]],
+      ['Bank reconciliations','AK',null,'done','Wed Sep 2',null],
+      ['Credit card reconciliation','RS',null,'done','Thu Sep 3',null]]],
+    ['Payroll & HR','#12B76A','1/3',[
+      ['Payroll run','JM','AK','review','Thu Sep 3',null],
+      ['Timesheets collected','LT',null,'overdue','Tue Sep 1',null],
+      ['Pension upload','RS',null,'pending','Mon Sep 7','moved from 5th · weekend']]],
     ['Reporting','#7A5AF8','0/1',[
-      ['Management report pack','AK','SC','open','Thu Sep 10',null]]],
+      ['Management report pack','SC',null,'open','Thu Sep 10','away · Jordan covers']]],
   ];
   const chip={done:['chip-ok','Done'],review:['chip-violet','In review'],pending:['chip-warn','In progress'],overdue:['chip-bad','Overdue'],open:['','To do']};
   return(<>
-    <MockTop title="August close" sub="Deadlines in September" pct={82}/>
+    <MockTop title="August checklist" sub="Deadlines in September" pct={82}/>
     {groups.map(([g,c,n,rows])=>(
       <div key={g}>
         <div className="mock-grp"><span className="dot" style={{background:c}}/>{g}<span className="grow"/><span className="faint">{n}</span></div>
@@ -1097,7 +1131,7 @@ function MockDashboard(){
   return(<>
     <MockTop title="Dashboard" sub="August close · 14 of 17 tasks done"/>
     <div className="mock-kpis">
-      {[['On-time rate','94%','var(--ok)'],['Overdue now','1','var(--bad)'],['Awaiting review','1','var(--violet)']].map(([l,v,c])=><div key={l}><span>{l}</span><b style={{color:c}}>{v}</b></div>)}
+      {[['On-time rate','94%','var(--ok)'],['Overdue now','1','var(--bad)'],['Away this week','2','var(--warn)']].map(([l,v,c])=><div key={l}><span>{l}</span><b style={{color:c}}>{v}</b></div>)}
     </div>
     <div style={{padding:'10px 18px 4px'}} className="section-title">2026 at a glance</div>
     <div className="mock-months">{months.map(([m,p,late])=><div key={m}><Ring pct={p} size={40} stroke={4} color={late?'var(--warn)':undefined}/><span>{m}</span><small style={{fontSize:9.5,fontWeight:700,color:late?'var(--warn)':p>=100?'var(--ok)':'var(--blue)'}}>{late?`${late} late`:p>=100?'Closed':'Closing'}</small></div>)}</div>
@@ -1113,12 +1147,12 @@ function MockDashboard(){
   </>);
 }
 function MockDepartments(){
-  const rows=[['Acme Inc.','#1170F3',14,17,0,['AK','JM','RS','LT']],['Acme UK Ltd','#12B76A',9,14,1,['SC','JM']],['Acme GmbH','#F79009',8,8,0,['LT','RS']],['Acme Canada Inc.','#7A5AF8',5,11,0,['SC','AK','RS']]];
+  const rows=[['Finance','#1170F3',14,17,0,['AK','JM','RS']],['Payroll & HR','#12B76A',9,14,1,['LT','JM']],['Acme UK Ltd','#F79009',8,8,0,['SC','RS']],['Acme Canada Inc.','#7A5AF8',5,11,0,['SC','AK']]];
   return(<>
     <div className="mock-hd">
       <img src="assets/logo-mark.png" alt="" style={{height:24}}/>
       <div className="grow"><div className="muted" style={{fontSize:11.5,fontWeight:700}}>ACME INC.</div><div style={{fontWeight:800,fontSize:15}}>All entities</div><div className="muted" style={{fontSize:12}}>August close · one account</div></div>
-      <span className="chip chip-blue"><Icon name="grid" size={13}/>4 entities</span>
+      <span className="chip chip-blue"><Icon name="grid" size={13}/>2 teams · 2 companies</span>
     </div>
     {rows.map(([n,c,d,t,o,ppl])=>{const pct=Math.round(d/t*100);return(
       <div className="mock-row" key={n} style={{padding:'13px 18px'}}>
@@ -1134,11 +1168,47 @@ function MockDepartments(){
     <div className="mock-note"><Icon name="lock" size={14}/>Team members only see the entities they work on. Admins see everything.</div>
   </>);
 }
+function MockEmail(){
+  const sec=(t,c,rows)=>(<div className="mm-sec"><div className="mm-st" style={{color:c}}>{t}</div>
+    {rows.map(([n,d,btn])=><div className="mm-task" key={n}><span className="grow"><b>{n}</b><small>{d}</small></span><span className={`mm-btn ${btn==='Approve'?'alt':''}`}>✓ {btn}</span></div>)}</div>);
+  return(<>
+    <div className="mock-hd">
+      <span className="mm-from"><Icon name="mail" size={18}/></span>
+      <div className="grow" style={{minWidth:0}}><div className="muted" style={{fontSize:11.5,fontWeight:700}}>MONTHBASE REMINDERS · 7:00 AM</div>
+        <div style={{fontWeight:800,fontSize:15}}>Good morning, Lee: 3 things need you</div><div className="muted" style={{fontSize:12}}>Acme Inc. · August checklist</div></div>
+    </div>
+    <div className="mm-body">
+      {sec('Overdue','var(--bad-ink)',[['Timesheets collected','Was due Tue Sep 1','Mark done']])}
+      {sec('Due today','var(--warn-ink)',[['Pension upload','Due Mon Sep 7','Mark done']])}
+      {sec('Waiting for your review','var(--violet-ink)',[['Payroll run','Jordan marked it done','Approve']])}
+      <div className="mm-tip"><Icon name="zap" size={14}/>One tap marks it done. No login needed.</div>
+    </div>
+    <div className="mm-monday"><Icon name="chart" size={15}/><span><b>Every Monday:</b> managers get the week’s summary: what’s open, what’s late and who’s behind.</span></div>
+  </>);
+}
+function MockTimeOff(){
+  const days=['Mo','Tu','We','Th','Fr','Mo','Tu','We','Th','Fr'];
+  const rows=[['AK',null],['JM',[6,9,'Vacation','#067647','#D1FADF']],['RS',[2,3,'Sick','#B42318','#FEE4E2']],['LT',null],['SC',[3,7,'Vacation','#067647','#D1FADF']]];
+  return(<>
+    <MockTop title="Time off" sub="September · who’s away and who’s covering"/>
+    <div className="mt-req"><MockAv i="LT" size={26}/><span className="grow"><b>Lee Torres</b> asked for Sep 17–18<small>Personal · backup Riley Shah</small></span><span className="mm-btn">Approve</span></div>
+    <div className="mt-cal">
+      <div className="mt-row hd"><span/>{days.map((d,i)=><span key={i} className={i===4?'now':''}>{d}<b>{i<5?i+1+6:i+1+8}</b></span>)}</div>
+      {rows.map(([i,bar])=>(<div className="mt-row" key={i}><span className="nm"><MockAv i={i} size={20}/>{MOCK_PEOPLE[i][0].split(' ')[0]}</span>
+        {days.map((_,k)=><span key={k} className="c"/>)}
+        {bar&&<span className="mt-bar" style={{gridColumn:`${bar[0]+1} / ${bar[1]+2}`,background:bar[4],color:bar[3],borderColor:bar[3]}}>{bar[2]}</span>}
+      </div>))}
+    </div>
+    <div className="mock-note"><Icon name="alert" size={14}/>Sam is away when the report pack is due. Jordan is covering it.</div>
+  </>);
+}
 function HeroShowcase(){
   const views=[
-    ['list','Checklist',<MockChecklist/>,'Every task has an owner, a reviewer and a deadline that moves off weekends on its own.'],
-    ['chart','Dashboard',<MockDashboard/>,'See the year, your on-time rate and who needs help at a glance.'],
-    ['grid','Entities',<MockDepartments/>,'Close every company in the group, or every client, from one account.'],
+    ['list','Checklist',<MockChecklist/>,'Every task has an owner and a deadline that moves off weekends on its own.'],
+    ['mail','Reminders',<MockEmail/>,'A short email each morning. People tick tasks off without signing in.'],
+    ['calendar','Time off',<MockTimeOff/>,'See who’s away, approve requests, and know who’s covering their tasks.'],
+    ['chart','Dashboard',<MockDashboard/>,'See the month, the year and who needs help at a glance.'],
+    ['grid','Entities',<MockDepartments/>,'Run each department, company or client as its own list, from one account.'],
   ];
   const [v,setV]=useState(0);const [paused,setPaused]=useState(false);
   useEffect(()=>{if(paused)return;const t=window.setInterval(()=>setV(x=>(x+1)%views.length),6000);return()=>window.clearInterval(t);},[paused]);
@@ -1165,7 +1235,7 @@ function AuthLayout({children}){
         <ul>
           <li><span className="i"><Icon name="sparkle" size={15}/></span><span><b style={{color:'#fff'}}>First month free.</b> Full access, no credit card.</span></li>
           <li><span className="i"><Icon name="refresh" size={15}/></span>Tasks repeat every month automatically.</li>
-          <li><span className="i"><Icon name="users" size={15}/></span>Owners, reviewers and live progress for the whole team.</li>
+          <li><span className="i"><Icon name="mail" size={15}/></span>Email reminders, so nobody has to chase.</li>
           <li><span className="i"><Icon name="calendar" size={15}/></span>Deadlines that skip weekends and holidays.</li>
         </ul>
         <div style={{marginTop:'auto',fontSize:13,opacity:.6}}>© {new Date().getFullYear()} MonthBase</div>
