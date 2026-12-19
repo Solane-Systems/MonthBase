@@ -52,13 +52,16 @@ window.MONTHWISE_CONFIG = {
   everyPlan: [
     'Monthly, quarterly & yearly tasks', 'Owner & reviewer sign-off with full history', 'Working-day, weekend- and holiday-aware deadlines',
     'Daily reminder emails & Monday summary', 'Dashboard with overdue & late tracking', 'Excel import & export',
-    'Team time-off calendar with approvals', 'Weekly & monthly goals',
+    'Team time-off calendar with approvals',
     'Real-time updates for the whole team', 'Works on desktop, tablet and phone',
   ],
+  // Optional features. Goals (weekly/monthly personal goals) is built but switched off.
+  features: { goals: false },
+
   // Tutorial videos for the Learn page (Help menu → Learn). Paste a YouTube, Loom or Vimeo link
   // (or an .mp4 URL) next to a lesson to show the video above its steps. Empty = steps only.
   tutorialVideos: {
-    basics: '', done: '', review: '', email: '', timeoff: '', goals: '',
+    basics: '', done: '', review: '', email: '', timeoff: '',
     build: '', deadlines: '', team: '', entities: '', track: '', approve: '', export: '',
   },
   // During the free month the account gets this plan's limits (everything unlocked).

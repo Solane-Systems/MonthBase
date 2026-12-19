@@ -537,6 +537,7 @@
 <script type="text/babel" data-presets="react">
 const {useState,useEffect,useRef,useMemo,useCallback,useLayoutEffect}=React;
 const CFG=window.MONTHWISE_CONFIG||{};
+const GOALS_ON=!!(CFG.features&&CFG.features.goals);   // Goals is switched off (config.js → features.goals)
 const MW=window.MonthWise;
 const IS_NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 const IS_STANDALONE=IS_NATIVE||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
@@ -1502,7 +1503,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
   const [ready,setReady]=useState(false);
   const start=mship.org.deadlineMode==='next'?shiftMonth(today.getFullYear(),today.getMonth(),-1):{y:today.getFullYear(),m:today.getMonth()};
   const [year,setYear]=useState(start.y);const [mi,setMi]=useState(start.m);
-  const [view,setView]=useState(()=>prefs.get('view:'+orgId,'checklist'));
+  const [view,setView]=useState(()=>{const v=prefs.get('view:'+orgId,'checklist');return v==='goals'&&!GOALS_ON?'checklist':v;});
   const [settingsTab,setSettingsTab]=useState('workspace');
   const [starter,setStarter]=useState(false);const [importing,setImporting]=useState(false);
   const [fCat,setFCat]=useState('All');const [fPerson,setFPerson]=useState('All');const [fState,setFState]=useState('All');
@@ -1745,7 +1746,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
   if(!ready||!dept) return <BootSplash/>;
 
   const offPending=isAdmin?off.filter(t=>t.status==='pending').length:0;
-  const navItems=[['checklist','list','Checklist'],['dashboard','chart','Dashboard'],['timeoff','calendar','Time off'],['goals','flag','Goals'],['team','users','Team'],['settings','sliders','Settings']];
+  const navItems=[['checklist','list','Checklist'],['dashboard','chart','Dashboard'],['timeoff','calendar','Time off'],...(GOALS_ON?[['goals','flag','Goals']]:[]),['team','users','Team'],['settings','sliders','Settings']];
   const trialCls=acc.state==='expired'?'bad':(acc.state==='trial'&&acc.daysLeft<=7)?'warn':'';
   return(
     <div>
@@ -1877,7 +1878,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
           depts={visibleDepts} allTasks={allTasks} conf={conf} deptId={deptId} onPickDept={id=>{switchDept(id);setView('checklist');}} byId={byId} cats={cfg.cats} holidays={holidays} getSt={getSt} effD={effD} stateOf={stateOf} today={today} counts={counts} pct={pct} goMonth={(m)=>{goMonth(year,m);setView('checklist');}} onStatus={setStatusTask}/>}
         {view==='timeoff'&&<TimeOffView orgId={orgId} members={members} me={me} isAdmin={isAdmin} byId={byId} holidays={holidays} today={today} guard={guard} onChanged={()=>setOffVer(v=>v+1)}/>}
         {view==='learn'&&<LearnView me={me} isAdmin={isAdmin} goTo={(v,t)=>{if(t)setSettingsTab(t);setView(v);window.scrollTo(0,0);}}/>}
-        {view==='goals'&&<GoalsView orgId={orgId} members={members} me={me} isAdmin={isAdmin} byId={byId} today={today} guard={guard}/>}
+        {GOALS_ON&&view==='goals'&&<GoalsView orgId={orgId} members={members} me={me} isAdmin={isAdmin} byId={byId} today={today} guard={guard}/>}
         {view==='team'&&<TeamView org={org} members={members} depts={depts} deptId={deptId} me={me} isAdmin={isAdmin} ro={ro} seatsUsed={seatsUsed} seatMax={seatMax} tasks={tasks} reload={()=>loadAll(year)} openBilling={()=>{setSettingsTab('billing');setView('settings');}} guard={guard}/>}
         {view==='settings'&&<SettingsView tab={settingsTab} setTab={setSettingsTab} org={org} setOrg={setOrg} user={user} me={me} isAdmin={isAdmin} ro={ro} acc={acc} cfg={cfg} saveCfg={saveCfg} tpl={tpl} mtasks={mtasks} setMtasks={setMtasks} year={year} orgId={orgId}
           depts={depts} dept={dept} deptId={deptId} switchDept={switchDept} limits={limits} conf={conf} members={members} seatsUsed={seatsUsed} openBilling={()=>setSettingsTab('billing')}
@@ -3362,12 +3363,6 @@ const LESSONS=[
     'Choose a backup: tasks due while you’re away show an “Away · backup” warning on the checklist.',
     'An owner or admin approves it. Until then it shows dashed on the calendar.',
   ],['timeoff',null,'Open Time off']],
-  ['goals','flag','Set your weekly and monthly goals',1,'all','Keep a short list of what you want to get done.',[
-    'Open Goals and choose Weekly or Monthly.',
-    'Type a goal and press Enter. Tick it off when it’s done; click its text to edit it.',
-    'Unfinished goals can be carried over to the next week or month with one click.',
-    'Only you and your owners and admins can see your goals.',
-  ],['goals',null,'Open Goals']],
   ['build','plus','Build your checklist',4,'admin','Add tasks, owners, reviewers and deadlines.',[
     'Click Add task. Give it a name, a category, an owner and (for sign-off) a reviewer.',
     'Set the deadline as a day of the month (e.g. the 5th) or a working day (e.g. the 3rd working day).',
@@ -3399,10 +3394,10 @@ const LESSONS=[
     'Team by month: every person’s progress for every month of the year. Tap a cell to open that month.',
     'On Mondays, owners and admins also get a summary email of the current close.',
   ],['dashboard',null,'Open the Dashboard']],
-  ['approve','calendar','Approve time off and guide goals',1,'admin','Handle requests and see everyone’s goals.',[
+  ['approve','calendar','Approve time off',1,'admin','Handle time-off requests from your team.',[
     'Requests waiting for you appear at the top of Time off, and as a number on the tab. Approve or decline them.',
     'Time off you add for someone is approved straight away.',
-    'In Goals you see every person’s goals and can add goals for them.',
+    'You see everyone’s time off on the calendar, so you can plan the close around who’s away.',
   ],['timeoff',null,'Open Time off']],
   ['export','download','Export for your auditor',1,'admin','Hand over the month as an Excel file.',[
     'Click Export on the checklist to download the month and a full-year summary as an Excel workbook.',
@@ -3428,7 +3423,7 @@ const TERMS=[
   ['Repeats','How often a task appears: every month, quarterly, once a year, or chosen months.'],
   ['Owner (role)','The one person who created the company account. Same access as an admin, and the only one who can delete the company.'],
   ['Admin','A manager who sees every entity and manages tasks, the team, settings, billing and approvals.'],
-  ['Member','A team member who works on their tasks in the entities they’re given, requests time off and keeps their own goals.'],
+  ['Member','A team member who works on their tasks in the entities they’re given, and requests time off.'],
   ['Seat','A person who can sign in. Your plan sets how many seats you have. People without an email don’t use a seat.'],
   ['Backup','The person who covers your close tasks while you’re away.'],
   ['Read-only','What happens when the trial ends without a plan: everything stays, but nothing can be changed until you choose a plan.'],
@@ -3441,7 +3436,6 @@ const ROLE_ROWS=[
   ['Approve their own work','—','—','—'],
   ['Invite people, set roles and entity access','✓','✓','—'],
   ['Approve time off','✓','✓','request only'],
-  ['Goals','everyone’s','everyone’s','their own'],
   ['Billing and company settings','✓','✓','—'],
   ['Delete the company account','✓','—','—'],
 ];
@@ -3527,7 +3521,6 @@ function HelpCenter({org,onClose,onTour,onLearn}){
     ['alert','Overdue vs. late','“Overdue” means the deadline passed and the task still isn’t done. “Late” means it was completed, but after its deadline. The dashboard tracks both, plus your on-time rate.'],
     ['users','Team, roles and invites','Add people from the Team page. With an email they get an invite link — or they can simply sign up with that email and join automatically. Without an email they can still be assigned tasks. Admins see every entity and manage the team, company settings and billing.'],
     ['calendar','Time off','Plan holidays and sick days in Time off. Anyone can request days off; owners and admins approve them (what they add is approved straight away). Pick a backup to cover your close tasks: tasks due while you’re away show an “Away” warning on the checklist. Working days exclude weekends and your company holidays.'],
-    ['flag','Goals','Add weekly and monthly goals in Goals and tick them off as you go. Unfinished goals can be carried over to the next week or month. Only you and your owners and admins can see your goals; owners and admins see the whole team’s and can add goals for anyone.'],
     ['grid','Entities','An entity is anything that needs its own checklist: a department, a company in your group or, for firms, a client. Each has its own checklist, categories and people. Switch entities from the top-left menu. Admins add entities in Settings → Entities and choose which entities each member can see on the Team page.'],
     ['download','Exporting','Use Export (on the checklist or in Settings → Workspace) to download the month plus a full-year summary as an Excel workbook.'],
     ['card','Trial and billing',`Every company account starts with ${CFG.trialDays||30} days free. Choose a plan in Settings → Plan & billing. If the trial ends without a plan, the account turns read-only — nothing is deleted.`],
