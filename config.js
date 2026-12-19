@@ -50,9 +50,9 @@ window.MONTHWISE_CONFIG = {
   ],
   // Included in every plan (shown under the pricing cards).
   everyPlan: [
-    'Monthly, quarterly & yearly tasks', 'Owner & reviewer sign-off with full history', 'Working-day, weekend- and holiday-aware deadlines',
-    'Daily reminder emails & Monday summary', 'Dashboard with overdue & late tracking', 'Excel import & export',
-    'Team time-off calendar with approvals',
+    'Daily reminder emails & Monday summary', 'Tick tasks off straight from email', 'Team time-off calendar with backups',
+    'Monthly, quarterly & yearly tasks', 'Working-day, weekend- and holiday-aware deadlines', 'Dashboard with overdue & late tracking',
+    'Excel import & export', 'Full history, plus optional review sign-off',
     'Real-time updates for the whole team', 'Works on desktop, tablet and phone',
   ],
   // Optional features. Goals (weekly/monthly personal goals) is built but switched off.
