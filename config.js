@@ -39,13 +39,13 @@ window.MONTHWISE_CONFIG = {
       features: ['1 entity', 'Up to 10 people'],
     },
     {
-      id: 'team', name: 'Team', monthly: 59, yearly: 590, seats: 30, departments: 3, popular: true,
+      id: 'team', name: 'Team', monthly: 79, yearly: 790, seats: 30, departments: 3, popular: true,
       blurb: 'For several departments, or a small group of companies.',
       quote: 'Say goodbye to “did you do it yet?” meetings.',
       features: ['Up to 3 entities', 'Up to 30 people', 'All-entities overview for owners'],
     },
     {
-      id: 'firm', name: 'Firm', monthly: 99, yearly: 990, seats: 50, departments: 5,
+      id: 'firm', name: 'Firm', monthly: 199, yearly: 1990, seats: 50, departments: 5,
       blurb: 'For larger teams, groups of companies, or firms closing for clients.',
       quote: 'Cheaper than hiring someone to chase everyone.',
       features: ['Up to 5 entities', 'Up to 50 people', 'All-entities overview', 'Priority email support'],
@@ -79,10 +79,10 @@ window.MONTHWISE_CONFIG = {
   paymentLinks: {   // Stripe TEST links — swap for the live ones before launch
     solo_monthly:  'https://buy.stripe.com/test_8x25kEeaMdjaanKaSacbC06',   // $29 / month
     solo_yearly:   'https://buy.stripe.com/test_9B6dRa5Ega6YbrO3pIcbC07',   // $290 / year
-    team_monthly:  'https://buy.stripe.com/test_00wcN63w8a6Y1Red0icbC08',   // OLD $79 / month — replace with the $59 link
-    team_yearly:   'https://buy.stripe.com/test_14AcN68Qscf62Vi3pIcbC09',   // OLD $790 / year — replace with the $590 link
-    firm_monthly:  'https://buy.stripe.com/test_cNi8wQ9UwfridzW5xQcbC0a',   // OLD $199 / month — replace with the $99 link
-    firm_yearly:   'https://buy.stripe.com/test_cNi9AU2s4cf60Na4tMcbC0b',   // OLD $1,990 / year — replace with the $990 link
+    team_monthly:  'https://buy.stripe.com/test_00wcN63w8a6Y1Red0icbC08',   // $79 / month
+    team_yearly:   'https://buy.stripe.com/test_14AcN68Qscf62Vi3pIcbC09',   // $790 / year
+    firm_monthly:  'https://buy.stripe.com/test_cNi8wQ9UwfridzW5xQcbC0a',   // $199 / month
+    firm_yearly:   'https://buy.stripe.com/test_cNi9AU2s4cf60Na4tMcbC0b',   // $1,990 / year
   },
 
   // Stripe customer portal link (Settings → Billing → "Manage subscription").
