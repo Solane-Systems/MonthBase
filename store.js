@@ -215,6 +215,7 @@
       db.timeOff = [
         off(jamie, 'vacation', 7, 11, 'approved', sam, 'Family trip'),
         off(priya, 'sick', -1, 0, 'approved', alex),
+        off(sam, 'remote', 0, 2, 'approved', null, 'Working from home'),
         off(sam, 'personal', 16, 17, 'pending', null, 'Moving house'),
         off(alex, 'vacation', 22, 26, 'approved', priya),
       ];
