@@ -421,6 +421,14 @@
     .show-tabs button{display:flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:9px;font-weight:700;font-size:13.5px;color:var(--muted)}
     .show-tabs button.on{background:var(--navy);color:#fff}
     .show-card{animation:fadeUp .35s ease}
+    .tpl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+    .tpl-card{display:flex;flex-direction:column;gap:6px;padding:16px;text-align:left;cursor:pointer;border:1px solid var(--line);min-height:170px}
+    .tpl-card:hover{border-color:var(--blue)}
+    .tpl-group{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+    .tpl-task{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line-2);font-size:14px;cursor:pointer}
+    .tpl-task:first-of-type{margin-top:8px}.tpl-task.dup{opacity:.55}
+    .tpl-due{font-size:12.5px;white-space:nowrap}
+    @media (max-width:640px){.tpl-task{flex-wrap:wrap}.tpl-due{width:100%;padding-left:26px;white-space:normal}}
     .plan-quote{font-size:14px;font-style:italic;font-weight:600;color:var(--navy-2);background:var(--blue-50);border-radius:10px;padding:9px 12px;line-height:1.35}
     .show-tabs{max-width:100%;overflow-x:auto;scrollbar-width:none}.show-tabs::-webkit-scrollbar{display:none}.show-tabs button{flex-shrink:0;white-space:nowrap}
     .show-tabs button{padding:0 11px;font-size:13px;gap:5px}
@@ -1577,7 +1585,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
   const [year,setYear]=useState(start.y);const [mi,setMi]=useState(start.m);
   const [view,setView]=useState(()=>{const v=prefs.get('view:'+orgId,'checklist');return v==='goals'&&!GOALS_ON?'checklist':v;});
   const [settingsTab,setSettingsTab]=useState('workspace');
-  const [starter,setStarter]=useState(false);const [importing,setImporting]=useState(false);
+  const [starter,setStarter]=useState(false);const [importing,setImporting]=useState(false);const [tplOpen,setTplOpen]=useState(false);
   const [fCat,setFCat]=useState('All');const [fPerson,setFPerson]=useState('All');const [fState,setFState]=useState('All');
   const [scope,setScope]=useState('forward');
   const [statusTask,setStatusTask]=useState(null);const [editTask,setEditTask]=useState(null);
@@ -1696,7 +1704,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
     const add=newCats.filter(n=>!have.has(n));
     if(add.length)await saveCfg('cats',[...cfg.cats,...add.map((name,i)=>({name,color:CAT_COLORS[(cfg.cats.length+i)%CAT_COLORS.length]}))]);
     if(newTasks.length&&!(await setTasks([...tasks,...newTasks.map(t=>({id:MW.uuid(),ownerId:me?.id||null,reviewerId:null,startDay:1,...t}))],'forward')))return;
-    setStarter(false);
+    setStarter(false);setTplOpen(false);
     ui.toast(newTasks.length?`${newTasks.length} task${newTasks.length>1?'s':''} added — they repeat every month`:`${add.length} categor${add.length>1?'ies':'y'} added`,'success');
   };
   const deleteTask=async(t,sc)=>{
@@ -1904,7 +1912,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
                 </div>
                 <button className="btn btn-outline btn-sm hide-sm" onClick={doExport}><Icon name="download" size={16}/>Export</button>
                 {isAdmin&&<><button className="btn btn-outline btn-sm hide-xs" onClick={()=>guard()&&setImporting(true)}><Icon name="upload" size={16}/>Import</button>
-                <button className="btn btn-outline btn-sm hide-xs" onClick={()=>guard()&&setStarter(true)}><Icon name="sparkle" size={16}/>Guided setup</button>
+                <button className="btn btn-outline btn-sm hide-xs" onClick={()=>guard()&&setTplOpen(true)}><Icon name="layers" size={16}/>Templates</button>
                 <button className="btn btn-primary btn-sm" data-tour="add-task" onClick={()=>guard()&&setEditTask(false)}><Icon name="plus" size={16}/>Add task</button></>}
               </div>
             )}
@@ -1938,7 +1946,8 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
                 <p>Add the tasks your team does every month — like “Bank reconciliation” or “Send client report”. Add each one once and it repeats every month. Already keep your checklist in Excel? Import it. Not sure where to start? The guided setup walks you through your categories, then the tasks in each one.</p>
                 {!isAdmin&&<p className="muted">Your manager hasn’t added this month’s tasks yet. They’ll appear here as soon as they do.</p>}
                 <div className="row wrap" style={{justifyContent:'center'}}>
-                  {isAdmin&&<><button className="btn btn-primary btn-lg" onClick={()=>guard()&&setStarter(true)}><Icon name="sparkle"/>Guided setup</button>
+                  {isAdmin&&<><button className="btn btn-primary btn-lg" onClick={()=>guard()&&setTplOpen(true)}><Icon name="layers"/>Start from a template</button>
+                  <button className="btn btn-outline btn-lg" onClick={()=>guard()&&setStarter(true)}><Icon name="sparkle"/>Guided setup</button>
                   <button className="btn btn-outline btn-lg" onClick={()=>guard()&&setImporting(true)}><Icon name="upload"/>Import from Excel or CSV</button>
                   <button className="btn btn-outline btn-lg" onClick={()=>guard()&&setEditTask(false)}><Icon name="plus"/>Add a task myself</button></>}
                   <button className="btn btn-outline btn-lg" onClick={openTour}><Icon name="play" size={16}/>Take the tour</button>
@@ -1964,6 +1973,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
       </nav>
 
       {importing&&<ImportModal org={org} cats={cfg.cats} tasks={tasks} members={deptMembers} dept={depts.length>1?dept:null} onClose={()=>setImporting(false)} onApply={async(c,t)=>{await applyStarter(c,t);setImporting(false);}}/>}
+      {tplOpen&&<TemplatePicker org={org} members={deptMembers} me={me} cats={cfg.cats} tasks={tasks} onClose={()=>setTplOpen(false)} onApply={applyStarter}/>}
       {starter&&<SetupHelper org={org} cats={cfg.cats} tasks={tasks} dept={depts.length>1?dept:null} onClose={()=>setStarter(false)} onApply={applyStarter}/>}
       {statusTask&&<StatusModal key={statusTask.id} start={statusTask._start} task={statusTask} st={getSt(statusTask.id)} byId={byId} cats={cfg.cats} dl={dl} holidays={holidays} skipW={skipW} ro={ro} me={me} isAdmin={isAdmin} orgId={orgId} year={year} mi={mi} onClose={()=>setStatusTask(null)} onSave={async p=>{if(await patch(statusTask.id,p)!==false){setStatusTask(null);ui.toast('Saved','success');}}}/>}
       {editTask!==null&&<TaskModal task={editTask||null} members={deptMembers} me={me} cats={cfg.cats} defaultCat={fCat!=='All'?fCat:''} org={org} mi={mi} year={year} dl={dl} holidays={holidays} skipW={skipW} scope={scope} setScope={setScope}
@@ -2345,6 +2355,155 @@ function ImportModal({org,cats,tasks,members,dept,onClose,onApply}){
         </>}
         {!rows&&!err&&<div className="hint">Tip: columns like <b>Task</b>, <b>Category</b>, <b>Owner</b>, <b>Reviewer</b> and <b>Due day</b> are recognised automatically. Owners and reviewers are matched to your team by name or email. Due days can be a number (5), “5th”, a date, “EOM”, or a working day like “WD3”. A <b>Frequency</b> column can say Monthly, Quarterly, Yearly (Dec) or list months. <button className="link-btn" onClick={()=>{const csv='Task,Category,Owner,Reviewer,Due day,Frequency\r\nBank reconciliation,Cash & Banking,'+(members[0]?.name||'')+',,WD3,Monthly\r\nPayroll journal entry,Payroll,,,5,Monthly\r\nSales tax return,Tax,,,20,Quarterly\r\nMonthly management report,Reporting,,,EOM,Monthly\r\n';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv'}));a.download='MonthBase-import-sample.csv';document.body.appendChild(a);a.click();a.remove();}}>Download a sample file</button></div>}
       </div>
+    </Modal>
+  );
+}
+
+// ── Ready-made templates ─────────────────────────────────────────────────────
+// General best practice, in the order the work is usually done.
+// Task: [name, category, due ('wd' working day | 'day' day of month, 0 = end of month), day, months (null = every month), suggest review]
+const Q_END=[2,5,8,11];
+const TEMPLATES=[
+  {id:'close',icon:'calc',title:'Small-business month-end close',mode:'next',
+   desc:'Banking, invoices, bills, payroll, accruals and the management pack, ready on the 7th working day.',
+   tasks:[
+    ['Send all invoices for the month','Accounts Receivable','wd',1,null],
+    ['Enter all supplier bills and receipts','Accounts Payable','wd',2,null],
+    ['Process expense claims','Accounts Payable','wd',2,null],
+    ['Bank reconciliations','Cash & Banking','wd',2,null,true],
+    ['Credit card reconciliations','Cash & Banking','wd',3,null],
+    ['Post the payroll journal','Payroll','wd',2,null,true],
+    ['Reconcile payroll liabilities','Payroll','wd',4,null],
+    ['Review receivables and chase overdue invoices','Accounts Receivable','wd',3,null],
+    ['Review payables ageing','Accounts Payable','wd',3,null],
+    ['Record accrued expenses','Accruals & Journals','wd',3,null],
+    ['Amortise prepaid expenses','Accruals & Journals','wd',3,null],
+    ['Update deferred revenue','Accruals & Journals','wd',4,null],
+    ['Post depreciation','Fixed Assets','wd',3,null],
+    ['Record fixed asset additions and disposals','Fixed Assets','wd',4,null],
+    ['Stock count and inventory valuation','Inventory','wd',3,null],
+    ['Reconcile balance sheet accounts','Reporting','wd',5,null,true],
+    ['Review the P&L against last month and budget','Reporting','wd',5,null],
+    ['Prepare the management report pack','Reporting','wd',6,null,true],
+    ['Lock the period in the accounting system','Reporting','wd',7,null],
+    ['Sales tax / VAT return','Tax & Compliance','day',20,Q_END,true],
+    ['Year-end close and auditor pack','Reporting','wd',15,[11],true],
+   ]},
+  {id:'payroll',icon:'users',title:'Payroll',mode:'same',
+   desc:'From timesheets to payslips, with tax filings at quarter end.',
+   tasks:[
+    ['Collect timesheets and overtime','Payroll','day',20,null],
+    ['Process new starters and leavers','Payroll','day',21,null],
+    ['Collect expense reimbursements for payroll','Payroll','day',21,null],
+    ['Run payroll and check the register','Payroll','day',23,null,true],
+    ['Approve and pay salaries','Payroll','day',25,null,true],
+    ['Send payslips','Payroll','day',26,null],
+    ['Pay pension and benefit contributions','Payroll','day',27,null],
+    ['Update leave balances','HR & People','day',0,null],
+    ['Payroll tax return','Tax & Compliance','day',0,Q_END,true],
+   ]},
+  {id:'client',icon:'building',title:'Bookkeeping client',mode:'next',
+   desc:'One client’s monthly books, from documents in to reports out. Make one entity per client.',
+   tasks:[
+    ['Request bank statements and documents','Client','wd',1,null],
+    ['Categorise all transactions','Bookkeeping','wd',3,null],
+    ['Reconcile bank and credit cards','Bookkeeping','wd',4,null,true],
+    ['Review receivables and payables','Bookkeeping','wd',5,null],
+    ['Post adjusting entries','Bookkeeping','wd',6,null],
+    ['Send monthly reports to the client','Client','wd',7,null,true],
+    ['Monthly check-in with the client','Client','wd',10,null],
+    ['Sales tax / VAT return','Tax & Compliance','day',20,Q_END,true],
+   ]},
+  {id:'hr',icon:'user',title:'HR & admin',mode:'same',
+   desc:'The people side of every month: starters, payroll changes, reviews and policies.',
+   tasks:[
+    ['Onboarding checklist for new starters','HR & People','day',5,null],
+    ['Send payroll changes to payroll','HR & People','day',18,null],
+    ['Benefits enrolments and changes','HR & People','day',20,null],
+    ['Compliance training reminders','HR & People','day',15,null],
+    ['Update the org chart and contact list','Admin','day',10,null],
+    ['Review time-off balances','HR & People','day',25,null],
+    ['Quarterly policy review','Admin','day',0,Q_END],
+    ['Annual performance reviews','HR & People','day',0,[11]],
+   ]},
+  {id:'tax',icon:'shield',title:'Tax & compliance',mode:'same',
+   desc:'Filings and renewals that only come round every quarter or year, so none get missed.',
+   tasks:[
+    ['Payroll tax deposits','Tax & Compliance','day',15,null],
+    ['Sales tax / VAT return','Tax & Compliance','day',20,Q_END,true],
+    ['Estimated tax payment','Tax & Compliance','day',15,[3,5,8,0]],
+    ['Contractor tax forms (1099s)','Tax & Compliance','day',31,[0]],
+    ['Annual company report','Compliance','day',1,[4]],
+    ['Business licence renewals','Compliance','day',0,[11]],
+    ['Insurance renewal review','Compliance','day',0,[10]],
+   ]},
+];
+const ordinal=n=>n+(['th','st','nd','rd'][(n%100>10&&n%100<14)?0:n%10]||'th');
+function tplDue(t,mode){
+  const [,,m,d]=t;const nx=mode==='next'?' of next month':'';
+  return (d===0?'End of month':m==='wd'?`${ordinal(d)} working day`:`Day ${d}`)+nx;
+}
+function tplFreq(months){
+  if(!months)return null;
+  if(months.length===4&&months.every((m,i)=>m===Q_END[i]))return 'Quarterly';
+  return months.map(m=>MONTHS[m].slice(0,3)).join(', ')+' only';
+}
+function TemplatePicker({org,members,me,cats,tasks,onClose,onApply}){
+  const [tid,setTid]=useState(null);const T=TEMPLATES.find(x=>x.id===tid);
+  const [off,setOff]=useState({});                 // task index -> unticked
+  const [owners,setOwners]=useState({});            // category -> member id
+  const [reviewer,setReviewer]=useState('');
+  const [busy,setBusy]=useState(false);
+  const have=new Set(tasks.map(t=>t.name.trim().toLowerCase()));
+  const groups=T?[...new Set(T.tasks.map(t=>t[1]))]:[];
+  const picked=T?T.tasks.map((t,i)=>({t,i})).filter(({t,i})=>!off[i]&&!have.has(t[0].toLowerCase())):[];
+  const ownerOf=c=>owners[c]??(me?.id||'');
+  const apply=async()=>{
+    setBusy(true);
+    try{
+      const list=picked.map(({t})=>{const [name,category,dm,day,months,rev]=t;const ownerId=ownerOf(category)||null;
+        const reviewerId=rev&&reviewer&&reviewer!==ownerId?reviewer:null;
+        return{name,category,ownerId,reviewerId,startDay:1,deadlineDay:Math.min(day,31),dueMode:dm==='wd'?'wd':'day',...(months?{months}:{})};});
+      await onApply([...new Set(list.map(t=>t.category))],list);
+    }finally{setBusy(false);}
+  };
+  if(!T)return(
+    <Modal wide onClose={onClose} title="Start from a template" sub="Pick the checklist closest to yours. You choose which tasks to keep in the next step, and can change everything later.">
+      <div className="tpl-grid">
+        {TEMPLATES.map(x=>(
+          <button key={x.id} className="card tpl-card" onClick={()=>{setTid(x.id);setOff({});}}>
+            <span className="learn-ic"><Icon name={x.icon} size={18}/></span>
+            <b>{x.title}</b><span className="muted" style={{fontSize:13}}>{x.desc}</span>
+            <span className="faint" style={{fontSize:12.5,marginTop:'auto'}}>{x.tasks.length} tasks · {x.mode==='next'?'due in the following month':'due in the same month'}</span>
+          </button>))}
+      </div>
+    </Modal>);
+  const mismatch=T.mode!==(org.deadlineMode==='next'?'next':'same');
+  return(
+    <Modal wide onClose={onClose} title={T.title} sub="Untick anything you don’t do, then choose who does each group of tasks."
+      footer={<>
+        <button className="btn btn-ghost" style={{marginRight:'auto'}} onClick={()=>setTid(null)}><Icon name="left" size={16}/>Templates</button>
+        <button className="btn btn-outline" onClick={onClose}>Cancel</button>
+        <button className="btn btn-primary" disabled={busy||!picked.length} onClick={apply}>{busy?'Adding…':`Add ${picked.length} task${picked.length===1?'':'s'}`}</button>
+      </>}>
+      {mismatch&&<div className="info-box" style={{marginBottom:12}}>These dates assume deadlines {T.mode==='next'?'in the month after the one you’re closing':'in the same month'}. Your company uses {org.deadlineMode==='next'?'the following month':'the same month'}, so check the dates after adding (Settings → Company).</div>}
+      <div className="row wrap" style={{gap:10,marginBottom:12}}>
+        <Field label="Reviewer for key tasks (optional)" hint={`${T.tasks.filter(t=>t[5]).length} tasks are marked as worth a second check. Leave empty to skip reviews.`}>
+          <select className="select" value={reviewer} onChange={e=>setReviewer(e.target.value)}><option value="">No reviewer</option>{members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select>
+        </Field>
+      </div>
+      {groups.map(g=>(
+        <div key={g} className="tpl-group">
+          <div className="row" style={{gap:10}}><b className="grow">{g}</b>
+            <label className="row" style={{gap:6,fontSize:13}}><span className="muted">Done by</span>
+              <select className="select select-sm" style={{width:'auto'}} value={ownerOf(g)} onChange={e=>setOwners(p=>({...p,[g]:e.target.value}))}><option value="">Nobody yet</option>{members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label></div>
+          {T.tasks.map((t,i)=>t[1]!==g?null:(
+            <label key={i} className={`tpl-task ${have.has(t[0].toLowerCase())?'dup':''}`}>
+              <input type="checkbox" checked={!off[i]&&!have.has(t[0].toLowerCase())} disabled={have.has(t[0].toLowerCase())} onChange={()=>setOff(p=>({...p,[i]:!p[i]}))}/>
+              <span className="grow">{t[0]}{t[5]&&<span className="chip chip-violet" style={{marginLeft:6}}>review</span>}{have.has(t[0].toLowerCase())&&<span className="faint"> · already on your list</span>}</span>
+              <span className="muted tpl-due">{tplDue(t,T.mode)}{tplFreq(t[4])&&<> · <b>{tplFreq(t[4])}</b></>}</span>
+            </label>))}
+        </div>))}
     </Modal>
   );
 }
@@ -3454,7 +3613,8 @@ const LESSONS=[
     'An owner or admin approves it. Until then it shows dashed on the calendar.',
   ],['timeoff',null,'Open Time off']],
   ['build','plus','Build your checklist',4,'admin','Add tasks, owners, reviewers and deadlines.',[
-    'Click Add task. Give it a name, a category, an owner and (for sign-off) a reviewer.',
+    'Fastest start: click Templates and pick the checklist closest to yours. Untick what you don’t do, choose who does each group, and it’s done, with dates and order filled in.',
+    'Or click Add task. Give it a name, a category, an owner and (for sign-off) a reviewer.',
     'Set the deadline as a day of the month (e.g. the 5th) or a working day (e.g. the 3rd working day).',
     'Use Repeats for tasks that aren’t monthly: quarterly, once a year, or chosen months.',
     'Already have the checklist in Excel? Use Import: MonthBase maps your columns. Or try Guided setup.',
