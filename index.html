@@ -1167,7 +1167,7 @@ function MockDepartments(){
         {o>0?<span className="chip chip-bad">{o} overdue</span>:pct===100?<span className="chip chip-ok">Closed</span>:<span className="chip">On track</span>}
       </div>
     );})}
-    <div className="mock-note"><Icon name="lock" size={14}/>Team members only see the entities they work on. Admins see everything.</div>
+    <div className="mock-note"><Icon name="lock" size={14}/>Everyone only sees the entities they work on. The owner sees everything.</div>
   </>);
 }
 function MockEmail(){
@@ -1589,7 +1589,8 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
   const materialized=useRef({});
 
   const me=members.find(m=>m.userId===user.id)||mship.member;
-  const isAdmin=me.role==='owner'||me.role==='admin';
+  const isAdmin=me.role==='owner'||me.role==='admin';   // manager of the entities they can see
+  const isOwner=me.role==='owner';                       // company settings, entities, billing
   const acc=MW.accessOf(org);const ro=!acc.canWrite;
   const byId=useMemo(()=>Object.fromEntries(members.map(m=>[m.id,m])),[members]);
   // Time off around today: for the "Away" warning on tasks and the approvals badge.
@@ -1597,8 +1598,8 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
   useEffect(()=>{let live=true;const t0=localDateStr(today);
     MW.timeOff.list(orgId,addIso(t0,-62),addIso(t0,400)).then(r=>{if(live)setOff(r);}).catch(()=>{});
     return()=>{live=false;};},[orgId,offVer,today]);
-  // ── Departments: admins see all; members see the ones they belong to (none set = all)
-  const myDepts=isAdmin||!(me.departments||[]).length?depts:depts.filter(d=>me.departments.includes(d.id));
+  // ── Entities: the owner sees all; admins and members see the ones they're given (none given = all)
+  const myDepts=isOwner||!(me.departments||[]).length?depts:depts.filter(d=>me.departments.includes(d.id));
   const visibleDepts=myDepts.length?myDepts:depts;
   const dept=visibleDepts.find(d=>d.id===deptPref)||visibleDepts[0]||null;
   const deptId=dept?dept.id:null;
@@ -1634,9 +1635,9 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
 
   // A company always has at least one entity (stored as a department).
   useEffect(()=>{
-    if(!ready||depts.length||!isAdmin)return;
+    if(!ready||depts.length||!isOwner)return;
     MW.departments.create(orgId,{name:'General',sortOrder:0}).then(d=>setDepts([d])).catch(e=>console.error(e));
-  },[ready,depts.length,isAdmin]);
+  },[ready,depts.length,isOwner]);
 
   // Give recent months their own copy of the task list the first time they are opened.
   useEffect(()=>{
@@ -1741,7 +1742,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
 
   // ── Billing ────────────────────────────────────────────────────────────────
   const choosePlan=async(planId,interval)=>{
-    if(!isAdmin){ui.toast('Only the account owner or an admin can manage billing.','error');return;}
+    if(!isOwner){ui.toast('Only the account owner can manage billing.','error');return;}
     const plan=(CFG.plans||[]).find(p=>p.id===planId);
     try{
       if(window.MonthWiseNativeBilling){ // Apple In-App Purchase (native.js → RevenueCat)
@@ -1817,7 +1818,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
 
   if(!ready||!dept) return <BootSplash/>;
 
-  const offPending=isAdmin?off.filter(t=>t.status==='pending').length:0;
+  const offPending=isAdmin?off.filter(t=>t.status==='pending'&&managesMember(me,byId[t.memberId])).length:0;
   const navItems=[['checklist','list','Checklist'],['dashboard','chart','Dashboard'],['timeoff','calendar','Time off'],...(GOALS_ON?[['goals','flag','Goals']]:[]),['team','users','Team'],['settings','sliders','Settings']];
   const trialCls=acc.state==='expired'?'bad':(acc.state==='trial'&&acc.daysLeft<=7)?'warn':'';
   return(
@@ -1832,7 +1833,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
               </button>}>
               <div className="menu-head">Entities</div>
               {visibleDepts.map(d=><button key={d.id} className={`menu-item ${d.id===deptId?'on':''}`} onClick={()=>switchDept(d.id)}><span className="dot" style={{background:d.color||'var(--blue)'}}/><span className="grow">{d.name}</span>{d.id===deptId&&<Icon name="check" size={16}/>}</button>)}
-              {isAdmin&&<button className="menu-item" onClick={()=>{setSettingsTab('departments');setView('settings');}}><Icon name="plus" size={16}/>Add or manage entities</button>}
+              {isOwner&&<button className="menu-item" onClick={()=>{setSettingsTab('departments');setView('settings');}}><Icon name="plus" size={16}/>Add or manage entities</button>}
               <div className="menu-sep"/>
               <div className="menu-head">Company account</div>
               {mships.map(x=><button key={x.org.id} className={`menu-item ${x.org.id===orgId?'on':''}`} onClick={()=>onSwitchOrg(x.org.id)}><Icon name="building" size={16}/><span className="grow">{x.org.name}</span>{x.org.id===orgId&&<Icon name="check" size={16}/>}</button>)}
@@ -1870,8 +1871,8 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
         </div>
       </header>
 
-      {acc.state==='expired'&&<div className="banner banner-bad"><Icon name="lock" size={16}/>Your free month has ended — your account is read-only.{isAdmin?<button className="btn btn-sm btn-primary" onClick={()=>setPaywall(true)}>Choose a plan</button>:<span>Ask your account owner to subscribe.</span>}</div>}
-      {acc.state==='trial'&&acc.daysLeft<=7&&<div className="banner banner-warn"><Icon name="clock" size={16}/>{acc.daysLeft} day{acc.daysLeft>1?'s':''} left in your free trial.{isAdmin&&<button className="btn btn-sm btn-outline" onClick={()=>{setSettingsTab('billing');setView('settings');}}>See plans</button>}</div>}
+      {acc.state==='expired'&&<div className="banner banner-bad"><Icon name="lock" size={16}/>Your free month has ended — your account is read-only.{isOwner?<button className="btn btn-sm btn-primary" onClick={()=>setPaywall(true)}>Choose a plan</button>:<span>Ask your account owner to subscribe.</span>}</div>}
+      {acc.state==='trial'&&acc.daysLeft<=7&&<div className="banner banner-warn"><Icon name="clock" size={16}/>{acc.daysLeft} day{acc.daysLeft>1?'s':''} left in your free trial.{isOwner&&<button className="btn btn-sm btn-outline" onClick={()=>{setSettingsTab('billing');setView('settings');}}>See plans</button>}</div>}
       {acc.state==='past_due'&&<div className="banner banner-warn"><Icon name="alert" size={16}/>We couldn’t process your last payment. Please update your billing details.</div>}
 
       {(view==='checklist'||view==='dashboard')&&(
@@ -1902,9 +1903,9 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
                 </div>
                 </div>
                 <button className="btn btn-outline btn-sm hide-sm" onClick={doExport}><Icon name="download" size={16}/>Export</button>
-                <button className="btn btn-outline btn-sm hide-xs" onClick={()=>guard()&&setImporting(true)}><Icon name="upload" size={16}/>Import</button>
+                {isAdmin&&<><button className="btn btn-outline btn-sm hide-xs" onClick={()=>guard()&&setImporting(true)}><Icon name="upload" size={16}/>Import</button>
                 <button className="btn btn-outline btn-sm hide-xs" onClick={()=>guard()&&setStarter(true)}><Icon name="sparkle" size={16}/>Guided setup</button>
-                <button className="btn btn-primary btn-sm" data-tour="add-task" onClick={()=>guard()&&setEditTask(false)}><Icon name="plus" size={16}/>Add task</button>
+                <button className="btn btn-primary btn-sm" data-tour="add-task" onClick={()=>guard()&&setEditTask(false)}><Icon name="plus" size={16}/>Add task</button></>}
               </div>
             )}
           </div>
@@ -1935,10 +1936,11 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
                 <div className="empty-art"><Icon name="list" size={38}/></div>
                 <h2>Your checklist is empty</h2>
                 <p>Add the tasks your team does every month — like “Bank reconciliation” or “Send client report”. Add each one once and it repeats every month. Already keep your checklist in Excel? Import it. Not sure where to start? The guided setup walks you through your categories, then the tasks in each one.</p>
+                {!isAdmin&&<p className="muted">Your manager hasn’t added this month’s tasks yet. They’ll appear here as soon as they do.</p>}
                 <div className="row wrap" style={{justifyContent:'center'}}>
-                  <button className="btn btn-primary btn-lg" onClick={()=>guard()&&setStarter(true)}><Icon name="sparkle"/>Guided setup</button>
+                  {isAdmin&&<><button className="btn btn-primary btn-lg" onClick={()=>guard()&&setStarter(true)}><Icon name="sparkle"/>Guided setup</button>
                   <button className="btn btn-outline btn-lg" onClick={()=>guard()&&setImporting(true)}><Icon name="upload"/>Import from Excel or CSV</button>
-                  <button className="btn btn-outline btn-lg" onClick={()=>guard()&&setEditTask(false)}><Icon name="plus"/>Add a task myself</button>
+                  <button className="btn btn-outline btn-lg" onClick={()=>guard()&&setEditTask(false)}><Icon name="plus"/>Add a task myself</button></>}
                   <button className="btn btn-outline btn-lg" onClick={openTour}><Icon name="play" size={16}/>Take the tour</button>
                 </div>
               </div>
@@ -1951,8 +1953,8 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
         {view==='timeoff'&&<TimeOffView orgId={orgId} members={members} me={me} isAdmin={isAdmin} byId={byId} holidays={holidays} today={today} guard={guard} onChanged={()=>setOffVer(v=>v+1)}/>}
         {view==='learn'&&<LearnView me={me} isAdmin={isAdmin} goTo={(v,t)=>{if(t)setSettingsTab(t);setView(v);window.scrollTo(0,0);}}/>}
         {GOALS_ON&&view==='goals'&&<GoalsView orgId={orgId} members={members} me={me} isAdmin={isAdmin} byId={byId} today={today} guard={guard}/>}
-        {view==='team'&&<TeamView org={org} members={members} depts={depts} deptId={deptId} me={me} isAdmin={isAdmin} ro={ro} seatsUsed={seatsUsed} seatMax={seatMax} tasks={tasks} reload={()=>loadAll(year)} openBilling={()=>{setSettingsTab('billing');setView('settings');}} guard={guard}/>}
-        {view==='settings'&&<SettingsView tab={settingsTab} setTab={setSettingsTab} org={org} setOrg={setOrg} user={user} me={me} isAdmin={isAdmin} ro={ro} acc={acc} cfg={cfg} saveCfg={saveCfg} tpl={tpl} mtasks={mtasks} setMtasks={setMtasks} year={year} orgId={orgId}
+        {view==='team'&&<TeamView org={org} members={members} depts={isOwner?depts:visibleDepts} deptId={deptId} me={me} isAdmin={isAdmin} isOwner={isOwner} ro={ro} seatsUsed={seatsUsed} seatMax={seatMax} tasks={tasks} reload={()=>loadAll(year)} openBilling={()=>{setSettingsTab('billing');setView('settings');}} guard={guard}/>}
+        {view==='settings'&&<SettingsView tab={settingsTab} setTab={setSettingsTab} org={org} setOrg={setOrg} user={user} me={me} isAdmin={isAdmin} isOwner={isOwner} ro={ro} acc={acc} cfg={cfg} saveCfg={saveCfg} tpl={tpl} mtasks={mtasks} setMtasks={setMtasks} year={year} orgId={orgId}
           depts={depts} dept={dept} deptId={deptId} switchDept={switchDept} limits={limits} conf={conf} members={members} seatsUsed={seatsUsed} openBilling={()=>setSettingsTab('billing')}
           onExport={doExport} choosePlan={choosePlan} restorePurchases={restorePurchases} reloadOrg={reloadOrg} onSignOut={onSignOut} onUserChanged={onUserChanged} onOrgDeleted={onOrgDeleted} reload={()=>loadAll(year)} guard={guard}/>}
       </main>
@@ -1968,7 +1970,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
         onClose={()=>setEditTask(null)} onSave={saveTask} onDelete={deleteTask} addCategory={async name=>{if(!cfg.cats.some(c=>c.name===name))await saveCfg('cats',[...cfg.cats,{name,color:CAT_COLORS[cfg.cats.length%CAT_COLORS.length]}]);}}/>}
       {monthPick&&<MonthPicker year={year} mi={mi} mode={org.deadlineMode} onClose={()=>setMonthPick(false)} onPick={(y,m)=>{goMonth(y,m);setMonthPick(false);}}/>}
       {help&&<HelpCenter org={org} onClose={()=>setHelp(false)} onTour={()=>{setHelp(false);openTour();}} onLearn={()=>{setHelp(false);setView('learn');}}/>}
-      {paywall&&<Paywall acc={acc} isAdmin={isAdmin} org={org} fits={planFits(depts.length,seatsUsed)} onClose={()=>setPaywall(false)} choosePlan={choosePlan}/>}
+      {paywall&&<Paywall acc={acc} isAdmin={isOwner} org={org} fits={planFits(depts.length,seatsUsed)} onClose={()=>setPaywall(false)} choosePlan={choosePlan}/>}
       {tour&&<Tour steps={tourSteps} onClose={closeTour}/>}
     </div>
   );
@@ -1995,6 +1997,11 @@ function flowOf(t,st,s){
   return ['','To do'];
 }
 // What the person looking at the task can do right now.
+// Owners manage everyone; admins manage people who share one of their entities (an empty list means all entities).
+function managesMember(me,m){
+  if(!me||!m)return false;if(me.role==='owner')return true;if(me.role!=='admin')return false;
+  const a=me.departments||[],b=m.departments||[];return !a.length||!b.length||a.some(d=>b.includes(d));
+}
 function rightsOf(t,me,isAdmin){
   const isOwner=!!me&&me.id===t.ownerId,isRev=!!me&&me.id===t.reviewerId;
   return{isOwner,isRev,owner:!t.ownerId||isOwner||isAdmin,review:!!t.reviewerId&&!isOwner&&(isRev||isAdmin)};
@@ -2070,7 +2077,7 @@ function Checklist({off,tasks,allCount,cats,byId,getSt,effD,stateOf,dl,ro,patch,
                 <div className="next-step">{next}</div>
                 <div className="task-actions">
                   <button className="btn btn-ghost btn-sm" onClick={()=>onStatus(t)}>Details</button>
-                  {!ro&&<button className="icon-btn" onClick={()=>onEdit(t)} aria-label={`Edit ${t.name}`}><Icon name="edit" size={16}/></button>}
+                  {!ro&&isAdmin&&<button className="icon-btn" onClick={()=>onEdit(t)} aria-label={`Edit ${t.name}`}><Icon name="edit" size={16}/></button>}
                 </div>
                 {st.reviewerStatus==='SENT_BACK'&&st.reviewNote&&<div className="task-note sent-back"><Icon name="message" size={14} style={{marginTop:2,flexShrink:0}}/><span><b>Sent back{rev?` by ${rev.name}`:''}:</b> {st.reviewNote}</span></div>}
                 {st.notes&&<div className="task-note"><Icon name="message" size={14} style={{marginTop:2,flexShrink:0,color:'var(--muted)'}}/><span>{st.notes}</span></div>}
@@ -2762,7 +2769,7 @@ function TimeOffView({orgId,members,me,isAdmin,byId,holidays,today,guard,onChang
     try{await MW.timeOff.update(t.id,{status});ui.toast(status==='approved'?`Approved for ${byId[t.memberId]?.name||'them'}`:'Declined','success');changed();}
     catch(e){ui.toast(e.message,'error');}
   };
-  const pending=upcoming.filter(t=>t.status==='pending');
+  const pending=upcoming.filter(t=>t.status==='pending'&&managesMember(me,byId[t.memberId]));
   const mine=upcoming.filter(t=>t.memberId===me?.id&&t.status!=='declined');
   const todayAll=(items||[]).filter(t=>t.status==='approved'&&t.start<=todayIso&&t.end>=todayIso);
   const awayToday=todayAll.filter(t=>t.kind!=='remote'),remoteToday=todayAll.filter(t=>t.kind==='remote');
@@ -2856,34 +2863,35 @@ function OffModal({item,orgId,members,me,isAdmin,byId,holidays,guard,onClose,onS
   const [f,setF]=useState(isNew?{memberId:me?.id||'',kind:'vacation',start:todayIso,end:todayIso,backupId:'',note:''}:{...item,backupId:item.backupId||''});
   const [busy,setBusy]=useState(false);
   const own=f.memberId===me?.id;
-  const canEdit=isNew||isAdmin||(own&&item.status==='pending');
-  const canRemove=!isNew&&(isAdmin||own);
+  const mgr=isAdmin&&managesMember(me,byId[f.memberId]);   // can approve and edit this person's time off
+  const canEdit=isNew||mgr||(own&&item.status==='pending');
+  const canRemove=!isNew&&(mgr||own);
   const valid=f.memberId&&f.start&&f.end&&f.end>=f.start;
   const wd=valid?workdaysIn(f.start,f.end,holidays):0;
   const run=async(fn,msg)=>{if(!guard())return;setBusy(true);try{await fn();ui.toast(msg,'success');onSaved();}catch(e){ui.toast(e.message,'error');}finally{setBusy(false);}};
   const save=()=>run(async()=>{
     const rec={memberId:f.memberId,kind:f.kind,start:f.start,end:f.end,backupId:f.kind==='remote'?null:(f.backupId||null),note:f.note.trim()};
-    if(isNew)await MW.timeOff.add(orgId,{...rec,status:isAdmin?'approved':'pending'});else await MW.timeOff.update(item.id,rec);
-  },isNew?(isAdmin?'Time off added':'Request sent for approval'):'Saved');
+    if(isNew)await MW.timeOff.add(orgId,{...rec,status:mgr?'approved':'pending'});else await MW.timeOff.update(item.id,rec);
+  },isNew?(mgr?'Time off added':'Request sent for approval'):'Saved');
   const remove=async()=>{
     const ok=await ui.confirm({title:own?'Cancel this time off?':'Delete this time off?',body:`${byId[item.memberId]?.name||'This'}: ${fmtRange(item.start,item.end)}.`,confirmText:own?'Cancel time off':'Delete',danger:true});
     if(ok)run(()=>MW.timeOff.remove(item.id),own?'Time off cancelled':'Deleted');
   };
   const status=!isNew&&({pending:['chip-warn','Waiting for approval'],approved:['chip-ok','Approved'],declined:['chip-bad','Declined']}[item.status]);
   return(
-    <Modal onClose={onClose} title={isNew?(isAdmin?'Add time off':'Request time off'):`${byId[item.memberId]?.name||'Time off'}`}
+    <Modal onClose={onClose} title={isNew?(mgr?'Add time off':'Request time off'):`${byId[item.memberId]?.name||'Time off'}`}
       head={status&&<span className={`chip ${status[0]}`} style={{marginBottom:8}}>{status[1]}</span>}
-      sub={isNew&&!isAdmin?'An owner or admin approves it. You’ll see it on the calendar straight away as pending.':null}
+      sub={isNew&&!mgr?'An owner or admin approves it. You’ll see it on the calendar straight away as pending.':null}
       footer={<>
         {canRemove&&<button className="btn btn-danger" style={{marginRight:'auto'}} disabled={busy} onClick={remove}><Icon name="trash" size={16}/>{own?'Cancel time off':'Delete'}</button>}
-        {!isNew&&isAdmin&&item.status!=='declined'&&<button className="btn btn-outline" disabled={busy} onClick={()=>run(()=>MW.timeOff.update(item.id,{status:'declined'}),'Declined')}>Decline</button>}
-        {!isNew&&isAdmin&&item.status!=='approved'&&<button className="btn btn-outline" disabled={busy} onClick={()=>run(()=>MW.timeOff.update(item.id,{status:'approved'}),'Approved')}><Icon name="check" size={15}/>Approve</button>}
-        {canEdit?<button className="btn btn-primary" disabled={!valid||busy} onClick={save}>{busy?'Saving…':isNew?(isAdmin?'Add':'Send request'):'Save changes'}</button>
+        {!isNew&&mgr&&item.status!=='declined'&&<button className="btn btn-outline" disabled={busy} onClick={()=>run(()=>MW.timeOff.update(item.id,{status:'declined'}),'Declined')}>Decline</button>}
+        {!isNew&&mgr&&item.status!=='approved'&&<button className="btn btn-outline" disabled={busy} onClick={()=>run(()=>MW.timeOff.update(item.id,{status:'approved'}),'Approved')}><Icon name="check" size={15}/>Approve</button>}
+        {canEdit?<button className="btn btn-primary" disabled={!valid||busy} onClick={save}>{busy?'Saving…':isNew?(mgr?'Add':'Send request'):'Save changes'}</button>
           :<button className="btn btn-outline" onClick={onClose}>Close</button>}
       </>}>
       {isAdmin&&isNew&&<Field label="Who">
         <select className="select" value={f.memberId} onChange={e=>setF(p=>({...p,memberId:e.target.value,backupId:p.backupId===e.target.value?'':p.backupId}))}>
-          {members.map(m=><option key={m.id} value={m.id}>{m.name}{m.id===me?.id?' (you)':''}</option>)}
+          {members.filter(m=>m.id===me?.id||managesMember(me,m)).map(m=><option key={m.id} value={m.id}>{m.name}{m.id===me?.id?' (you)':''}</option>)}
         </select></Field>}
       <div className="field"><span className="label">Type</span>
         <div className="seg">{Object.entries(OFF_KINDS).map(([k,[l]])=><button type="button" key={k} disabled={!canEdit} className={f.kind===k?'on':''} onClick={()=>setF(p=>({...p,kind:k}))}>{l}</button>)}</div></div>
@@ -2998,10 +3006,10 @@ function GoalCard({person,you,goals,loading,unit,compact,onAdd,onToggle,onRename
   );
 }
 
-function TeamView({org,members,depts,deptId,me,isAdmin,ro,seatsUsed,seatMax,tasks,reload,openBilling,guard}){
+function TeamView({org,members,depts,deptId,me,isAdmin,isOwner,ro,seatsUsed,seatMax,tasks,reload,openBilling,guard}){
   const multi=depts.length>1;
   const deptName=id=>(depts.find(d=>d.id===id)||{}).name;
-  const deptCell=m=>m.role!=='member'||!(m.departments||[]).length?<span className="faint">All entities</span>
+  const deptCell=m=>m.role==='owner'||!(m.departments||[]).length?<span className="faint">All entities</span>
     :<div className="row wrap" style={{gap:4}}>{m.departments.filter(deptName).map(id=><span key={id} className="chip">{deptName(id)}</span>)}</div>;
   const [edit,setEdit]=useState(null);   // null | false (new) | member
   const [inviteFor,setInviteFor]=useState(null);
@@ -3044,8 +3052,8 @@ function TeamView({org,members,depts,deptId,me,isAdmin,ro,seatsUsed,seatMax,task
                   <td><span className={`chip ${status[0]}`}>{status[1]}</span></td>
                   <td className="hide-sm">{n}</td>
                   <td style={{textAlign:'right',whiteSpace:'nowrap'}}>
-                    {isAdmin&&!m.userId&&m.email&&<button className="btn btn-ghost btn-sm" onClick={()=>setInviteFor(m)}><Icon name="link" size={15}/><span className="hide-sm">Invite link</span></button>}
-                    {isAdmin&&<Menu button={t=><button className="icon-btn" onClick={t} aria-label={`Actions for ${m.name}`}><Icon name="dots" size={18}/></button>}>
+                    {isAdmin&&(isOwner||managesMember(me,m))&&!m.userId&&m.email&&<button className="btn btn-ghost btn-sm" onClick={()=>setInviteFor(m)}><Icon name="link" size={15}/><span className="hide-sm">Invite link</span></button>}
+                    {isAdmin&&(isOwner||(m.role==='member'&&managesMember(me,m)))&&<Menu button={t=><button className="icon-btn" onClick={t} aria-label={`Actions for ${m.name}`}><Icon name="dots" size={18}/></button>}>
                       <button className="menu-item" onClick={()=>guard()&&setEdit(m)}><Icon name="edit" size={16}/>Edit</button>
                       {!m.userId&&<button className="menu-item" onClick={()=>guard()&&setEdit({...m,_invite:true})}><Icon name="mail" size={16}/>{m.email?'Change email':'Invite to sign in'}</button>}
                       {m.role!=='owner'&&m.id!==me?.id&&<><div className="menu-sep"/><button className="menu-item" style={{color:'var(--bad-ink)'}} onClick={()=>remove(m)}><Icon name="trash" size={16}/>Remove</button></>}
@@ -3060,20 +3068,23 @@ function TeamView({org,members,depts,deptId,me,isAdmin,ro,seatsUsed,seatMax,task
       <div className="card card-pad">
         <div className="card-title">Roles</div>
         <div className="grid-2" style={{marginTop:10}}>
-          <div className="row" style={{alignItems:'flex-start'}}><span className="chip chip-violet">Admin</span><span className="muted" style={{fontSize:13.5}}>Sees every entity. Can also manage the team, entities, company settings and billing.</span></div>
-          <div className="row" style={{alignItems:'flex-start'}}><span className="chip">Member</span><span className="muted" style={{fontSize:13.5}}>Works in the entities they’re assigned to: add and edit tasks, update statuses and notes, manage categories and holidays.</span></div>
+          <div className="row" style={{alignItems:'flex-start'}}><span className="chip chip-blue">Owner</span><span className="muted" style={{fontSize:13.5}}>Sees every entity. Manages entities, company settings, holidays, billing and who’s an admin.</span></div>
+          <div className="row" style={{alignItems:'flex-start'}}><span className="chip chip-violet">Admin</span><span className="muted" style={{fontSize:13.5}}>A manager for the entities they’re given: sets up tasks and categories, adds members and approves their time off.</span></div>
+          <div className="row" style={{alignItems:'flex-start'}}><span className="chip">Member</span><span className="muted" style={{fontSize:13.5}}>Sees the entities they’re given. Ticks off their own tasks, reviews what’s assigned to them and requests time off. Can’t change the task list.</span></div>
         </div>
       </div>
-      {edit!==null&&<MemberModal member={edit||null} org={org} depts={depts} deptId={deptId} full={full} seatMax={seatMax} onClose={()=>setEdit(null)} openBilling={openBilling}
+      {edit!==null&&<MemberModal member={edit||null} me={me} isOwner={isOwner} org={org} depts={depts} deptId={deptId} full={full} seatMax={seatMax} onClose={()=>setEdit(null)} openBilling={openBilling}
         onSaved={async(m,isNewInvite)=>{setEdit(null);await reload();if(isNewInvite)setInviteFor(m);}}/>}
       {inviteFor&&<InviteModal member={inviteFor} org={org} onClose={()=>setInviteFor(null)}/>}
     </div>
   );
 }
-function MemberModal({member,org,depts,deptId,full,seatMax,onClose,onSaved,openBilling}){
+function MemberModal({member,me,isOwner,org,depts,deptId,full,seatMax,onClose,onSaved,openBilling}){
   const isNew=!member;
   const [f,setF]=useState({name:member?.name||'',email:member?.email||'',role:member?.role||'member',color:member?.color||MW.PALETTE[Math.floor(Math.random()*MW.PALETTE.length)],
-    departments:member?(member.departments||[]):(depts.length>1&&deptId?[deptId]:[])});
+    departments:member?(member.departments||[]):((depts.length>1||!isOwner)&&deptId?[deptId]:[])});
+  // An admin limited to some entities can only give access to those, so "all entities" isn't theirs to give.
+  const scoped=!isOwner&&(me?.departments||[]).length>0;
   const toggleDept=id=>setF(p=>({...p,departments:p.departments.includes(id)?p.departments.filter(x=>x!==id):[...p.departments,id]}));
   const [busy,setBusy]=useState(false);const [err,setErr]=useState('');
   const addsSeat=f.email.trim()&&!(member&&member.email);
@@ -3081,6 +3092,7 @@ function MemberModal({member,org,depts,deptId,full,seatMax,onClose,onSaved,openB
     setErr('');
     if(!f.name.trim())return setErr('Please enter a name.');
     if(f.email.trim()&&!/^\S+@\S+\.\S+$/.test(f.email.trim()))return setErr('Please enter a valid email, or leave it blank.');
+    if(scoped&&!f.departments.length)return setErr('Pick at least one entity.');
     if(addsSeat&&full)return setErr(`All ${seatMax} seats are in use. Upgrade your plan to invite more people, or add them without an email.`);
     setBusy(true);
     try{
@@ -3095,12 +3107,11 @@ function MemberModal({member,org,depts,deptId,full,seatMax,onClose,onSaved,openB
       <Field label="Email (optional)" hint="With an email they get an invite link to sign in. Leave blank to just assign them tasks.">
         <input className="input" type="email" value={f.email} disabled={!!member?.userId} onChange={e=>setF(p=>({...p,email:e.target.value}))} placeholder="name@company.com" autoFocus={!!member?._invite}/>
       </Field>
-      {member?.role!=='owner'&&<Field label="Role"><select className="select" value={f.role} onChange={e=>setF(p=>({...p,role:e.target.value}))}><option value="member">Member</option><option value="admin">Admin</option></select></Field>}
-      {depts.length>1&&member?.role!=='owner'&&(f.role==='admin'
-        ?<div className="hint">Admins can see every entity.</div>
-        :<div className="field"><span className="label">Entities</span>
+      {isOwner&&member?.role!=='owner'&&<Field label="Role"><select className="select" value={f.role} onChange={e=>setF(p=>({...p,role:e.target.value}))}><option value="member">Member</option><option value="admin">Admin</option></select></Field>}
+      {(depts.length>1||scoped)&&member?.role!=='owner'&&(
+        <div className="field"><span className="label">{f.role==='admin'?'Entities they manage':'Entities'}</span>
           <div className="row wrap" style={{gap:8}}>{depts.map(d=><label key={d.id} className="check-row" style={{padding:'6px 10px',border:'1px solid var(--line)',borderRadius:9}}><input type="checkbox" checked={f.departments.includes(d.id)} onChange={()=>toggleDept(d.id)}/>{d.name}</label>)}</div>
-          <span className="hint">{f.departments.length?'They’ll only see these entities.':'None selected = they can see every entity.'}</span></div>)}
+          <span className="hint">{f.departments.length?(f.role==='admin'?'They’ll only see and manage these entities.':'They’ll only see these entities.'):scoped?'Pick at least one.':'None selected = every entity.'}</span></div>)}
       {!isNew&&<div className="field"><span className="label">Colour</span><div className="swatches">{MW.PALETTE.map(c=><button key={c} className={f.color===c?'on':''} style={{background:c}} onClick={()=>setF(p=>({...p,color:c}))} aria-label={c}/>)}</div></div>}
       {err&&<div className="error-box">{err}{/seats/.test(err)&&<> <button className="link-btn" onClick={()=>{onClose();openBilling();}}>See plans</button></>}</div>}
     </Modal>
@@ -3123,17 +3134,21 @@ function InviteModal({member,org,onClose}){
 
 // ── Settings ──────────────────────────────────────────────────────────────────
 function SettingsView(props){
-  const {tab,setTab}=props;
-  const tabs=[['workspace','building','Company'],['departments','grid','Entities'],['categories','layers','Categories'],['holidays','calendar','Holidays'],['billing','card','Plan & billing'],['account','user','Account']];
+  const {setTab}=props;
+  const all=[['workspace','building','Company'],['departments','grid','Entities'],['categories','layers','Categories'],['holidays','calendar','Holidays'],['billing','card','Plan & billing'],['account','user','Account']];
+  // Owner: everything. Admin (manager): their entities' categories. Member: their own account.
+  const tabs=all.filter(([k])=>props.isOwner||k==='account'||(k==='categories'&&props.isAdmin));
+  const tab=tabs.some(([k])=>k===props.tab)?props.tab:tabs[0][0];
+  const own={...props,isAdmin:props.isOwner};   // owner-only screens check isAdmin
   return(
     <div className="settings">
       <nav className="side-nav">{tabs.map(([k,i,l])=><button key={k} className={tab===k?'on':''} onClick={()=>setTab(k)}><Icon name={i} size={17}/>{l}</button>)}</nav>
       <div className="stack" style={{gap:16,minWidth:0}}>
-        {tab==='workspace'&&<WorkspaceSettings {...props}/>}
-        {tab==='departments'&&<DepartmentSettings {...props}/>}
+        {tab==='workspace'&&<WorkspaceSettings {...own}/>}
+        {tab==='departments'&&<DepartmentSettings {...own}/>}
         {tab==='categories'&&<CategorySettings {...props}/>}
-        {tab==='holidays'&&<HolidaySettings {...props}/>}
-        {tab==='billing'&&<BillingSettings {...props}/>}
+        {tab==='holidays'&&<HolidaySettings {...own}/>}
+        {tab==='billing'&&<BillingSettings {...own}/>}
         {tab==='account'&&<AccountSettings {...props}/>}
       </div>
     </div>
@@ -3149,7 +3164,7 @@ function WorkspaceSettings({org,setOrg,isAdmin,onExport,onOrgDeleted,me,guard}){
   };
   return(<>
     <div className="card card-pad stack">
-      <div><div className="card-title">Company</div><div className="card-sub">{isAdmin?'Company details and deadline rules for every entity.':'Only owners and admins can change these settings.'}</div></div>
+      <div><div className="card-title">Company</div><div className="card-sub">{isAdmin?'Company details and deadline rules for every entity.':'Only the owner can change these settings.'}</div></div>
       <Field label="Name"><div className="row"><input className="input" value={name} disabled={!isAdmin} onChange={e=>setName(e.target.value)}/>{isAdmin&&name.trim()&&name!==org.name&&<button className="btn btn-primary" onClick={()=>upd({name:name.trim()})}>Save</button>}</div></Field>
       <Field label="What you track"><select className="select" value={org.useCase||'other'} disabled={!isAdmin} onChange={e=>upd({useCase:e.target.value})}>{USE_CASES.map(u=><option key={u.id} value={u.id}>{u.title}</option>)}</select></Field>
       <div className="field"><span className="label">Deadlines fall in</span>
@@ -3211,7 +3226,7 @@ function DepartmentSettings({orgId,depts,deptId,switchDept,isAdmin,limits,conf,m
     </div>}
     <div className="card card-pad stack">
       <div><div className="card-title">Your entities</div>
-        <div className="card-sub">{isAdmin?'Rename, recolour, open or delete an entity. Choose who sees each entity on the Team page.':'Only owners and admins can change entities.'}</div></div>
+        <div className="card-sub">{isAdmin?'Rename, recolour, open or delete an entity. Choose who sees each entity on the Team page.':'Only the owner can change entities.'}</div></div>
       <div>
         {depts.map(d=>(
           <div className="list-row" key={d.id}>
@@ -3226,7 +3241,7 @@ function DepartmentSettings({orgId,depts,deptId,switchDept,isAdmin,limits,conf,m
           </div>
         ))}
       </div>
-      <div className="hint">Owners and admins see every entity. Members only see the entities they’re assigned to on the Team page.</div>
+      <div className="hint">The owner sees every entity. Admins and members only see the entities they’re given on the Team page (none given = all).</div>
     </div>
   </>);
 }
@@ -3332,7 +3347,7 @@ function BillingSettings({org,acc,isAdmin,choosePlan,restorePurchases,reloadOrg,
     </div>
     <div className="card card-pad">
       <div className="card-title">{acc.state==='active'?'Change plan':'Choose a plan'}</div>
-      {!isAdmin&&<div className="card-sub">Only the account owner or an admin can change the plan.</div>}
+      {!isAdmin&&<div className="card-sub">Only the account owner can change the plan.</div>}
       <IntervalToggle interval={interval} setInterval={setInterval}/>
       <PlansGrid interval={interval} current={acc.state==='active'?org.plan:null} cta="Choose plan" disabled={!isAdmin} onChoose={choosePlan} fits={planFits(depts.length,seatsUsed)}/>
       <p className="hint" style={{marginTop:14,textAlign:'center'}}>One price for your whole company{MW.mode==='local'?' · Demo mode: no payment is taken':IS_NATIVE?' · Billed through your Apple ID · Renews automatically until canceled in Settings':' · Secure checkout by Stripe'} · Cancel anytime</p>
@@ -3396,7 +3411,7 @@ function Paywall({acc,isAdmin,org,onClose,choosePlan,fits}){
   return(
     <Modal wide onClose={onClose} title={acc.state==='expired'?'Your free month has ended':'Choose a plan'}
       sub={acc.state==='expired'?`Thanks for trying MonthBase! ${org.name} is now read-only — nothing has been deleted. Pick a plan to keep closing your months.`:'Upgrade any time.'}>
-      {!isAdmin&&<div className="info-box">Only the account owner or an admin can subscribe. Let them know — everything is waiting right where you left it.</div>}
+      {!isAdmin&&<div className="info-box">Only the account owner can subscribe. Let them know — everything is waiting right where you left it.</div>}
       <IntervalToggle interval={interval} setInterval={setInterval}/>
       <PlansGrid interval={interval} cta="Subscribe" disabled={!isAdmin} onChoose={choosePlan} fits={fits}/>
       <div className="hint" style={{textAlign:'center'}}>Cancel anytime · One price for your whole company</div>
@@ -3496,22 +3511,24 @@ const TERMS=[
   ['Late','The task was done, but after its deadline.'],
   ['On-time rate','Of the tasks that are finished or already due, the share finished by the deadline.'],
   ['Repeats','How often a task appears: every month, quarterly, once a year, or chosen months.'],
-  ['Owner (role)','The one person who created the company account. Same access as an admin, and the only one who can delete the company.'],
-  ['Admin','A manager who sees every entity and manages tasks, the team, settings, billing and approvals.'],
-  ['Member','A team member who works on their tasks in the entities they’re given, and requests time off.'],
+  ['Owner (role)','The one person who created the company account. Sees every entity and is the only one who manages entities, company settings, holidays, billing and admins.'],
+  ['Admin','A manager for the entities they’re given: sets up tasks and categories, adds members and approves their time off. No billing or company settings.'],
+  ['Member','A team member who ticks off their own tasks and reviews in the entities they’re given, and requests time off. Members can’t change the task list.'],
   ['Seat','A person who can sign in. Your plan sets how many seats you have. People without an email don’t use a seat.'],
   ['Backup','The person who covers your close tasks while you’re away.'],
   ['Read-only','What happens when the trial ends without a plan: everything stays, but nothing can be changed until you choose a plan.'],
 ];
 const ROLE_ROWS=[
-  ['See the checklist and dashboard','all entities','all entities','their entities'],
-  ['Add, edit and delete tasks and categories','✓','✓','—'],
+  ['See the checklist and dashboard','all entities','their entities','their entities'],
+  ['Add, edit and delete tasks and categories','✓','their entities','—'],
   ['Mark their own tasks done','✓','✓','✓'],
   ['Approve or send back tasks they review','✓','✓','✓'],
   ['Approve their own work','—','—','—'],
-  ['Invite people, set roles and entity access','✓','✓','—'],
-  ['Approve time off','✓','✓','request only'],
-  ['Billing and company settings','✓','✓','—'],
+  ['Add people and give entity access','✓','members, their entities','—'],
+  ['Make someone an admin','✓','—','—'],
+  ['Approve time off','✓','their people','request only'],
+  ['Entities, holidays and company settings','✓','—','—'],
+  ['Billing','✓','—','—'],
   ['Delete the company account','✓','—','—'],
 ];
 // A tutorial video URL (YouTube, Loom, Vimeo or .mp4) set in config.js → tutorialVideos.
@@ -3565,7 +3582,7 @@ function LearnView({me,isAdmin,goTo}){
       {!terms.length&&<div className="muted" style={{padding:12}}>No term matches “{q}”.</div>}
     </div>}
     {tab==='roles'&&<div className="card" style={{overflowX:'auto'}}>
-      <div className="card-pad" style={{paddingBottom:4}}><div className="card-title">Who can do what</div><div className="card-sub">Owners and admins see the same screens. The database enforces these rules, not just the screen.{me&&<> You are {me.role==='owner'?'the owner':me.role==='admin'?'an admin':'a member'}.</>}</div></div>
+      <div className="card-pad" style={{paddingBottom:4}}><div className="card-title">Who can do what</div><div className="card-sub">The owner runs the whole account. Admins are managers for the entities they’re given. The database enforces these rules, not just the screen.{me&&<> You are {me.role==='owner'?'the owner':me.role==='admin'?'an admin':'a member'}.</>}</div></div>
       <table className="tbl roles-tbl">
         <thead><tr><th></th><th>Owner</th><th>Admin</th><th>Member</th></tr></thead>
         <tbody>{ROLE_ROWS.map(r=><tr key={r[0]}><td>{r[0]}</td>{r.slice(1).map((c,i)=><td key={i} className={c==='✓'?'yes':c==='—'?'no':''}>{c}</td>)}</tr>)}</tbody>
@@ -3594,7 +3611,7 @@ function HelpCenter({org,onClose,onTour,onLearn}){
     ['calendar','How deadlines work',`${org.deadlineMode==='next'?'This company uses “following month” deadlines: when you close March, tasks are due in April.':'This company uses “same month” deadlines: March tasks are due in March.'} Due dates on weekends or holidays move to the next working day. Choose “End of month” to always use the last day, or “Working day” to set a deadline like the 3rd working day (weekends and your holidays don’t count). Need a one-off change? Open Details and set a deadline for this month only.`],
     ['refresh','Quarterly and yearly tasks','In the task form, “Repeats” sets how often a task comes up: every month, quarterly (the March, June, September and December checklists), once a year in a month you pick, or any months you choose. In other months the task is simply not on the checklist.'],
     ['alert','Overdue vs. late','“Overdue” means the deadline passed and the task still isn’t done. “Late” means it was completed, but after its deadline. The dashboard tracks both, plus your on-time rate.'],
-    ['users','Team, roles and invites','Add people from the Team page. With an email they get an invite link — or they can simply sign up with that email and join automatically. Without an email they can still be assigned tasks. Admins see every entity and manage the team, company settings and billing.'],
+    ['users','Team, roles and invites','Add people from the Team page. With an email they get an invite link — or they can simply sign up with that email and join automatically. Without an email they can still be assigned tasks. The owner sees every entity and manages billing and settings. Admins manage the entities they’re given. Members work on their own tasks.'],
     ['calendar','Time off','Plan holidays, sick days and days working remotely in Time off. Anyone can request days off; owners and admins approve them (what they add is approved straight away). Pick a backup to cover your close tasks: tasks due while you’re away show an “Away” warning on the checklist. Working days exclude weekends and your company holidays.'],
     ['grid','Entities','An entity is anything that needs its own checklist: a department, a company in your group or, for firms, a client. Each has its own checklist, categories and people. Switch entities from the top-left menu. Admins add entities in Settings → Entities and choose which entities each member can see on the Team page.'],
     ['download','Exporting','Use Export (on the checklist or in Settings → Workspace) to download the month plus a full-year summary as an Excel workbook.'],
