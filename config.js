@@ -41,7 +41,7 @@ window.MONTHWISE_CONFIG = {
     {
       id: 'team', name: 'Team', monthly: 59, yearly: 590, seats: 30, departments: 3, popular: true,
       blurb: 'For several departments, or a small group of companies.',
-      quote: 'Cheaper than one awkward “did you do it yet?” meeting.',
+      quote: 'Say goodbye to “did you do it yet?” meetings.',
       features: ['Up to 3 entities', 'Up to 30 people', 'All-entities overview for owners'],
     },
     {
