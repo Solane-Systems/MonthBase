@@ -47,7 +47,7 @@ window.MONTHWISE_CONFIG = {
     {
       id: 'firm', name: 'Firm', monthly: 99, yearly: 990, seats: 50, departments: 5,
       blurb: 'For larger teams, groups of companies, or firms closing for clients.',
-      quote: 'Cheaper than one night of close-week overtime.',
+      quote: 'Cheaper than hiring someone to chase everyone.',
       features: ['Up to 5 entities', 'Up to 50 people', 'All-entities overview', 'Priority email support'],
     },
   ],
