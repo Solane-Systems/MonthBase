@@ -2725,7 +2725,7 @@ function Dashboard({org,tasks,tasksFor,mtasks,statuses,year,mi,members,byId,cats
 
 // ── Team ──────────────────────────────────────────────────────────────────────
 // ── Time off (team calendar) ─────────────────────────────────────────────────
-const OFF_KINDS={vacation:['Vacation','#067647','#D1FADF'],sick:['Sick','#B42318','#FEE4E2'],personal:['Personal','#B54708','#FEF0C7'],other:['Other','#475467','#EAECF0']};
+const OFF_KINDS={vacation:['Vacation','#067647','#D1FADF'],sick:['Sick','#B42318','#FEE4E2'],personal:['Personal','#B54708','#FEF0C7'],remote:['Working remote','#175CD3','#D1E9FF'],other:['Other','#475467','#EAECF0']};
 const pDate=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);};
 const addIso=(s,n)=>localDateStr(new Date(pDate(s).getTime()+n*864e5+36e5));
 const fmtShort=s=>fmtDate(pDate(s),{month:'short',day:'numeric'});
@@ -2738,7 +2738,8 @@ function workdaysIn(a,b,holidays){
   return n;
 }
 // The approved time off a person has on a date (yyyy-mm-dd), if any.
-const awayOn=(off,memberId,iso)=>memberId?(off||[]).find(t=>t.memberId===memberId&&t.status==='approved'&&t.start<=iso&&t.end>=iso)||null:null;
+// Working remote isn't time off: those people are still working, so their tasks get no "Away" warning.
+const awayOn=(off,memberId,iso)=>memberId?(off||[]).find(t=>t.memberId===memberId&&t.kind!=='remote'&&t.status==='approved'&&t.start<=iso&&t.end>=iso)||null:null;
 
 function TimeOffView({orgId,members,me,isAdmin,byId,holidays,today,guard,onChanged}){
   const [ym,setYm]=useState({y:today.getFullYear(),m:today.getMonth()});
@@ -2761,7 +2762,8 @@ function TimeOffView({orgId,members,me,isAdmin,byId,holidays,today,guard,onChang
   };
   const pending=upcoming.filter(t=>t.status==='pending');
   const mine=upcoming.filter(t=>t.memberId===me?.id&&t.status!=='declined');
-  const awayToday=(items||[]).filter(t=>t.status==='approved'&&t.start<=todayIso&&t.end>=todayIso);
+  const todayAll=(items||[]).filter(t=>t.status==='approved'&&t.start<=todayIso&&t.end>=todayIso);
+  const awayToday=todayAll.filter(t=>t.kind!=='remote'),remoteToday=todayAll.filter(t=>t.kind==='remote');
   const people=[...members].sort((a,b)=>(a.id===me?.id?-1:b.id===me?.id?1:a.name.localeCompare(b.name)));
   const cols=`minmax(150px,190px) repeat(${dim},minmax(30px,1fr))`;
   const days=Array.from({length:dim},(_,i)=>i+1);
@@ -2782,7 +2784,7 @@ function TimeOffView({orgId,members,me,isAdmin,byId,holidays,today,guard,onChang
     <div className="stack" style={{gap:16}}>
       <div className="row wrap">
         <div className="grow"><h1 style={{fontSize:24,fontWeight:800,letterSpacing:'-.02em'}}>Time off</h1>
-          <p className="muted">Who’s away and when, so nobody’s close tasks are forgotten.{!isAdmin&&' Your requests go to an owner or admin to approve.'}</p></div>
+          <p className="muted">Who’s away or working remotely, so nobody’s tasks are forgotten.{!isAdmin&&' Your requests go to an owner or admin to approve.'}</p></div>
         <button className="btn btn-primary" onClick={()=>guard()&&setEdit({})}><Icon name="plus" size={16}/>{isAdmin?'Add time off':'Request time off'}</button>
       </div>
 
@@ -2831,7 +2833,8 @@ function TimeOffView({orgId,members,me,isAdmin,byId,holidays,today,guard,onChang
       <div className="grid-2" style={{alignItems:'start'}}>
         <div className="card card-pad stack" style={{gap:4}}>
           <div className="card-title">Away today</div>
-          {awayToday.length?awayToday.map(t=><OffLine key={t.id} t={t}/>):<div className="hint">Everyone’s in today.</div>}
+          {awayToday.length?awayToday.map(t=><OffLine key={t.id} t={t}/>):<div className="hint">Nobody’s away today.</div>}
+          {remoteToday.length>0&&<div className="hint" style={{marginTop:8,display:'flex',gap:6,alignItems:'center'}}><Icon name="building" size={14}/>Working remotely today: {remoteToday.map(t=>byId[t.memberId]?.name||'Someone').join(', ')}</div>}
         </div>
         <div className="card card-pad stack" style={{gap:4}}>
           <div className="card-title">Your time off</div>
@@ -2857,7 +2860,7 @@ function OffModal({item,orgId,members,me,isAdmin,byId,holidays,guard,onClose,onS
   const wd=valid?workdaysIn(f.start,f.end,holidays):0;
   const run=async(fn,msg)=>{if(!guard())return;setBusy(true);try{await fn();ui.toast(msg,'success');onSaved();}catch(e){ui.toast(e.message,'error');}finally{setBusy(false);}};
   const save=()=>run(async()=>{
-    const rec={memberId:f.memberId,kind:f.kind,start:f.start,end:f.end,backupId:f.backupId||null,note:f.note.trim()};
+    const rec={memberId:f.memberId,kind:f.kind,start:f.start,end:f.end,backupId:f.kind==='remote'?null:(f.backupId||null),note:f.note.trim()};
     if(isNew)await MW.timeOff.add(orgId,{...rec,status:isAdmin?'approved':'pending'});else await MW.timeOff.update(item.id,rec);
   },isNew?(isAdmin?'Time off added':'Request sent for approval'):'Saved');
   const remove=async()=>{
@@ -2883,14 +2886,14 @@ function OffModal({item,orgId,members,me,isAdmin,byId,holidays,guard,onClose,onS
       <div className="field"><span className="label">Type</span>
         <div className="seg">{Object.entries(OFF_KINDS).map(([k,[l]])=><button type="button" key={k} disabled={!canEdit} className={f.kind===k?'on':''} onClick={()=>setF(p=>({...p,kind:k}))}>{l}</button>)}</div></div>
       <div className="grid-2">
-        <Field label="First day off"><input type="date" className="input" value={f.start} disabled={!canEdit} onChange={e=>{const v=e.target.value;setF(p=>({...p,start:v,end:p.end<v?v:p.end}));}}/></Field>
-        <Field label="Last day off"><input type="date" className="input" value={f.end} min={f.start} disabled={!canEdit} onChange={e=>setF(p=>({...p,end:e.target.value}))}/></Field>
+        <Field label={f.kind==='remote'?'First day':'First day off'}><input type="date" className="input" value={f.start} disabled={!canEdit} onChange={e=>{const v=e.target.value;setF(p=>({...p,start:v,end:p.end<v?v:p.end}));}}/></Field>
+        <Field label={f.kind==='remote'?'Last day':'Last day off'}><input type="date" className="input" value={f.end} min={f.start} disabled={!canEdit} onChange={e=>setF(p=>({...p,end:e.target.value}))}/></Field>
       </div>
       <div className="hint" style={{marginTop:-6}}>{valid?<><b>{wd}</b> working day{wd===1?'':'s'} (weekends and company holidays not counted)</>:'The last day has to be on or after the first day.'}</div>
-      <Field label="Backup (optional)" hint="Covers their close tasks while they’re away. Their tasks show an “Away” warning on the checklist.">
+      {f.kind!=='remote'&&<Field label="Backup (optional)" hint="Covers their tasks while they’re away. Their tasks show an “Away” warning on the checklist.">
         <select className="select" value={f.backupId} disabled={!canEdit} onChange={e=>setF(p=>({...p,backupId:e.target.value}))}>
           <option value="">No backup</option>{members.filter(m=>m.id!==f.memberId).map(m=><option key={m.id} value={m.id}>{m.name}</option>)}
-        </select></Field>
+        </select></Field>}
       <Field label="Note (optional)"><input className="input" maxLength={500} value={f.note} disabled={!canEdit} onChange={e=>setF(p=>({...p,note:e.target.value}))} placeholder="e.g. Family trip"/></Field>
     </Modal>
   );
@@ -3429,7 +3432,7 @@ const LESSONS=[
   ],['settings','account','Open my email settings']],
   ['timeoff','calendar','Request time off',1,'all','Tell the team when you’re away and who covers for you.',[
     'Open Time off and click Request time off.',
-    'Pick the type (vacation, sick, personal, other) and your first and last day. It counts working days for you.',
+    'Pick the type (vacation, sick, personal, working remote, other) and your first and last day. It counts working days for you.',
     'Choose a backup: tasks due while you’re away show an “Away · backup” warning on the checklist.',
     'An owner or admin approves it. Until then it shows dashed on the calendar.',
   ],['timeoff',null,'Open Time off']],
@@ -3590,7 +3593,7 @@ function HelpCenter({org,onClose,onTour,onLearn}){
     ['refresh','Quarterly and yearly tasks','In the task form, “Repeats” sets how often a task comes up: every month, quarterly (the March, June, September and December checklists), once a year in a month you pick, or any months you choose. In other months the task is simply not on the checklist.'],
     ['alert','Overdue vs. late','“Overdue” means the deadline passed and the task still isn’t done. “Late” means it was completed, but after its deadline. The dashboard tracks both, plus your on-time rate.'],
     ['users','Team, roles and invites','Add people from the Team page. With an email they get an invite link — or they can simply sign up with that email and join automatically. Without an email they can still be assigned tasks. Admins see every entity and manage the team, company settings and billing.'],
-    ['calendar','Time off','Plan holidays and sick days in Time off. Anyone can request days off; owners and admins approve them (what they add is approved straight away). Pick a backup to cover your close tasks: tasks due while you’re away show an “Away” warning on the checklist. Working days exclude weekends and your company holidays.'],
+    ['calendar','Time off','Plan holidays, sick days and days working remotely in Time off. Anyone can request days off; owners and admins approve them (what they add is approved straight away). Pick a backup to cover your close tasks: tasks due while you’re away show an “Away” warning on the checklist. Working days exclude weekends and your company holidays.'],
     ['grid','Entities','An entity is anything that needs its own checklist: a department, a company in your group or, for firms, a client. Each has its own checklist, categories and people. Switch entities from the top-left menu. Admins add entities in Settings → Entities and choose which entities each member can see on the Team page.'],
     ['download','Exporting','Use Export (on the checklist or in Settings → Workspace) to download the month plus a full-year summary as an Excel workbook.'],
     ['card','Trial and billing',`Every company account starts with ${CFG.trialDays||30} days free. Choose a plan in Settings → Plan & billing. If the trial ends without a plan, the account turns read-only — nothing is deleted.`],
