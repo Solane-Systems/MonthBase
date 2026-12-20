@@ -421,6 +421,7 @@
     .show-tabs button{display:flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:9px;font-weight:700;font-size:13.5px;color:var(--muted)}
     .show-tabs button.on{background:var(--navy);color:#fff}
     .show-card{animation:fadeUp .35s ease}
+    .plan-quote{font-size:14px;font-style:italic;font-weight:600;color:var(--navy-2);background:var(--blue-50);border-radius:10px;padding:9px 12px;line-height:1.35}
     .show-tabs{max-width:100%;overflow-x:auto;scrollbar-width:none}.show-tabs::-webkit-scrollbar{display:none}.show-tabs button{flex-shrink:0;white-space:nowrap}
     .show-tabs button{padding:0 11px;font-size:13px;gap:5px}
     @media (max-width:640px){.show-tabs{align-self:stretch}.show-tabs button{padding:0 10px;font-size:12.5px}}
@@ -880,6 +881,7 @@ function PlansGrid({interval,onChoose,current,cta,disabled,fits}){
               <div className="price"><b>{money(Math.round(price*100)/100)}</b><span className="muted">/ month</span></div>
               <div className="faint" style={{fontSize:12.5}}>{interval==='yearly'?`Billed ${money(p.yearly)} yearly`:'Billed monthly'} · whole company</div>
             </div>
+            {p.quote&&<div className="plan-quote">“{p.quote}”</div>}
             <ul>{p.features.map(f=><li key={f}><Icon name="check" size={16}/>{f}</li>)}</ul>
             <button className={`btn btn-block ${p.popular?'btn-primary':'btn-outline'}`} disabled={disabled||isCur||!!why} onClick={()=>onChoose(p.id,interval)} title={why||''}>
               {isCur?'Current plan':why?why:(cta||'Start free month')}
