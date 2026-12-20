@@ -421,9 +421,24 @@
     .show-tabs button{display:flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:9px;font-weight:700;font-size:13.5px;color:var(--muted)}
     .show-tabs button.on{background:var(--navy);color:#fff}
     .show-card{animation:fadeUp .35s ease}
+    .setup-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:40px;align-items:stretch}
+    .setup-card{padding:24px;border-radius:18px;border:1px solid var(--line);background:#fff;display:flex;flex-direction:column;gap:10px}
+    .setup-card.hl{border:2px solid var(--blue);box-shadow:0 20px 40px -24px rgba(17,112,243,.45)}
+    .setup-card .ic{width:44px;height:44px;border-radius:12px;background:var(--blue-50);color:var(--blue);display:flex;align-items:center;justify-content:center}
+    .setup-card h3{font-size:17px;font-weight:700}.setup-card p{color:var(--muted);font-size:14.5px}
+    .setup-card ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13.5px;margin-top:auto}
+    .setup-card li{display:flex;gap:6px;align-items:center}.setup-card li svg{color:var(--ok)}
+    .setup-card .btn{margin-top:auto;align-self:flex-start}
+    .sheet-mock{border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:12px;background:#fbfcfe}
+    .sheet-mock>div{display:grid;grid-template-columns:1.6fr 1fr 1.2fr;border-top:1px solid var(--line-2)}.sheet-mock>div:first-child{border-top:0}
+    .sheet-mock span{padding:6px 8px;border-left:1px solid var(--line-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sheet-mock span:first-child{border-left:0}
+    .sheet-mock .hd{background:#ECFDF3;font-weight:700;color:#067647}
+    @media (max-width:900px){.setup-grid{grid-template-columns:1fr}}
+    .freq-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.freq-grid .choice{flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 12px}
+    @media (max-width:640px){.freq-grid{grid-template-columns:1fr 1fr}}
     .tpl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
     .tpl-card{display:flex;flex-direction:column;gap:6px;padding:16px;text-align:left;cursor:pointer;border:1px solid var(--line);min-height:170px}
-    .tpl-card:hover{border-color:var(--blue)}
+    .tpl-card:hover,.tpl-card.rec{border-color:var(--blue)}
     .tpl-group{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
     .tpl-task{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line-2);font-size:14px;cursor:pointer}
     .tpl-task:first-of-type{margin-top:8px}.tpl-task.dup{opacity:.55}
@@ -704,13 +719,17 @@ function planTaskChange({cur,next,mtasks,tpl,scope,selKey}){
 
 // ── Use cases offered at sign-up ──────────────────────────────────────────────
 const USE_CASES=[
-  {id:'accounting',dept:'Accounting',icon:'calc',title:'Accounting close',desc:'Month-end close, reconciliations, reporting',mode:'next',
-   cats:['Cash & Banking','Accounts Payable','Accounts Receivable','Payroll','Accruals & Journals','Fixed Assets','Inventory','Financial Reporting','Tax & Compliance']},
-  {id:'projects',dept:'Projects',icon:'briefcase',title:'Projects',desc:'Monthly milestones, deliverables, client work',mode:'same',
-   cats:['Planning','Design','Build','Review & QA','Client Deliverables','Status Reporting']},
-  {id:'operations',dept:'Operations',icon:'layers',title:'Operations',desc:'Recurring checks, compliance, admin routines',mode:'same',
-   cats:['Compliance','HR & People','IT & Security','Facilities','Vendors','Reporting']},
-  {id:'other',dept:'General',icon:'grid',title:'Something else',desc:'Any recurring monthly checklist',mode:'same',
+  {id:'accounting',dept:'Finance',icon:'calc',title:'Finance & accounting',desc:'Month-end close, bills, invoices and reporting',mode:'next',
+   cats:['Bank & Cash','Sales & Invoicing','Bills & Expenses','Payroll','Month-end entries','Reporting','Tax & Filings']},
+  {id:'bookkeeping',dept:'Clients',icon:'building',title:'Bookkeeping or accounting firm',desc:'Monthly books for each of your clients',mode:'next',
+   cats:['Client','Bookkeeping','Reporting','Tax & Filings']},
+  {id:'hr',dept:'People',icon:'users',title:'Payroll & HR',desc:'Payroll, starters and leavers, filings',mode:'same',
+   cats:['Payroll','People','Tax & Filings']},
+  {id:'operations',dept:'Operations',icon:'layers',title:'Operations & admin',desc:'Suppliers, checks, renewals and office admin',mode:'same',
+   cats:['Admin','Suppliers','IT','Compliance','Reporting']},
+  {id:'projects',dept:'Projects',icon:'briefcase',title:'Client & project work',desc:'Monthly deliverables and client reporting',mode:'same',
+   cats:['Planning','Delivery','Client Reporting','Admin']},
+  {id:'other',dept:'General',icon:'grid',title:'Something else',desc:'Any checklist that repeats every month',mode:'same',
    cats:['General','Admin','Follow-ups']},
 ];
 const dueLabel=(d,mode)=>d===0?(mode==='next'?'end of the following month':'end of month'):`day ${d}${mode==='next'?' of the following month':''}`;
@@ -929,10 +948,10 @@ function Landing({onStart,onSignIn}){
     ['sliders','Operations','Stock counts, inspections, renewals, monthly supplier reviews.'],
   ];
   const features=[
-    ['mail','Stop chasing people','Every weekday morning, each person gets one short email with what’s due, what’s overdue and what’s waiting on them. They tick it off right from the email, without even signing in.'],
+    ['mail','Stop chasing people','Everyone gets a short email with what’s due, what’s overdue and what’s waiting on them: daily, weekly or monthly, they choose. They tick tasks off right from the email, without even signing in.'],
     ['calendar','Vacations don’t derail the month','A shared time-off calendar with approvals. Pick a backup, and any task due while someone’s away is flagged with who’s covering it.'],
     ['chart','Know who’s behind before it’s late','One dashboard shows the month, the whole year and every person’s progress. On Mondays you get a summary in your inbox.'],
-    ['refresh','Set it up once. Never again.','Next month’s list is ready on the 1st. Quarterly and yearly tasks show up only in the right months. Already in Excel? Import it in minutes.'],
+    ['refresh','Set it up once. Never again.','Next month’s list is ready on the 1st, and quarterly and yearly tasks show up only in the right months. Nothing to rebuild, nothing to copy forward.'],
     ['clock','Deadlines that think for you','“The 3rd working day” or “the 5th, but not on a weekend”: due dates skip weekends and your company holidays on their own.'],
     ['check','Proof, whenever someone asks','Every month is kept exactly as it happened: who did what, and when. Need a second pair of eyes? Add a reviewer to any task. Export to Excel in one click.'],
   ];
@@ -948,6 +967,8 @@ function Landing({onStart,onSignIn}){
   ];
   const faqs=[
     ['How is this different from a spreadsheet or Asana?','A spreadsheet can list the tasks, but it won’t remind anyone, doesn’t know who’s on vacation, and gets overwritten every month. General task apps can repeat a task, but they don’t keep each month as its own record or understand “the 3rd working day of next month”. MonthBase does all of that, and nothing you don’t need.'],
+    ['How long does setup take?','Usually a few minutes. Start from a ready-made template, or import the checklist you already keep in Excel or Google Sheets (download our sample to see the format). Everything can be changed later.'],
+    ['How do the email updates work?','Each person chooses: a daily email on weekday mornings, a weekly one on Mondays, or a monthly one on the first working day. It lists what’s due, what’s overdue and what’s waiting for them, with buttons to tick tasks off. Owners and admins can also get a Monday summary of the whole team.'],
     ['How does the free month work?',`Every new company account gets ${CFG.trialDays||30} days of full access, with every feature. No credit card is needed to start. Pick a plan any time before the trial ends; your data stays exactly where it is.`],
     ['Is it only for accounting?','No. It was built inside a real month-end close, so it handles the hard deadline rules accountants need. But any team with work that repeats every month uses it the same way: payroll, HR, compliance, client reporting, operations. Give each team or company its own entity.'],
     ['Do you charge per user?','No. You pay one price for the whole team. Plans differ only by how many entities and people you have, and every feature is in every plan.'],
@@ -963,7 +984,7 @@ function Landing({onStart,onSignIn}){
       <nav className={`lp-nav ${scrolled?'scrolled':''}`}>
         <div className="lp-wrap">
           <Logo height={32}/>
-          <div className="lp-links"><a href="#features" onClick={go('features')}>Features</a><a href="#how" onClick={go('how')}>How it works</a><a href="#pricing" onClick={go('pricing')}>Pricing</a><a href={demoUrl}>Live demo</a></div>
+          <div className="lp-links"><a href="#features" onClick={go('features')}>Features</a><a href="#setup" onClick={go('setup')}>Setup</a><a href="#how" onClick={go('how')}>How it works</a><a href="#pricing" onClick={go('pricing')}>Pricing</a><a href={demoUrl}>Live demo</a></div>
           <div className="row" style={{marginLeft:'auto'}}>
             <button className="btn btn-ghost" onClick={onSignIn}>Sign in</button>
             <button className="btn btn-primary" onClick={onStart}><span>Start free<span className="hide-sm"> trial</span></span></button>
@@ -997,7 +1018,43 @@ function Landing({onStart,onSignIn}){
         </div>
       </section>
 
-      <section className="lp-section" id="features">
+      <section className="lp-section" id="setup">
+        <div className="lp-wrap">
+          <div className="center" style={{textAlign:'center'}}>
+            <div className="lp-h2">Set up in minutes, not days</div>
+            <p className="lp-sub center">No blank page and no consultant. Most teams have their checklist running before their coffee’s cold.</p>
+          </div>
+          <div className="setup-grid">
+            <div className="setup-card">
+              <div className="ic"><Icon name="layers" size={22}/></div>
+              <h3>Start from a ready-made checklist</h3>
+              <p>Pick month-end close, bookkeeping client, payroll & HR, operations or a tax calendar. Every task comes with its due date and its place in the order. Untick what you don’t do, choose who does what, done.</p>
+              <ul><li><Icon name="check" size={15}/>Dates like “3rd working day” already filled in</li><li><Icon name="check" size={15}/>Quarterly and yearly tasks set up for you</li></ul>
+            </div>
+            <div className="setup-card hl">
+              <span className="chip chip-blue" style={{alignSelf:'flex-start'}}>Most popular</span>
+              <div className="ic"><Icon name="upload" size={22}/></div>
+              <h3>Import the spreadsheet you already have</h3>
+              <p>Upload your Excel or CSV checklist. MonthBase recognises the columns (task, owner, due day, how often) and matches people to your team. Check the preview, click import.</p>
+              <div className="sheet-mock" aria-hidden="true">
+                <div className="hd"><span>Task</span><span>Owner</span><span>Due</span></div>
+                <div><span>Bank reconciliation</span><span>Jordan</span><span>3rd working day</span></div>
+                <div><span>Run payroll</span><span>Lee</span><span>25</span></div>
+                <div><span>VAT return</span><span>Riley</span><span>Quarterly</span></div>
+              </div>
+              <a className="btn btn-outline" href="assets/monthbase-sample-checklist.csv" download><Icon name="download" size={16}/>Download a sample checklist</a>
+            </div>
+            <div className="setup-card">
+              <div className="ic"><Icon name="mail" size={22}/></div>
+              <h3>Everyone chooses their update</h3>
+              <p>Each person picks how often MonthBase emails them their list: <b>daily</b>, <b>weekly</b> on Mondays, or <b>monthly</b> on the first working day. Managers can add a Monday summary of the whole team.</p>
+              <ul><li><Icon name="check" size={15}/>Only sent when something needs them</li><li><Icon name="check" size={15}/>Tick tasks off straight from the email</li></ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="lp-section alt" id="features">
         <div className="lp-wrap">
           <div className="center" style={{textAlign:'center'}}>
             <div className="lp-h2">The month runs itself. You just watch it close.</div>
@@ -1009,7 +1066,7 @@ function Landing({onStart,onSignIn}){
         </div>
       </section>
 
-      <section className="lp-section alt" id="compare">
+      <section className="lp-section" id="compare">
         <div className="lp-wrap">
           <div className="center" style={{textAlign:'center'}}>
             <div className="lp-h2">Things your spreadsheet will never do</div>
@@ -1022,16 +1079,16 @@ function Landing({onStart,onSignIn}){
         </div>
       </section>
 
-      <section className="lp-section" id="how">
+      <section className="lp-section alt" id="how">
         <div className="lp-wrap">
           <div className="center" style={{textAlign:'center'}}>
             <div className="lp-h2">Set up once. Done every month.</div>
             <p className="lp-sub center">Add your tasks one time. From then on, each new month creates itself.</p>
           </div>
           <div className="steps3">
-            <div className="step3"><div className="n">1</div><h3>Add your monthly tasks</h3><p>Type them in, or import the spreadsheet you already have. Give each one a due day, like the 5th or the 3rd working day, and how often it repeats.</p></div>
+            <div className="step3"><div className="n">1</div><h3>Add your monthly tasks</h3><p>Pick a ready-made template, import the spreadsheet you already have, or type them in. Dates and how often each task repeats can be filled in for you.</p></div>
             <div className="step3"><div className="n">2</div><h3>Put a name on each task</h3><p>Every task gets an owner. Add a reviewer only where a second check matters. Invite your team, or add people without a login.</p></div>
-            <div className="step3"><div className="n">3</div><h3>Let MonthBase do the chasing</h3><p>People get a reminder each morning and tick tasks off from the email. You watch the dashboard. Next month’s list is ready on the 1st.</p></div>
+            <div className="step3"><div className="n">3</div><h3>Let MonthBase do the chasing</h3><p>People get their list by email, daily, weekly or monthly, and tick tasks off from it. You watch the dashboard. Next month’s list is ready on the 1st.</p></div>
           </div>
           <div className="center" style={{textAlign:'center',marginTop:28}}>
             <a className="btn btn-outline btn-lg" href={demoUrl}>See a sample company in action <Icon name="right" size={18}/></a>
@@ -1039,7 +1096,7 @@ function Landing({onStart,onSignIn}){
         </div>
       </section>
 
-      <section className="lp-section alt" id="pricing">
+      <section className="lp-section" id="pricing">
         <div className="lp-wrap">
           <div className="center" style={{textAlign:'center'}}>
             <div className="lp-h2">One price for the whole team. Not per seat.</div>
@@ -1050,7 +1107,7 @@ function Landing({onStart,onSignIn}){
         </div>
       </section>
 
-      <section className="lp-section" id="faq">
+      <section className="lp-section alt" id="faq">
         <div className="lp-wrap">
           <div className="lp-h2 center" style={{textAlign:'center'}}>Questions, answered</div>
           <div className="faq">
@@ -1215,7 +1272,7 @@ function MockTimeOff(){
 function HeroShowcase(){
   const views=[
     ['list','Checklist',<MockChecklist/>,'Every task has an owner and a deadline that moves off weekends on its own.'],
-    ['mail','Reminders',<MockEmail/>,'A short email each morning. People tick tasks off without signing in.'],
+    ['mail','Reminders',<MockEmail/>,'Daily, weekly or monthly: each person chooses. They tick tasks off without signing in.'],
     ['calendar','Time off',<MockTimeOff/>,'See who’s away, approve requests, and know who’s covering their tasks.'],
     ['chart','Dashboard',<MockDashboard/>,'See the month, the year and who needs help at a glance.'],
     ['grid','Entities',<MockDepartments/>,'Run each department, company or client as its own list, from one account.'],
@@ -1406,7 +1463,7 @@ function SetupWizard({user,onDone,onCancel,onSignOut}){
       </div>
       <div className="card setup-card">
         <div className="stepper">{[0,1,2,3,4].map(i=><i key={i} className={i<=step?'on':''}/>)}</div>
-        <div className="section-title">Step {Math.min(step+1,5)} of 5</div>
+        <div className="section-title">{step<4?`Step ${step===3?3:step+1} of 3`:'Done'}</div>
         <h1 style={{fontSize:26,fontWeight:800,letterSpacing:'-.02em',margin:'4px 0 6px'}}>{titles[step]}</h1>
 
         {step===0&&(
@@ -1483,24 +1540,24 @@ function SetupWizard({user,onDone,onCancel,onSignOut}){
           <div className="stack" style={{marginTop:10,alignItems:'flex-start'}}>
             <p className="muted" style={{fontSize:15}}><b style={{color:'var(--ink)'}}>{created.org.name}</b> is ready{created.invited?` and ${created.invited} teammate${created.invited>1?'s were':' was'} added`:''}. Your free month runs until <b style={{color:'var(--ink)'}}>{fmtDate(new Date(created.org.trialEndsAt),{month:'long',day:'numeric',year:'numeric'})}</b> — no card needed.</p>
             <div className="info-box" style={{width:'100%'}}>
-              <b>Next:</b> a one-minute guided tour shows you how to add tasks, assign owners and reviewers, and track the month. You can replay it anytime from the <b>?</b> menu.
+              <b>Next:</b> pick a ready-made checklist and choose who does what. It takes about a minute, and the dates are filled in for you. Prefer your own spreadsheet? Use <b>Import</b> on the checklist.
             </div>
           </div>
         )}
 
         <div className="row" style={{marginTop:26,justifyContent:'space-between'}}>
-          {step>0&&step<4?<button className="btn btn-ghost" onClick={()=>setStep(s=>s-1)}><Icon name="left" size={16}/>Back</button>:<span/>}
+          {step>0&&step<4?<button className="btn btn-ghost" onClick={()=>setStep(s=>s===3?1:s-1)}><Icon name="left" size={16}/>Back</button>:<span/>}
           <div className="row">
             {step===0&&<button className="btn btn-primary" disabled={!name.trim()||!useCase} onClick={()=>setStep(1)}>Continue<Icon name="right" size={16}/></button>}
-            {step===1&&<button className="btn btn-primary" onClick={()=>setStep(2)}>Continue<Icon name="right" size={16}/></button>}
+            {step===1&&<button className="btn btn-primary" onClick={()=>setStep(3)}>Continue<Icon name="right" size={16}/></button>}
             {step===2&&<button className="btn btn-primary" onClick={()=>setStep(3)}>{cats.length?'Continue':'Skip for now'}<Icon name="right" size={16}/></button>}
             {step===3&&<>
               <button className="btn btn-outline" disabled={busy} onClick={()=>create(true)}>Add later</button>
               <button className="btn btn-primary" disabled={busy||!!badEmail} onClick={()=>create(false)}>{busy?'Setting up…':validPeople.length?`Add ${validPeople.length} & finish setup`:'Finish setup'}</button>
             </>}
             {step===4&&<>
-              <button className="btn btn-outline" onClick={()=>onDone(created.org.id,false)}>Skip tour</button>
-              <button className="btn btn-primary" onClick={()=>onDone(created.org.id,true)}><Icon name="play" size={15}/>Start the tour</button>
+              <button className="btn btn-outline" onClick={()=>onDone(created.org.id,true)}><Icon name="play" size={15}/>Take the tour first</button>
+              <button className="btn btn-primary" onClick={()=>onDone(created.org.id,false)}><Icon name="layers" size={15}/>Choose my checklist</button>
             </>}
           </div>
         </div>
@@ -1581,7 +1638,11 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
   const [deptPref,setDeptPref]=useState(()=>prefs.get('dept:'+orgId,null));
   const [statuses,setStatuses]=useState({});
   const [ready,setReady]=useState(false);
-  const start=mship.org.deadlineMode==='next'?shiftMonth(today.getFullYear(),today.getMonth(),-1):{y:today.getFullYear(),m:today.getMonth()};
+  // Open on the close in progress: last month's when deadlines fall in the following month,
+  // but never a close from before the company signed up (its deadlines would all show as overdue).
+  const startC=new Date(mship.org.createdAt||Date.now());
+  const start=mship.org.deadlineMode==='next'&&today.getFullYear()*12+today.getMonth()-1>=startC.getFullYear()*12+startC.getMonth()
+    ?shiftMonth(today.getFullYear(),today.getMonth(),-1):{y:today.getFullYear(),m:today.getMonth()};
   const [year,setYear]=useState(start.y);const [mi,setMi]=useState(start.m);
   const [view,setView]=useState(()=>{const v=prefs.get('view:'+orgId,'checklist');return v==='goals'&&!GOALS_ON?'checklist':v;});
   const [settingsTab,setSettingsTab]=useState('workspace');
@@ -1821,7 +1882,9 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
     ...(acc.state==='trial'?[{target:'trial',title:'Your first month is free',body:`Your trial runs until ${fmtDate(new Date(org.trialEndsAt),{month:'long',day:'numeric'})}. No card needed — choose a plan whenever you’re ready.`}]:[]),
     {target:'help',title:'Help is always one tap away',body:'Replay this tour, open the getting-started checklist or read quick guides from the ? menu. Now, let’s add your first task!'},
   ];
-  const closeTour=finished=>{setTour(false);prefs.set('tour:'+user.id,true);if(finished&&tasks.length===0&&!ro)setTimeout(()=>setStarter(true),250);};
+  const closeTour=finished=>{setTour(false);prefs.set('tour:'+user.id,true);if(tasks.length===0&&!ro&&isAdmin){prefs.set('tplOffer:'+orgId,true);setTimeout(()=>setTplOpen(true),250);}};
+  // A brand-new, empty checklist: offer the templates once, so nobody starts from a blank page.
+  useEffect(()=>{if(ready&&!tour&&isAdmin&&!ro&&deptId&&tasks.length===0&&tpl.length===0&&!prefs.get('tplOffer:'+orgId,false)){prefs.set('tplOffer:'+orgId,true);setTplOpen(true);}},[ready,tour,deptId,tasks.length,tpl.length]);
   const openTour=()=>{setView('checklist');window.scrollTo({top:0});setTimeout(()=>setTour(true),150);};
 
   if(!ready||!dept) return <BootSplash/>;
@@ -2353,6 +2416,7 @@ function ImportModal({org,cats,tasks,members,dept,onClose,onApply}){
             </div>
           </>}
         </>}
+        {!rows&&!err&&<a className="link-btn" href="assets/monthbase-sample-checklist.csv" download style={{alignSelf:'flex-start'}}><Icon name="download" size={14}/> Download a sample checklist to see the format</a>}
         {!rows&&!err&&<div className="hint">Tip: columns like <b>Task</b>, <b>Category</b>, <b>Owner</b>, <b>Reviewer</b> and <b>Due day</b> are recognised automatically. Owners and reviewers are matched to your team by name or email. Due days can be a number (5), “5th”, a date, “EOM”, or a working day like “WD3”. A <b>Frequency</b> column can say Monthly, Quarterly, Yearly (Dec) or list months. <button className="link-btn" onClick={()=>{const csv='Task,Category,Owner,Reviewer,Due day,Frequency\r\nBank reconciliation,Cash & Banking,'+(members[0]?.name||'')+',,WD3,Monthly\r\nPayroll journal entry,Payroll,,,5,Monthly\r\nSales tax return,Tax,,,20,Quarterly\r\nMonthly management report,Reporting,,,EOM,Monthly\r\n';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv'}));a.download='MonthBase-import-sample.csv';document.body.appendChild(a);a.click();a.remove();}}>Download a sample file</button></div>}
       </div>
     </Modal>
@@ -2363,79 +2427,73 @@ function ImportModal({org,cats,tasks,members,dept,onClose,onApply}){
 // General best practice, in the order the work is usually done.
 // Task: [name, category, due ('wd' working day | 'day' day of month, 0 = end of month), day, months (null = every month), suggest review]
 const Q_END=[2,5,8,11];
+// [name, category, 'wd'|'day', day (0 = end of month), months (null = every month), suggest review, optional (starts unticked)]
 const TEMPLATES=[
-  {id:'close',icon:'calc',title:'Small-business month-end close',mode:'next',
-   desc:'Banking, invoices, bills, payroll, accruals and the management pack, ready on the 7th working day.',
+  {id:'close',icon:'calc',title:'Month-end close',use:['accounting'],mode:'next',
+   desc:'Invoices, bills, bank, payroll and a monthly report: the close most small businesses run.',
    tasks:[
-    ['Send all invoices for the month','Accounts Receivable','wd',1,null],
-    ['Enter all supplier bills and receipts','Accounts Payable','wd',2,null],
-    ['Process expense claims','Accounts Payable','wd',2,null],
-    ['Bank reconciliations','Cash & Banking','wd',2,null,true],
-    ['Credit card reconciliations','Cash & Banking','wd',3,null],
-    ['Post the payroll journal','Payroll','wd',2,null,true],
-    ['Reconcile payroll liabilities','Payroll','wd',4,null],
-    ['Review receivables and chase overdue invoices','Accounts Receivable','wd',3,null],
-    ['Review payables ageing','Accounts Payable','wd',3,null],
-    ['Record accrued expenses','Accruals & Journals','wd',3,null],
-    ['Amortise prepaid expenses','Accruals & Journals','wd',3,null],
-    ['Update deferred revenue','Accruals & Journals','wd',4,null],
-    ['Post depreciation','Fixed Assets','wd',3,null],
-    ['Record fixed asset additions and disposals','Fixed Assets','wd',4,null],
-    ['Stock count and inventory valuation','Inventory','wd',3,null],
-    ['Reconcile balance sheet accounts','Reporting','wd',5,null,true],
-    ['Review the P&L against last month and budget','Reporting','wd',5,null],
-    ['Prepare the management report pack','Reporting','wd',6,null,true],
-    ['Lock the period in the accounting system','Reporting','wd',7,null],
-    ['Sales tax / VAT return','Tax & Compliance','day',20,Q_END,true],
-    ['Year-end close and auditor pack','Reporting','wd',15,[11],true],
+    ['Send all invoices for the month','Sales & Invoicing','wd',1,null],
+    ['Enter supplier bills and receipts','Bills & Expenses','wd',2,null],
+    ['Approve expense claims','Bills & Expenses','wd',2,null],
+    ['Bank reconciliation','Bank & Cash','wd',3,null,true],
+    ['Credit card reconciliation','Bank & Cash','wd',3,null],
+    ['Post the payroll journal','Payroll','wd',2,null],
+    ['Chase overdue invoices','Sales & Invoicing','wd',3,null],
+    ['Record accruals and prepayments','Month-end entries','wd',4,null],
+    ['Post depreciation','Month-end entries','wd',4,null,false,true],
+    ['Stock count and inventory value','Month-end entries','wd',3,null,false,true],
+    ['Update deferred revenue','Month-end entries','wd',4,null,false,true],
+    ['Review the P&L and balance sheet','Reporting','wd',5,null,true],
+    ['Send the monthly report','Reporting','wd',6,null],
+    ['Lock the month in the accounting system','Reporting','wd',7,null],
+    ['Sales tax / VAT return','Tax & Filings','day',20,Q_END,true],
+    ['Year-end pack for the accountant','Reporting','wd',15,[11],true,true],
    ]},
-  {id:'payroll',icon:'users',title:'Payroll',mode:'same',
-   desc:'From timesheets to payslips, with tax filings at quarter end.',
+  {id:'client',icon:'building',title:'Bookkeeping client',use:['bookkeeping'],mode:'next',
+   desc:'One client’s monthly books, from documents in to report out. Add one entity per client.',
    tasks:[
-    ['Collect timesheets and overtime','Payroll','day',20,null],
-    ['Process new starters and leavers','Payroll','day',21,null],
-    ['Collect expense reimbursements for payroll','Payroll','day',21,null],
-    ['Run payroll and check the register','Payroll','day',23,null,true],
-    ['Approve and pay salaries','Payroll','day',25,null,true],
-    ['Send payslips','Payroll','day',26,null],
-    ['Pay pension and benefit contributions','Payroll','day',27,null],
-    ['Update leave balances','HR & People','day',0,null],
-    ['Payroll tax return','Tax & Compliance','day',0,Q_END,true],
-   ]},
-  {id:'client',icon:'building',title:'Bookkeeping client',mode:'next',
-   desc:'One client’s monthly books, from documents in to reports out. Make one entity per client.',
-   tasks:[
-    ['Request bank statements and documents','Client','wd',1,null],
+    ['Request statements and receipts','Client','wd',1,null],
     ['Categorise all transactions','Bookkeeping','wd',3,null],
     ['Reconcile bank and credit cards','Bookkeeping','wd',4,null,true],
-    ['Review receivables and payables','Bookkeeping','wd',5,null],
-    ['Post adjusting entries','Bookkeeping','wd',6,null],
-    ['Send monthly reports to the client','Client','wd',7,null,true],
-    ['Monthly check-in with the client','Client','wd',10,null],
-    ['Sales tax / VAT return','Tax & Compliance','day',20,Q_END,true],
+    ['Review what’s owed and what’s due','Bookkeeping','wd',5,null],
+    ['Post adjusting entries','Bookkeeping','wd',6,null,false,true],
+    ['Send the monthly report to the client','Client','wd',7,null,true],
+    ['Monthly check-in call','Client','wd',10,null,false,true],
+    ['Sales tax / VAT return','Tax & Filings','day',20,Q_END,true],
    ]},
-  {id:'hr',icon:'user',title:'HR & admin',mode:'same',
-   desc:'The people side of every month: starters, payroll changes, reviews and policies.',
+  {id:'payroll',icon:'users',title:'Payroll & HR',use:['hr'],mode:'same',
+   desc:'Timesheets to payslips, starters and leavers, plus quarterly payroll filings.',
    tasks:[
-    ['Onboarding checklist for new starters','HR & People','day',5,null],
-    ['Send payroll changes to payroll','HR & People','day',18,null],
-    ['Benefits enrolments and changes','HR & People','day',20,null],
-    ['Compliance training reminders','HR & People','day',15,null],
-    ['Update the org chart and contact list','Admin','day',10,null],
-    ['Review time-off balances','HR & People','day',25,null],
-    ['Quarterly policy review','Admin','day',0,Q_END],
-    ['Annual performance reviews','HR & People','day',0,[11]],
+    ['Collect timesheets and overtime','Payroll','day',20,null],
+    ['Add new starters and leavers','People','day',20,null],
+    ['Run payroll and check it','Payroll','day',23,null,true],
+    ['Pay salaries','Payroll','day',25,null,true],
+    ['Send payslips','Payroll','day',26,null],
+    ['Pay pension and benefit contributions','Payroll','day',27,null,false,true],
+    ['Update holiday balances','People','day',0,null,false,true],
+    ['Payroll tax filing','Tax & Filings','day',0,Q_END,true],
+    ['Annual reviews','People','day',0,[11],false,true],
    ]},
-  {id:'tax',icon:'shield',title:'Tax & compliance',mode:'same',
+  {id:'ops',icon:'sliders',title:'Operations & office admin',use:['operations','projects','other'],mode:'same',
+   desc:'The recurring jobs that keep a business running: suppliers, subscriptions, checks and renewals.',
+   tasks:[
+    ['Review supplier and subscription costs','Suppliers','day',5,null],
+    ['Order stock and office supplies','Admin','day',10,null],
+    ['Back-up and security check','IT','day',15,null,false,true],
+    ['Health and safety check','Compliance','day',15,null,false,true],
+    ['Update the team contact list','Admin','day',20,null,false,true],
+    ['Monthly team update','Admin','day',0,null],
+    ['Insurance and licence renewals','Compliance','day',0,[10],true],
+   ]},
+  {id:'tax',icon:'shield',title:'Tax & filing calendar',use:[],mode:'same',
    desc:'Filings and renewals that only come round every quarter or year, so none get missed.',
    tasks:[
-    ['Payroll tax deposits','Tax & Compliance','day',15,null],
-    ['Sales tax / VAT return','Tax & Compliance','day',20,Q_END,true],
-    ['Estimated tax payment','Tax & Compliance','day',15,[3,5,8,0]],
-    ['Contractor tax forms (1099s)','Tax & Compliance','day',31,[0]],
+    ['Payroll tax payment','Tax & Filings','day',15,null],
+    ['Sales tax / VAT return','Tax & Filings','day',20,Q_END,true],
+    ['Estimated tax payment','Tax & Filings','day',15,[3,5,8,0]],
+    ['Contractor tax forms (1099s)','Tax & Filings','day',31,[0],false,true],
     ['Annual company report','Compliance','day',1,[4]],
-    ['Business licence renewals','Compliance','day',0,[11]],
-    ['Insurance renewal review','Compliance','day',0,[10]],
+    ['Business licence renewal','Compliance','day',0,[11],false,true],
    ]},
 ];
 const ordinal=n=>n+(['th','st','nd','rd'][(n%100>10&&n%100<14)?0:n%10]||'th');
@@ -2450,7 +2508,9 @@ function tplFreq(months){
 }
 function TemplatePicker({org,members,me,cats,tasks,onClose,onApply}){
   const [tid,setTid]=useState(null);const T=TEMPLATES.find(x=>x.id===tid);
-  const [off,setOff]=useState({});                 // task index -> unticked
+  const optionalOff=x=>Object.fromEntries(x.tasks.map((t,i)=>[i,!!t[6]]).filter(([,v])=>v));
+  const [off,setOff]=useState({});                 // task index -> unticked (optional tasks start unticked)
+  const rec=TEMPLATES.find(x=>x.use.includes(org.useCase));
   const [owners,setOwners]=useState({});            // category -> member id
   const [reviewer,setReviewer]=useState('');
   const [busy,setBusy]=useState(false);
@@ -2468,13 +2528,13 @@ function TemplatePicker({org,members,me,cats,tasks,onClose,onApply}){
     }finally{setBusy(false);}
   };
   if(!T)return(
-    <Modal wide onClose={onClose} title="Start from a template" sub="Pick the checklist closest to yours. You choose which tasks to keep in the next step, and can change everything later.">
+    <Modal wide onClose={onClose} title="Start from a template" sub="Pick the one closest to how you work. Dates and order are filled in; you can change anything later.">
       <div className="tpl-grid">
-        {TEMPLATES.map(x=>(
-          <button key={x.id} className="card tpl-card" onClick={()=>{setTid(x.id);setOff({});}}>
+        {[...(rec?[rec]:[]),...TEMPLATES.filter(x=>x!==rec)].map(x=>(
+          <button key={x.id} className={`card tpl-card ${rec===x?'rec':''}`} onClick={()=>{setTid(x.id);setOff(optionalOff(x));}}>{rec===x&&<span className="chip chip-blue" style={{alignSelf:'flex-start'}}>Recommended for you</span>}
             <span className="learn-ic"><Icon name={x.icon} size={18}/></span>
             <b>{x.title}</b><span className="muted" style={{fontSize:13}}>{x.desc}</span>
-            <span className="faint" style={{fontSize:12.5,marginTop:'auto'}}>{x.tasks.length} tasks · {x.mode==='next'?'due in the following month':'due in the same month'}</span>
+            <span className="faint" style={{fontSize:12.5,marginTop:'auto'}}>{x.tasks.filter(t=>!t[6]).length} tasks{x.tasks.some(t=>t[6])?` + ${x.tasks.filter(t=>t[6]).length} optional`:''} · about 1 minute</span>
           </button>))}
       </div>
     </Modal>);
@@ -2500,7 +2560,7 @@ function TemplatePicker({org,members,me,cats,tasks,onClose,onApply}){
           {T.tasks.map((t,i)=>t[1]!==g?null:(
             <label key={i} className={`tpl-task ${have.has(t[0].toLowerCase())?'dup':''}`}>
               <input type="checkbox" checked={!off[i]&&!have.has(t[0].toLowerCase())} disabled={have.has(t[0].toLowerCase())} onChange={()=>setOff(p=>({...p,[i]:!p[i]}))}/>
-              <span className="grow">{t[0]}{t[5]&&<span className="chip chip-violet" style={{marginLeft:6}}>review</span>}{have.has(t[0].toLowerCase())&&<span className="faint"> · already on your list</span>}</span>
+              <span className="grow">{t[0]}{t[6]&&<span className="chip" style={{marginLeft:6}}>optional</span>}{t[5]&&<span className="chip chip-violet" style={{marginLeft:6}}>review</span>}{have.has(t[0].toLowerCase())&&<span className="faint"> · already on your list</span>}</span>
               <span className="muted tpl-due">{tplDue(t,T.mode)}{tplFreq(t[4])&&<> · <b>{tplFreq(t[4])}</b></>}</span>
             </label>))}
         </div>))}
@@ -2511,7 +2571,7 @@ function TemplatePicker({org,members,me,cats,tasks,onClose,onApply}){
 // Guided setup: pick categories, then type the tasks for each one. Nothing is pre-selected.
 function SetupHelper({org,cats,tasks,dept,onClose,onApply}){
   const mode=org.deadlineMode;const defDay=mode==='next'?5:25;
-  const uc=USE_CASES.find(u=>u.id===org.useCase)||USE_CASES[3];
+  const uc=USE_CASES.find(u=>u.id===org.useCase)||USE_CASES.find(u=>u.id==='other');
   const mine=cats.map(c=>c.name);
   const [step,setStep]=useState(mine.length?1:0);
   const [picked,setPicked]=useState([]);            // new categories chosen here
@@ -2708,7 +2768,7 @@ function Dashboard({org,tasks,tasksFor,mtasks,statuses,year,mi,members,byId,cats
     return{d,total:list.length,done,overdue,pct:list.length?Math.round(done/list.length*100):0};
   });
   const created=new Date(org.createdAt||Date.now());
-  const firstIdx=created.getFullYear()*12+created.getMonth()-(org.deadlineMode==='next'?1:0);
+  const firstIdx=created.getFullYear()*12+created.getMonth();   // the first close is the month the company signed up
   const months=MONTHS.map((m,i)=>{
     const list=mtasks[monthKey(year,i)]?tasksFor(i):(year*12+i<firstIdx?[]:tasksFor(i));const d=org.deadlineMode==='next'?shiftMonth(year,i,1):{y:year,m:i};
     let done=0,late=0;
@@ -3426,7 +3486,7 @@ function CategorySettings({cfg,saveCfg,tpl,mtasks,setMtasks,orgId,deptId,dept,de
   };
   const move=(i,d)=>{const j=i+d;if(j<0||j>=cats.length)return;const a=[...cats];[a[i],a[j]]=[a[j],a[i]];saveCfg('cats',a);};
   const add=name=>{name=(name||nw).trim();if(!name)return;if(cats.some(c=>c.name===name))return ui.toast('That category already exists','error');saveCfg('cats',[...cats,{name,color:CAT_COLORS[cats.length%CAT_COLORS.length]}]);setNw('');};
-  const sugg=(USE_CASES.find(u=>u.id===org.useCase)||USE_CASES[3]).cats.filter(c=>!cats.some(x=>x.name===c));
+  const sugg=(USE_CASES.find(u=>u.id===org.useCase)||USE_CASES.find(u=>u.id==='other')).cats.filter(c=>!cats.some(x=>x.name===c));
   return(
     <div className="card card-pad stack">
       <div><div className="card-title">Categories{depts&&depts.length>1&&dept?` · ${dept.name}`:''}</div><div className="card-sub">Group related tasks on {depts&&depts.length>1?'this entity’s':'your'} checklist. The order here is the order they appear.</div></div>
@@ -3516,15 +3576,23 @@ function BillingSettings({org,acc,isAdmin,choosePlan,restorePurchases,reloadOrg,
 }
 function EmailPrefs({me,org,reload}){
   const isAdmin=me.role==='owner'||me.role==='admin';
-  const [p,setP]=useState({reminders:me.reminders!==false,digest:me.digest!==false});const [busy,setBusy]=useState(false);
-  const set=async(k,v)=>{const prev=p;setP(x=>({...x,[k]:v}));try{await MW.notifications.setPrefs(org.id,{[k]:v});reload&&reload();ui.toast(v?'Turned on':'Turned off','success');}catch(e){setP(prev);ui.toast(e.message,'error');}};
+  const [p,setP]=useState({reminders:me.reminders!==false,digest:me.digest!==false,every:me.remindEvery||'daily'});const [busy,setBusy]=useState(false);
+  const set=async(k,v,msg)=>{const prev=p;setP(x=>({...x,[k]:v}));try{await MW.notifications.setPrefs(org.id,{[k]:v});reload&&reload();ui.toast(msg||(v?'Turned on':'Turned off'),'success');}catch(e){setP(prev);ui.toast(e.message,'error');}};
+  // One choice: daily, weekly, monthly or off ("off" is reminders = false).
+  const choose=async k=>{const prev=p;
+    if(k==='off'){if(p.reminders)await set('reminders',false,'Checklist updates turned off');return;}
+    setP(x=>({...x,reminders:true,every:k}));
+    try{await MW.notifications.setPrefs(org.id,{reminders:true,every:k});reload&&reload();ui.toast(`You’ll get a ${k} update`,'success');}catch(e){setP(prev);ui.toast(e.message,'error');}};
+  const cur=p.reminders?p.every:'off';
+  const FREQ=[['daily','Daily','Weekday mornings: due today or tomorrow'],['weekly','Weekly','Mondays: everything due this week'],['monthly','Monthly','1st working day: what’s coming up this month'],['off','Off','No checklist emails']];
   const test=async()=>{setBusy(true);try{await MW.notifications.sendTest();ui.toast(`Test email sent to ${me.email}`,'success');}catch(e){ui.toast(e.message,'error');}finally{setBusy(false);}};
   return(
     <div className="card card-pad stack">
       <div><div className="card-title">Email notifications</div><div className="card-sub">For {org.name} · emails come from reminders@monthbase.org</div></div>
-      <div className="row"><div className="grow"><b>Daily reminders</b><div className="hint">Weekday mornings, only when something needs you: tasks due today or tomorrow, overdue tasks, tasks sent back to you and reviews waiting on you.</div></div><Toggle on={p.reminders} onChange={v=>set('reminders',v)}/></div>
+      <div className="stack" style={{gap:8}}><div><b>Checklist update</b><div className="hint">How often you get an email with your tasks. Every update also lists anything overdue, sent back to you or waiting for your review, and is only sent when something needs you.</div></div>
+        <div className="freq-grid">{FREQ.map(([k,l,h])=><button key={k} className={`choice ${cur===k?'on':''}`} onClick={()=>choose(k)}><b>{l}</b><span className="hint">{h}</span></button>)}</div></div>
       {isAdmin&&<div className="row"><div className="grow"><b>Monday summary</b><div className="hint">Where each entity’s close stands: done, in review, sent back, overdue and who’s behind.</div></div><Toggle on={p.digest} onChange={v=>set('digest',v)}/></div>}
-      {MW.mode!=='local'&&me.email&&<div className="row wrap"><span className="hint grow">See what it looks like: we’ll email {me.email} your reminder for today right now.</span><button className="btn btn-outline btn-sm" disabled={busy} onClick={test}><Icon name="mail" size={15}/>{busy?'Sending…':'Send me a test email'}</button></div>}
+      {MW.mode!=='local'&&me.email&&<div className="row wrap"><span className="hint grow">See what it looks like: we’ll email {me.email} today’s update right now.</span><button className="btn btn-outline btn-sm" disabled={busy} onClick={test}><Icon name="mail" size={15}/>{busy?'Sending…':'Send me a test email'}</button></div>}
       {!me.email&&<span className="hint">Add an email to your team profile to get reminders.</span>}
     </div>
   );

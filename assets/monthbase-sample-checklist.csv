@@ -1,0 +1,13 @@
+Task,Category,Owner,Reviewer,Due day,Frequency
+Send all invoices for the month,Sales & Invoicing,,,1st working day,Monthly
+Enter supplier bills and receipts,Bills & Expenses,,,2nd working day,Monthly
+Bank reconciliation,Bank & Cash,,,3rd working day,Monthly
+Credit card reconciliation,Bank & Cash,,,3rd working day,Monthly
+Run payroll,Payroll,,,25,Monthly
+Send payslips,Payroll,,,26,Monthly
+Chase overdue invoices,Sales & Invoicing,,,5,Monthly
+Record accruals and prepayments,Month-end entries,,,4th working day,Monthly
+Review the P&L and balance sheet,Reporting,,,5th working day,Monthly
+Send the monthly report to the owner,Reporting,,,6th working day,Monthly
+Sales tax / VAT return,Tax & Filings,,,20,Quarterly
+Renew business insurance,Admin,,,End of month,November

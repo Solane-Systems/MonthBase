@@ -149,7 +149,7 @@
       const priyaU = { id: uuid(), email: 'priya@demo.monthbase.org', name: 'Priya Shah', pw };
       db.users.push(owner, jamieU, priyaU); db.session = owner.id;
       const org = { id: uuid(), name: 'Harbor & Co.', useCase: 'accounting', deadlineMode: 'next', skipWeekends: true, plan: 'trial',
-        subscriptionStatus: 'trialing', trialEndsAt: iso(addDays(now, 24)), currentPeriodEnd: null, createdAt: iso(addDays(now, -6)) };
+        subscriptionStatus: 'trialing', trialEndsAt: iso(addDays(now, 24)), currentPeriodEnd: null, createdAt: iso(addDays(now, -200)) };   // months of sample history
       db.orgs.push(org);
       const acc = { id: uuid(), orgId: org.id, name: 'Harbor & Co. (US)', color: PALETTE[0], sortOrder: 0, createdAt: org.createdAt };
       const ops = { id: uuid(), orgId: org.id, name: 'Harbor & Co. UK Ltd', color: PALETTE[2], sortOrder: 1, createdAt: org.createdAt };
@@ -491,7 +491,7 @@
       },
       notifications: {
         async setPrefs(orgId, prefs) {
-          tx(db => { const me = db.members.find(x => x.orgId === orgId && x.userId === db.session); if (me) Object.assign(me, Object.fromEntries(Object.entries(prefs).filter(([, v]) => v != null))); });
+          tx(db => { const me = db.members.find(x => x.orgId === orgId && x.userId === db.session); if (me) Object.assign(me, Object.fromEntries(Object.entries(prefs).filter(([, v]) => v != null).map(([k, v]) => [k === 'every' ? 'remindEvery' : k, v]))); });
         },
         async sendTest() { throw new Error('Emails are sent from the live app, not in demo mode.'); },
       },
@@ -541,7 +541,7 @@
       id: r.id, name: r.name, useCase: r.use_case, deadlineMode: r.deadline_mode, skipWeekends: r.skip_weekends,
       plan: r.plan, subscriptionStatus: r.subscription_status, trialEndsAt: r.trial_ends_at, currentPeriodEnd: r.current_period_end, createdAt: r.created_at,
     });
-    const memberFromRow = r => ({ id: r.id, orgId: r.org_id, userId: r.user_id, name: r.name, email: r.email, initials: r.initials, color: r.color, role: r.role, departments: r.departments || [], reminders: r.reminders !== false, digest: r.digest !== false, createdAt: r.created_at });
+    const memberFromRow = r => ({ id: r.id, orgId: r.org_id, userId: r.user_id, name: r.name, email: r.email, initials: r.initials, color: r.color, role: r.role, departments: r.departments || [], reminders: r.reminders !== false, digest: r.digest !== false, remindEvery: r.remind_every || 'daily', createdAt: r.created_at });
     const deptFromRow = r => ({ id: r.id, orgId: r.org_id, name: r.name, color: r.color, sortOrder: r.sort_order, createdAt: r.created_at });
     const taskFromRow = r => ({ id: r.task_id, name: r.name, category: r.category || '', ownerId: r.owner_id, reviewerId: r.reviewer_id, startDay: r.start_day, deadlineDay: r.deadline_day, dueMode: r.due_mode || 'day', months: r.months && r.months.length ? r.months : null });
     const taskToRow = (orgId, deptId, y, m, t, i) => ({ org_id: orgId, dept_id: deptId, year: y, month: m, task_id: String(t.id), name: t.name, category: t.category || '', owner_id: t.ownerId || null, reviewer_id: t.reviewerId || null, start_day: t.startDay, deadline_day: t.deadlineDay, due_mode: t.dueMode === 'wd' ? 'wd' : 'day', months: t.months && t.months.length ? t.months : null, sort_order: i + 1, updated_at: new Date().toISOString() });
@@ -709,7 +709,7 @@
         async remove(id) { check(await sb.from('goals').delete().eq('id', id)); },
       },
       notifications: {
-        async setPrefs(orgId, { reminders, digest }) { check(await sb.rpc('set_my_email_prefs', { p_org: orgId, p_reminders: reminders ?? null, p_digest: digest ?? null })); },
+        async setPrefs(orgId, { reminders, digest, every }) { check(await sb.rpc('set_my_email_prefs', { p_org: orgId, p_reminders: reminders ?? null, p_digest: digest ?? null, p_every: every ?? null })); },
         async sendTest() {
           const { data } = await sb.auth.getSession();
           const r = await fetch(`${CFG.supabaseUrl}/functions/v1/daily-reminders`, {

@@ -1,7 +1,9 @@
-// MonthBase — daily reminders + Monday summary (Supabase Edge Function)
+// MonthBase — checklist updates (daily, weekly or monthly) + Monday summary (Supabase Edge Function)
 //
-// Weekdays: each person gets one email listing their tasks due today/tomorrow, overdue tasks,
-// tasks sent back to them, and reviews waiting on them (nothing to report → no email).
+// Each person chooses how often (Settings → Account): daily (weekday mornings: due today/tomorrow),
+// weekly (Mondays: due this week) or monthly (first working day: what's coming up this month).
+// Every update also lists overdue tasks, tasks sent back to them and reviews waiting on them.
+// Nothing to report → no email.
 // Mondays: owners and admins also get a summary of the current close per department.
 //
 // Triggered every morning by pg_cron (see supabase/migrations/005_reminders.sql). Safe to call
@@ -130,7 +132,7 @@ function active(o: any, now: Date) {
 async function buildForOrg(org: any, today: Date) {
   const [deptsR, membersR, cfgR] = await Promise.all([
     db.from('departments').select('id,name').eq('org_id', org.id),
-    db.from('members').select('id,user_id,name,email,role,reminders,digest').eq('org_id', org.id),
+    db.from('members').select('id,user_id,name,email,role,reminders,digest,remind_every').eq('org_id', org.id),
     db.from('org_config').select('key,value').eq('org_id', org.id),
   ]);
   const depts = new Map((deptsR.data || []).map((d: any) => [d.id, d.name]));
@@ -147,8 +149,9 @@ async function buildForOrg(org: any, today: Date) {
   const st = await db.from('task_statuses').select('*').eq('org_id', org.id).in('year', [...new Set(months.map(x => x.y))]);
   const status = new Map((st.data || []).map((r: any) => [`${r.year}-${r.month}-${r.task_id}`, r]));
 
-  const per = new Map<string, { today: Item[]; soon: Item[]; overdue: Item[]; back: Item[]; review: Item[] }>();
-  const bucket = (id: string) => { if (!per.has(id)) per.set(id, { today: [], soon: [], overdue: [], back: [], review: [] }); return per.get(id)!; };
+  const per = new Map<string, { today: Item[]; soon: Item[]; later: Item[]; overdue: Item[]; back: Item[]; review: Item[] }>();
+  const bucket = (id: string) => { if (!per.has(id)) per.set(id, { today: [], soon: [], later: [], overdue: [], back: [], review: [] }); return per.get(id)!; };
+  const horizon = new Date(today.getTime() + 35 * 864e5);   // weekly and monthly updates look ahead
   const closeIdx = next ? shift(ty, tm, -1) : { y: ty, m: tm };      // the close in progress, for the digest
   const digest = new Map<string, { name: string; total: number; done: number; overdue: number; review: number; back: number; behind: Map<string, number> }>();
 
@@ -182,6 +185,7 @@ async function buildForOrg(org: any, today: Date) {
           else if (iso(due) === iso(today)) b.today.push(mine);
           else if (iso(due) === iso(tomorrow)) b.soon.push(mine);
           else if (due < today && due >= oldest) b.overdue.push(mine);
+          else if (due > tomorrow && due <= horizon) b.later.push(mine);
         } else if (ownerDone && t.reviewerId && !s.reviewer_status) {
           const owner = members.find((x: any) => x.id === t.ownerId);
           bucket(t.reviewerId).review.push({ ...item, act: act('review'), note: owner ? `done by ${owner.name}` : undefined });
@@ -209,22 +213,33 @@ async function runOrg(org: any, today: Date, opts: { onlyUser?: string; force?: 
         `Test email from Settings → Account. Real reminders arrive on weekday mornings when something needs you.`), unsub);
       out.push(`test:${m.email}`);
     }
-    // Daily reminder
-    if ((weekday || opts.force) && (m.reminders || opts.force) && b && count) {
+    // Checklist update: daily (weekday mornings), weekly (Mondays) or monthly (first working day of the month).
+    const every = m.remind_every || 'daily';
+    const firstWorkday = (() => { const d = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1)); while ([0, 6].includes(d.getUTCDay())) d.setUTCDate(d.getUTCDate() + 1); return iso(d) === iso(today); })();
+    const isDay = opts.force || (every === 'daily' ? weekday : every === 'weekly' ? isMonday : firstWorkday);
+    const until = new Date(today.getTime() + (every === 'weekly' ? 6 : every === 'monthly' ? 35 : 1) * 864e5);
+    const ahead = b ? (every === 'daily' || opts.force ? [] : b.later.filter(i => i.due <= until)) : [];
+    const upcoming = b ? [...b.today, ...b.soon, ...ahead] : [];
+    const total = b ? b.back.length + b.overdue.length + upcoming.length + b.review.length : 0;
+    if (isDay && (m.reminders || opts.force) && b && total) {
       if (opts.force || await claim(m, org, 'daily', today)) {
-        const n = count;
-        for (const list of [b.back, b.overdue, b.today, b.soon, b.review]) for (const i of list) i.html = await buttons(m.id, i.act);
+        const n = total;
+        for (const list of [b.back, b.overdue, upcoming, b.review]) for (const i of list) i.html = await buttons(m.id, i.act);
+        const plan = every === 'daily' || opts.force
+          ? section('Due today', '#B54708', b.today) + section('Due tomorrow', '#1170F3', b.soon)
+          : section(every === 'weekly' ? 'Due this week' : 'Coming up this month', '#1170F3', upcoming.sort((x, y) => +x.due - +y.due));
         const body = section('Sent back to you', '#B42318', b.back)
           + section('Overdue', '#B42318', b.overdue, 'Was due')
-          + section('Due today', '#B54708', b.today)
-          + section('Due tomorrow', '#1170F3', b.soon)
+          + plan
           + section('Waiting for your review', '#6941C6', b.review);
         const unsub = await unsubUrl(m.id, 'reminders');
-        const subj = b.overdue.length ? `${b.overdue.length} overdue · ${n} task${n > 1 ? 's' : ''} need you — ${org.name}` : `${n} task${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} you — ${org.name}`;
-        try { await send(m.email, subj, layout(`Good morning, ${m.name.split(' ')[0]}`, `Here’s what needs you in <b>${esc(org.name)}</b> today.`, body,
-          `You get this because you own or review tasks in ${esc(org.name)}. <a href="${await unsubPage(m.id, 'reminders')}" style="color:#98a2b3">Turn off daily reminders</a> or change it in Settings → Account.`), unsub); }
+        const when = every === 'weekly' && !opts.force ? 'this week' : every === 'monthly' && !opts.force ? 'this month' : 'today';
+        const subj = b.overdue.length ? `${b.overdue.length} overdue · ${n} task${n > 1 ? 's' : ''} need you — ${org.name}` : `${n} task${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} you ${when} — ${org.name}`;
+        const label = every === 'weekly' ? 'weekly' : every === 'monthly' ? 'monthly' : 'daily';
+        try { await send(m.email, subj, layout(`Good morning, ${m.name.split(' ')[0]}`, `Here’s what needs you in <b>${esc(org.name)}</b> ${when}.`, body,
+          `You get this ${label} update because you own or review tasks in ${esc(org.name)}. <a href="${await unsubPage(m.id, 'reminders')}" style="color:#98a2b3">Turn off checklist updates</a> or choose daily, weekly or monthly in Settings → Account.`), unsub); }
         catch (e) { if (!opts.force) await release(m, 'daily', today); throw e; }
-        out.push(`daily:${m.email}`);
+        out.push(`${label}:${m.email}`);
       }
     }
     // Monday summary for owners and admins
@@ -288,7 +303,7 @@ Deno.serve(async (req) => {
     if (url.searchParams.get('t') !== await sign(unsub, kind)) return new Response('This link is not valid.', { status: 400 });
     await db.from('members').update({ [kind]: false }).eq('id', unsub);
     return new Response(`<!doctype html><meta name="viewport" content="width=device-width"><body style="font-family:sans-serif;padding:40px;text-align:center">
-      <h2>You’re unsubscribed</h2><p>You won’t get ${kind === 'digest' ? 'the weekly summary' : 'daily reminders'} anymore. You can turn ${kind === 'digest' ? 'it' : 'them'} back on in MonthBase → Settings → Account.</p>
+      <h2>You’re unsubscribed</h2><p>You won’t get ${kind === 'digest' ? 'the weekly summary' : 'checklist update emails'} anymore. You can turn ${kind === 'digest' ? 'it' : 'them'} back on in MonthBase → Settings → Account.</p>
       <p><a href="${APP_URL}">Open MonthBase</a></p></body>`, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
   }
 
