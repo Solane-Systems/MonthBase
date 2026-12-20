@@ -139,14 +139,15 @@
       db.members.forEach(m => { if (!m.userId && m.email && normEmail(m.email) === normEmail(user.email)) m.userId = user.id; });
     };
 
-    // Sample company for previewing the app (?demo=1). Two logins, password demo1234:
-    // alex@demo.monthbase.org (owner) and jamie@demo.monthbase.org (team member, US entity only).
+    // Sample company for previewing the app (?demo=1). Three logins, password demo1234:
+    // alex@ (owner), priya@ (admin of the US entity) and jamie@ (team member, US entity) …@demo.monthbase.org.
     async function seedSample() {
       const db = blank(), now = new Date(), pw = await hash('demo1234');
       const iso = d => d.toISOString();
       const owner = { id: uuid(), email: 'alex@demo.monthbase.org', name: 'Alex Morgan', pw };
       const jamieU = { id: uuid(), email: 'jamie@demo.monthbase.org', name: 'Jamie Lee', pw };
-      db.users.push(owner, jamieU); db.session = owner.id;
+      const priyaU = { id: uuid(), email: 'priya@demo.monthbase.org', name: 'Priya Shah', pw };
+      db.users.push(owner, jamieU, priyaU); db.session = owner.id;
       const org = { id: uuid(), name: 'Harbor & Co.', useCase: 'accounting', deadlineMode: 'next', skipWeekends: true, plan: 'trial',
         subscriptionStatus: 'trialing', trialEndsAt: iso(addDays(now, 24)), currentPeriodEnd: null, createdAt: iso(addDays(now, -6)) };
       db.orgs.push(org);
@@ -159,7 +160,7 @@
         db.members.push(m); return m;
       };
       const alex = mem('Alex Morgan', owner.email, 'owner', [], owner.id);
-      const priya = mem('Priya Shah', 'priya@demo.monthbase.org', 'admin', [], null);
+      const priya = mem('Priya Shah', priyaU.email, 'admin', [acc.id], priyaU.id);
       const jamie = mem('Jamie Lee', jamieU.email, 'member', [acc.id], jamieU.id);
       const sam = mem('Sam Ortiz', '', 'member', [ops.id], null);
       const cat = (n, i) => ({ name: n, color: ['#1170F3', '#12B76A', '#F79009', '#7A5AF8', '#E5484D'][i % 5] });
@@ -650,9 +651,11 @@
           if (removedIds && removedIds.length) check(await sb.from('month_tasks').delete().eq('org_id', orgId).eq('dept_id', deptId).eq('year', y).eq('month', m).in('task_id', removedIds.map(String)));
           if (arr.length) check(await sb.from('month_tasks').upsert(arr.map((t, i) => taskToRow(orgId, deptId, y, m, t, i)), { onConflict: 'org_id,year,month,task_id' }));
         },
+        // A month nobody has opened yet is copied from the entity's saved template on the server,
+        // so members (who can't change tasks) can open it too.
         async ensureMonth(orgId, deptId, y, m, tpl) {
           if (!tpl.length) return;
-          check(await sb.from('month_tasks').upsert(tpl.map((t, i) => taskToRow(orgId, deptId, y, m, t, i)), { onConflict: 'org_id,year,month,task_id', ignoreDuplicates: true }));
+          check(await sb.rpc('ensure_month', { p_org: orgId, p_dept: deptId, p_year: y, p_month: m }));
         },
         async renameCategory(orgId, deptId, from, to) { check(await sb.from('month_tasks').update({ category: to }).eq('org_id', orgId).eq('dept_id', deptId).eq('category', from)); },
       },
