@@ -967,7 +967,7 @@ function Landing({onStart,onSignIn}){
   ];
   const faqs=[
     ['How is this different from a spreadsheet or Asana?','A spreadsheet can list the tasks, but it won’t remind anyone, doesn’t know who’s on vacation, and gets overwritten every month. General task apps can repeat a task, but they don’t keep each month as its own record or understand “the 3rd working day of next month”. MonthBase does all of that, and nothing you don’t need.'],
-    ['How long does setup take?','Usually a few minutes. Start from a ready-made template, or import the checklist you already keep in Excel or Google Sheets (download our sample to see the format). Everything can be changed later.'],
+    ['How long does setup take?','Usually a few minutes. Start from a ready-made template, or import the list you already keep in Excel or Google Sheets. A column of task names is enough; owners, due days and how often can come with it or be added later.'],
     ['How do the email updates work?','Each person chooses: a daily email on weekday mornings, a weekly one on Mondays, or a monthly one on the first working day. It lists what’s due, what’s overdue and what’s waiting for them, with buttons to tick tasks off. Owners and admins can also get a Monday summary of the whole team.'],
     ['How does the free month work?',`Every new company account gets ${CFG.trialDays||30} days of full access, with every feature. No credit card is needed to start. Pick a plan any time before the trial ends; your data stays exactly where it is.`],
     ['Is it only for accounting?','No. It was built inside a real month-end close, so it handles the hard deadline rules accountants need. But any team with work that repeats every month uses it the same way: payroll, HR, compliance, client reporting, operations. Give each team or company its own entity.'],
@@ -976,7 +976,7 @@ function Landing({onStart,onSignIn}){
     ['Does every task need a reviewer?','No. A task can simply have an owner who ticks it off. Add a reviewer only where a second check matters; MonthBase then tracks the sign-off for you.'],
     ['Can I add people who don’t need a login?','Yes. Add anyone just to assign them tasks, and invite them to sign in later. Only people with an email count toward your plan.'],
     ['What happens if I don’t subscribe?','Your account becomes read-only. Nothing is deleted, you can still view and export everything, and you can subscribe whenever you’re ready.'],
-    ['Can I cancel any time?','Yes. Plans are month-to-month, or yearly with one month free. Cancel whenever you like and keep access until the end of your billing period.'],
+    ['Can I cancel any time?','Yes. Plans are month-to-month, or yearly with two months free. Cancel whenever you like and keep access until the end of your billing period.'],
     ['Does it work on my phone?','Yes. MonthBase works in any modern browser on phone, tablet and desktop, and you can add it to your home screen like an app.'],
   ];
   return(
@@ -1035,14 +1035,14 @@ function Landing({onStart,onSignIn}){
               <span className="chip chip-blue" style={{alignSelf:'flex-start'}}>Most popular</span>
               <div className="ic"><Icon name="upload" size={22}/></div>
               <h3>Import the spreadsheet you already have</h3>
-              <p>Upload your Excel or CSV checklist. MonthBase recognises the columns (task, owner, due day, how often) and matches people to your team. Check the preview, click import.</p>
+              <p>Upload your Excel or CSV list. All it needs is the task names. If your sheet also says who does it, the due day or how often, MonthBase picks that up too. Anything missing, you fill in later.</p>
               <div className="sheet-mock" aria-hidden="true">
-                <div className="hd"><span>Task</span><span>Owner</span><span>Due</span></div>
-                <div><span>Bank reconciliation</span><span>Jordan</span><span>3rd working day</span></div>
+                <div className="hd"><span>Task</span><span>Who</span><span>Due day</span></div>
+                <div><span>Send invoices</span><span>Jordan</span><span>1</span></div>
                 <div><span>Run payroll</span><span>Lee</span><span>25</span></div>
-                <div><span>VAT return</span><span>Riley</span><span>Quarterly</span></div>
+                <div><span>Pay supplier bills</span><span></span><span></span></div>
               </div>
-              <a className="btn btn-outline" href="assets/monthbase-sample-checklist.csv" download><Icon name="download" size={16}/>Download a sample checklist</a>
+              <ul><li><Icon name="check" size={15}/>Only the task name is required</li><li><Icon name="check" size={15}/>Due days are plain numbers, like 5 or 25</li></ul>
             </div>
             <div className="setup-card">
               <div className="ic"><Icon name="mail" size={22}/></div>
@@ -2416,8 +2416,8 @@ function ImportModal({org,cats,tasks,members,dept,onClose,onApply}){
             </div>
           </>}
         </>}
-        {!rows&&!err&&<a className="link-btn" href="assets/monthbase-sample-checklist.csv" download style={{alignSelf:'flex-start'}}><Icon name="download" size={14}/> Download a sample checklist to see the format</a>}
-        {!rows&&!err&&<div className="hint">Tip: columns like <b>Task</b>, <b>Category</b>, <b>Owner</b>, <b>Reviewer</b> and <b>Due day</b> are recognised automatically. Owners and reviewers are matched to your team by name or email. Due days can be a number (5), “5th”, a date, “EOM”, or a working day like “WD3”. A <b>Frequency</b> column can say Monthly, Quarterly, Yearly (Dec) or list months. <button className="link-btn" onClick={()=>{const csv='Task,Category,Owner,Reviewer,Due day,Frequency\r\nBank reconciliation,Cash & Banking,'+(members[0]?.name||'')+',,WD3,Monthly\r\nPayroll journal entry,Payroll,,,5,Monthly\r\nSales tax return,Tax,,,20,Quarterly\r\nMonthly management report,Reporting,,,EOM,Monthly\r\n';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv'}));a.download='MonthBase-import-sample.csv';document.body.appendChild(a);a.click();a.remove();}}>Download a sample file</button></div>}
+        {!rows&&!err&&<a className="link-btn" href="assets/monthbase-sample-checklist.csv" download style={{alignSelf:'flex-start'}}><Icon name="download" size={14}/> Download a simple example</a>}
+        {!rows&&!err&&<div className="hint">All you need is a column of <b>task names</b>. You can also include <b>who does it</b>, the <b>due day</b> as a plain number (like 5 or 25, or “end of month”) and <b>how often</b> (monthly, quarterly, once a year). Anything missing can be filled in afterwards.</div>}
       </div>
     </Modal>
   );
