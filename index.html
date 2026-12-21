@@ -442,8 +442,15 @@
     .tpl-group{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
     .tpl-task{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line-2);font-size:14px;cursor:pointer}
     .tpl-task:first-of-type{margin-top:8px}.tpl-task.dup{opacity:.55}
-    .tpl-due{font-size:12.5px;white-space:nowrap}
-    @media (max-width:640px){.tpl-task{flex-wrap:wrap}.tpl-due{width:100%;padding-left:26px;white-space:normal}}
+    @media (max-width:640px){.tpl-task{flex-wrap:wrap}.tpl-due{width:100%;padding-left:26px}}
+    .tpl-task.off .tpl-input{color:var(--faint)}
+    .tpl-name{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+    .tpl-input{flex:1 1 220px;min-width:0;border:1px solid transparent;border-radius:7px;padding:5px 7px;font:inherit;font-size:14px;color:var(--ink);background:transparent}
+    .tpl-input:hover{border-color:var(--line)}.tpl-input:focus{border-color:var(--blue);outline:none;background:#fff}
+    .tpl-due{display:flex;align-items:center;gap:6px;white-space:nowrap}
+    .tpl-day{width:64px}.input-sm{height:32px;padding:0 8px;font-size:13px}
+    .tpl-add{margin-top:8px;font-size:13px}
+    .tpl-ways{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px;padding-top:14px;border-top:1px solid var(--line-2)}
     .plan-quote{font-size:14px;font-style:italic;font-weight:600;color:var(--navy-2);background:var(--blue-50);border-radius:10px;padding:9px 12px;line-height:1.35}
     .show-tabs{max-width:100%;overflow-x:auto;scrollbar-width:none}.show-tabs::-webkit-scrollbar{display:none}.show-tabs button{flex-shrink:0;white-space:nowrap}
     .show-tabs button{padding:0 11px;font-size:13px;gap:5px}
@@ -2031,7 +2038,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
       </nav>
 
       {importing&&<ImportModal org={org} cats={cfg.cats} tasks={tasks} members={deptMembers} dept={depts.length>1?dept:null} onClose={()=>setImporting(false)} onApply={async(c,t)=>{await applyStarter(c,t);setImporting(false);}}/>}
-      {tplOpen&&<TemplatePicker org={org} members={deptMembers} me={me} cats={cfg.cats} tasks={tasks} onClose={()=>setTplOpen(false)} onApply={applyStarter}/>}
+      {tplOpen&&<TemplatePicker org={org} members={deptMembers} me={me} cats={cfg.cats} tasks={tasks} onClose={()=>setTplOpen(false)} onApply={applyStarter} onImport={()=>{setTplOpen(false);setImporting(true);}}/>}
       {starter&&<SetupHelper org={org} cats={cfg.cats} tasks={tasks} dept={depts.length>1?dept:null} onClose={()=>setStarter(false)} onApply={applyStarter}/>}
       {statusTask&&<StatusModal key={statusTask.id} start={statusTask._start} task={statusTask} st={getSt(statusTask.id)} byId={byId} cats={cfg.cats} dl={dl} holidays={holidays} skipW={skipW} ro={ro} me={me} isAdmin={isAdmin} orgId={orgId} year={year} mi={mi} onClose={()=>setStatusTask(null)} onSave={async p=>{if(await patch(statusTask.id,p)!==false){setStatusTask(null);ui.toast('Saved','success');}}}/>}
       {editTask!==null&&<TaskModal task={editTask||null} members={deptMembers} me={me} cats={cfg.cats} defaultCat={fCat!=='All'?fCat:''} org={org} mi={mi} year={year} dl={dl} holidays={holidays} skipW={skipW} scope={scope} setScope={setScope}
@@ -2501,64 +2508,83 @@ function tplFreq(months){
   if(months.length===4&&months.every((m,i)=>m===Q_END[i]))return 'Quarterly';
   return months.map(m=>MONTHS[m].slice(0,3)).join(', ')+' only';
 }
-function TemplatePicker({org,members,me,cats,tasks,onClose,onApply}){
-  const [tid,setTid]=useState(null);const T=TEMPLATES.find(x=>x.id===tid);
-  const optionalOff=x=>Object.fromEntries(x.tasks.map((t,i)=>[i,!!t[6]]).filter(([,v])=>v));
-  const [off,setOff]=useState({});                 // task index -> unticked (optional tasks start unticked)
+function TemplatePicker({org,members,me,cats,tasks,onClose,onApply,onImport}){
   const rec=TEMPLATES.find(x=>x.use.includes(org.useCase));
+  const [T,setT]=useState(null);
+  const [rows,setRows]=useState([]);                // editable copy of the template's tasks
   const [owners,setOwners]=useState({});            // category -> member id
   const [reviewer,setReviewer]=useState('');
   const [busy,setBusy]=useState(false);
   const have=new Set(tasks.map(t=>t.name.trim().toLowerCase()));
-  const groups=T?[...new Set(T.tasks.map(t=>t[1]))]:[];
-  const picked=T?T.tasks.map((t,i)=>({t,i})).filter(({t,i})=>!off[i]&&!have.has(t[0].toLowerCase())):[];
+  const pick=x=>{setT(x);setRows(x.tasks.map(([name,cat,dm,day,months,rev,opt],i)=>({key:i,name,cat,dm:day===0?'eom':dm,day:day||'',months,rev:!!rev,on:!opt&&!have.has(name.toLowerCase()),opt:!!opt,dup:have.has(name.toLowerCase())})));};
+  const upd=(k,patch)=>setRows(rs=>rs.map(r=>r.key===k?{...r,...patch}:r));
+  const addRow=cat=>setRows(rs=>[...rs,{key:'n'+Date.now(),name:'',cat,dm:'day',day:T.mode==='next'?5:25,months:null,rev:false,on:true,opt:false,dup:false,fresh:true}]);
+  const groups=[...new Set(rows.map(r=>r.cat))];
+  const picked=rows.filter(r=>r.on&&r.name.trim());
   const ownerOf=c=>owners[c]??(me?.id||'');
   const apply=async()=>{
     setBusy(true);
     try{
-      const list=picked.map(({t})=>{const [name,category,dm,day,months,rev]=t;const ownerId=ownerOf(category)||null;
-        const reviewerId=rev&&reviewer&&reviewer!==ownerId?reviewer:null;
-        return{name,category,ownerId,reviewerId,startDay:1,deadlineDay:Math.min(day,31),dueMode:dm==='wd'?'wd':'day',...(months?{months}:{})};});
+      const list=picked.map(r=>{const ownerId=ownerOf(r.cat)||null;
+        const day=r.dm==='eom'?0:Math.min(31,Math.max(1,parseInt(r.day)||1));
+        return{name:r.name.trim(),category:r.cat,ownerId,reviewerId:r.rev&&reviewer&&reviewer!==ownerId?reviewer:null,startDay:1,
+          deadlineDay:day,dueMode:r.dm==='wd'?'wd':'day',...(r.months?{months:r.months}:{})};});
       await onApply([...new Set(list.map(t=>t.category))],list);
     }finally{setBusy(false);}
   };
+  const ways=<div className="tpl-ways">
+    {onImport&&<button className="btn btn-outline" onClick={onImport}><Icon name="upload" size={16}/>Import my spreadsheet instead</button>}
+    <button className="btn btn-ghost" onClick={onClose}>Skip for now, I’ll add tasks later</button>
+  </div>;
   if(!T)return(
-    <Modal wide onClose={onClose} title="Start from a template" sub="Pick the one closest to how you work. Dates and order are filled in; you can change anything later.">
+    <Modal wide onClose={onClose} title="Start from a template" sub="Pick the one closest to how you work. You can edit every task before adding it, and change anything later.">
       <div className="tpl-grid">
         {[...(rec?[rec]:[]),...TEMPLATES.filter(x=>x!==rec)].map(x=>(
-          <button key={x.id} className={`card tpl-card ${rec===x?'rec':''}`} onClick={()=>{setTid(x.id);setOff(optionalOff(x));}}>{rec===x&&<span className="chip chip-blue" style={{alignSelf:'flex-start'}}>Recommended for you</span>}
+          <button key={x.id} className={`card tpl-card ${rec===x?'rec':''}`} onClick={()=>pick(x)}>{rec===x&&<span className="chip chip-blue" style={{alignSelf:'flex-start'}}>Recommended for you</span>}
             <span className="learn-ic"><Icon name={x.icon} size={18}/></span>
             <b>{x.title}</b><span className="muted" style={{fontSize:13}}>{x.desc}</span>
             <span className="faint" style={{fontSize:12.5,marginTop:'auto'}}>{x.tasks.filter(t=>!t[6]).length} tasks{x.tasks.some(t=>t[6])?` + ${x.tasks.filter(t=>t[6]).length} optional`:''} · about 1 minute</span>
           </button>))}
       </div>
+      {ways}
     </Modal>);
   const mismatch=T.mode!==(org.deadlineMode==='next'?'next':'same');
+  const nx=org.deadlineMode==='next';
   return(
-    <Modal wide onClose={onClose} title={T.title} sub="Untick anything you don’t do, then choose who does each group of tasks."
+    <Modal wide onClose={onClose} title={T.title} sub="Untick what you don’t do, click any task to rename it, and change due days as you like. Then choose who does each group."
       footer={<>
-        <button className="btn btn-ghost" style={{marginRight:'auto'}} onClick={()=>setTid(null)}><Icon name="left" size={16}/>Templates</button>
-        <button className="btn btn-outline" onClick={onClose}>Cancel</button>
+        <button className="btn btn-ghost" style={{marginRight:'auto'}} onClick={()=>setT(null)}><Icon name="left" size={16}/>Templates</button>
+        <button className="btn btn-outline" onClick={onClose}>Skip for now</button>
         <button className="btn btn-primary" disabled={busy||!picked.length} onClick={apply}>{busy?'Adding…':`Add ${picked.length} task${picked.length===1?'':'s'}`}</button>
       </>}>
-      {mismatch&&<div className="info-box" style={{marginBottom:12}}>These dates assume deadlines {T.mode==='next'?'in the month after the one you’re closing':'in the same month'}. Your company uses {org.deadlineMode==='next'?'the following month':'the same month'}, so check the dates after adding (Settings → Company).</div>}
-      <div className="row wrap" style={{gap:10,marginBottom:12}}>
-        <Field label="Reviewer for key tasks (optional)" hint={`${T.tasks.filter(t=>t[5]).length} tasks are marked as worth a second check. Leave empty to skip reviews.`}>
-          <select className="select" value={reviewer} onChange={e=>setReviewer(e.target.value)}><option value="">No reviewer</option>{members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select>
-        </Field>
-      </div>
+      {mismatch&&<div className="info-box" style={{marginBottom:12}}>This template was written for deadlines {T.mode==='next'?'in the month after the one you’re closing':'in the same month'}; your company uses {nx?'the following month':'the same month'}. Check the due days below.</div>}
+      <Field label="Reviewer for key tasks (optional)" hint={`Tasks marked “review” get a second check by this person. Leave empty to skip reviews.`}>
+        <select className="select" style={{maxWidth:420}} value={reviewer} onChange={e=>setReviewer(e.target.value)}><option value="">No reviewer</option>{members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select>
+      </Field>
       {groups.map(g=>(
         <div key={g} className="tpl-group">
           <div className="row" style={{gap:10}}><b className="grow">{g}</b>
             <label className="row" style={{gap:6,fontSize:13}}><span className="muted">Done by</span>
               <select className="select select-sm" style={{width:'auto'}} value={ownerOf(g)} onChange={e=>setOwners(p=>({...p,[g]:e.target.value}))}><option value="">Nobody yet</option>{members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label></div>
-          {T.tasks.map((t,i)=>t[1]!==g?null:(
-            <label key={i} className={`tpl-task ${have.has(t[0].toLowerCase())?'dup':''}`}>
-              <input type="checkbox" checked={!off[i]&&!have.has(t[0].toLowerCase())} disabled={have.has(t[0].toLowerCase())} onChange={()=>setOff(p=>({...p,[i]:!p[i]}))}/>
-              <span className="grow">{t[0]}{t[6]&&<span className="chip" style={{marginLeft:6}}>optional</span>}{t[5]&&<span className="chip chip-violet" style={{marginLeft:6}}>review</span>}{have.has(t[0].toLowerCase())&&<span className="faint"> · already on your list</span>}</span>
-              <span className="muted tpl-due">{tplDue(t,T.mode)}{tplFreq(t[4])&&<> · <b>{tplFreq(t[4])}</b></>}</span>
-            </label>))}
+          {rows.filter(r=>r.cat===g).map(r=>(
+            <div key={r.key} className={`tpl-task ${r.on?'':'off'} ${r.dup?'dup':''}`}>
+              <input type="checkbox" checked={r.on} disabled={r.dup} onChange={()=>upd(r.key,{on:!r.on})} aria-label={`Include ${r.name||'task'}`}/>
+              <span className="grow tpl-name">
+                <input className="tpl-input" value={r.name} disabled={r.dup} placeholder="Task name" autoFocus={!!r.fresh} onChange={e=>upd(r.key,{name:e.target.value,on:true})} aria-label="Task name"/>
+                {r.opt&&<span className="chip">optional</span>}{r.rev&&<span className="chip chip-violet">review</span>}{r.dup&&<span className="faint" style={{fontSize:12}}>already on your list</span>}
+                {tplFreq(r.months)&&<span className="chip chip-blue">{tplFreq(r.months)}</span>}
+              </span>
+              <span className="tpl-due">
+                <select className="select select-sm" value={r.dm} disabled={r.dup} onChange={e=>upd(r.key,{dm:e.target.value,day:e.target.value==='eom'?'':(r.day||5)})} aria-label="Due">
+                  <option value="day">Day</option><option value="wd">Working day</option><option value="eom">End of month</option>
+                </select>
+                {r.dm!=='eom'&&<input className="input input-sm tpl-day" type="number" min="1" max={r.dm==='wd'?23:31} value={r.day} disabled={r.dup} onChange={e=>upd(r.key,{day:e.target.value})} aria-label="Due day"/>}
+                {nx&&<span className="faint" style={{fontSize:12}}>next month</span>}
+              </span>
+            </div>))}
+          <button className="link-btn tpl-add" onClick={()=>addRow(g)}><Icon name="plus" size={14}/> Add a task to {g}</button>
         </div>))}
+      {ways}
     </Modal>
   );
 }
