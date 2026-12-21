@@ -939,7 +939,6 @@ function Landing({onStart,onSignIn}){
   const [scrolled,setScrolled]=useState(false);const [interval,setInterval]=useState('monthly');
   useEffect(()=>{const h=()=>setScrolled(window.scrollY>8);window.addEventListener('scroll',h);return()=>window.removeEventListener('scroll',h);},[]);
   const go=id=>e=>{e.preventDefault();document.getElementById(id)?.scrollIntoView({behavior:'smooth'});};
-  const demoUrl='?demo=1';
   const uses=[
     ['chart','Month-end close','Bank recs, accruals, payroll journals, the management pack.'],
     ['users','Payroll & HR','Timesheets in, payroll run, pension upload, new-starter checks.'],
@@ -984,7 +983,7 @@ function Landing({onStart,onSignIn}){
       <nav className={`lp-nav ${scrolled?'scrolled':''}`}>
         <div className="lp-wrap">
           <Logo height={32}/>
-          <div className="lp-links"><a href="#features" onClick={go('features')}>Features</a><a href="#setup" onClick={go('setup')}>Setup</a><a href="#how" onClick={go('how')}>How it works</a><a href="#pricing" onClick={go('pricing')}>Pricing</a><a href={demoUrl}>Live demo</a></div>
+          <div className="lp-links"><a href="#features" onClick={go('features')}>Features</a><a href="#setup" onClick={go('setup')}>Setup</a><a href="#how" onClick={go('how')}>How it works</a><a href="#pricing" onClick={go('pricing')}>Pricing</a></div>
           <div className="row" style={{marginLeft:'auto'}}>
             <button className="btn btn-ghost" onClick={onSignIn}>Sign in</button>
             <button className="btn btn-primary" onClick={onStart}><span>Start free<span className="hide-sm"> trial</span></span></button>
@@ -1000,9 +999,9 @@ function Landing({onStart,onSignIn}){
             <p className="lead">The month-end close, payroll, filings, client reports: MonthBase gives every recurring task an owner and a deadline, reminds people by email before it slips, and shows you who’s behind, so you never have to chase anyone again.</p>
             <div className="lp-cta">
               <button className="btn btn-primary btn-lg" onClick={onStart}>Start your free month <Icon name="right" size={18}/></button>
-              <a className="btn btn-outline btn-lg" href={demoUrl}>Try the live demo</a>
+              <a className="btn btn-outline btn-lg" href="#setup" onClick={go('setup')}>See how setup works</a>
             </div>
-            <div className="lp-note"><span><Icon name="check" size={15}/>Demo needs no sign-up</span><span><Icon name="check" size={15}/>No credit card for the trial</span><span><Icon name="check" size={15}/>One price, not per user</span></div>
+            <div className="lp-note"><span><Icon name="check" size={15}/>Set up in minutes</span><span><Icon name="check" size={15}/>No credit card for the trial</span><span><Icon name="check" size={15}/>One price, not per user</span></div>
           </div>
           <HeroShowcase/>
         </div>
@@ -1120,7 +1119,6 @@ function Landing({onStart,onSignIn}){
             <p style={{opacity:.85,fontSize:17,margin:'10px auto 26px',maxWidth:520}}>Set it up this week and let MonthBase do the reminding. Your first month is free, with no credit card.</p>
             <div style={{display:'flex',gap:12,justifyContent:'center',flexWrap:'wrap'}}>
               <button className="btn btn-lg" style={{background:'#fff',color:'var(--navy)'}} onClick={onStart}>Start your free month <Icon name="right" size={18}/></button>
-              <a className="btn btn-lg" style={{background:'transparent',color:'#fff',border:'1px solid rgba(255,255,255,.5)'}} href={demoUrl}>Try the live demo</a>
             </div>
           </div>
         </div>
