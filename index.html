@@ -950,7 +950,7 @@ function Landing({onStart,onSignIn}){
   const features=[
     ['mail','Stop chasing people','Everyone gets a short email with what’s due, what’s overdue and what’s waiting on them: daily, weekly or monthly, they choose. They tick tasks off right from the email, without even signing in.'],
     ['calendar','Vacations don’t derail the month','A shared time-off calendar with approvals. Pick a backup, and any task due while someone’s away is flagged with who’s covering it.'],
-    ['chart','Know who’s behind before it’s late','One dashboard shows the month, the whole year and every person’s progress. On Mondays you get a summary in your inbox.'],
+    ['chart','Know who’s behind before it’s late','One dashboard shows the month, the whole year and every person’s progress. Late tasks turn red, so you can step in before the deadline, not after it.'],
     ['refresh','Set it up once. Never again.','Next month’s list is ready on the 1st, and quarterly and yearly tasks show up only in the right months. Nothing to rebuild, nothing to copy forward.'],
     ['clock','Deadlines that think for you','“The 3rd working day” or “the 5th, but not on a weekend”: due dates skip weekends and your company holidays on their own.'],
     ['check','Proof, whenever someone asks','Every month is kept exactly as it happened: who did what, and when. Need a second pair of eyes? Add a reviewer to any task. Export to Excel in one click.'],
@@ -968,7 +968,7 @@ function Landing({onStart,onSignIn}){
   const faqs=[
     ['How is this different from a spreadsheet or Asana?','A spreadsheet can list the tasks, but it won’t remind anyone, doesn’t know who’s on vacation, and gets overwritten every month. General task apps can repeat a task, but they don’t keep each month as its own record or understand “the 3rd working day of next month”. MonthBase does all of that, and nothing you don’t need.'],
     ['How long does setup take?','Usually a few minutes. Start from a ready-made template, or import the list you already keep in Excel or Google Sheets. A column of task names is enough; owners, due days and how often can come with it or be added later.'],
-    ['How do the email updates work?','Each person chooses: a daily email on weekday mornings, a weekly one on Mondays, or a monthly one on the first working day. It lists what’s due, what’s overdue and what’s waiting for them, with buttons to tick tasks off. Owners and admins can also get a Monday summary of the whole team.'],
+    ['How do the email updates work?','Each person chooses: a daily email on weekday mornings, a weekly one on Mondays, or a monthly one on the first working day. It lists what’s due, what’s overdue and what’s waiting for them, with buttons to tick tasks off.'],
     ['How does the free month work?',`Every new company account gets ${CFG.trialDays||30} days of full access, with every feature. No credit card is needed to start. Pick a plan any time before the trial ends; your data stays exactly where it is.`],
     ['Is it only for accounting?','No. It was built inside a real month-end close, so it handles the hard deadline rules accountants need. But any team with work that repeats every month uses it the same way: payroll, HR, compliance, client reporting, operations. Give each team or company its own entity.'],
     ['Do you charge per user?','No. You pay one price for the whole team. Plans differ only by how many entities and people you have, and every feature is in every plan.'],
@@ -1045,10 +1045,10 @@ function Landing({onStart,onSignIn}){
               <ul><li><Icon name="check" size={15}/>Only the task name is required</li><li><Icon name="check" size={15}/>Due days are plain numbers, like 5 or 25</li></ul>
             </div>
             <div className="setup-card">
-              <div className="ic"><Icon name="mail" size={22}/></div>
-              <h3>Everyone chooses their update</h3>
-              <p>Each person picks how often MonthBase emails them their list: <b>daily</b>, <b>weekly</b> on Mondays, or <b>monthly</b> on the first working day. Managers can add a Monday summary of the whole team.</p>
-              <ul><li><Icon name="check" size={15}/>Only sent when something needs them</li><li><Icon name="check" size={15}/>Tick tasks off straight from the email</li></ul>
+              <div className="ic"><Icon name="users" size={22}/></div>
+              <h3>Bring your team in one go</h3>
+              <p>Add everyone by name and email and they get an invite. People who never need to sign in can still be given tasks. Managers only see the teams or companies they run.</p>
+              <ul><li><Icon name="check" size={15}/>One price for the whole team</li><li><Icon name="check" size={15}/>People without a login are free</li></ul>
             </div>
           </div>
         </div>
@@ -1250,7 +1250,7 @@ function MockEmail(){
       {sec('Waiting for your review','var(--violet-ink)',[['Payroll run','Jordan marked it done','Approve']])}
       <div className="mm-tip"><Icon name="zap" size={14}/>One tap marks it done. No login needed.</div>
     </div>
-    <div className="mm-monday"><Icon name="chart" size={15}/><span><b>Every Monday:</b> managers get the week’s summary: what’s open, what’s late and who’s behind.</span></div>
+    <div className="mm-monday"><Icon name="clock" size={15}/><span><b>You choose how often:</b> daily, weekly or monthly. Only sent when something needs you.</span></div>
   </>);
 }
 function MockTimeOff(){
