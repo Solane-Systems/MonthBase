@@ -450,6 +450,7 @@
     .tpl-due{display:flex;align-items:center;gap:6px;white-space:nowrap}
     .tpl-day{width:64px}.input-sm{height:32px;padding:0 8px;font-size:13px}
     .tpl-add{margin-top:8px;font-size:13px}
+    .tpl-gname{font-weight:700;font-size:15px;flex:1 1 200px}
     .tpl-ways{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px;padding-top:14px;border-top:1px solid var(--line-2)}
     .plan-quote{font-size:14px;font-style:italic;font-weight:600;color:var(--navy-2);background:var(--blue-50);border-radius:10px;padding:9px 12px;line-height:1.35}
     .show-tabs{max-width:100%;overflow-x:auto;scrollbar-width:none}.show-tabs::-webkit-scrollbar{display:none}.show-tabs button{flex-shrink:0;white-space:nowrap}
@@ -2511,23 +2512,27 @@ function tplFreq(months){
 function TemplatePicker({org,members,me,cats,tasks,onClose,onApply,onImport}){
   const rec=TEMPLATES.find(x=>x.use.includes(org.useCase));
   const [T,setT]=useState(null);
-  const [rows,setRows]=useState([]);                // editable copy of the template's tasks
-  const [owners,setOwners]=useState({});            // category -> member id
+  const [rows,setRows]=useState([]);                // editable copy of the template's tasks (r.g = group id)
+  const [grps,setGrps]=useState([]);                // editable groups (categories): {id, name}
+  const [owners,setOwners]=useState({});            // group id -> member id
   const [reviewer,setReviewer]=useState('');
   const [busy,setBusy]=useState(false);
   const have=new Set(tasks.map(t=>t.name.trim().toLowerCase()));
-  const pick=x=>{setT(x);setRows(x.tasks.map(([name,cat,dm,day,months,rev,opt],i)=>({key:i,name,cat,dm:day===0?'eom':dm,day:day||'',months,rev:!!rev,on:!opt&&!have.has(name.toLowerCase()),opt:!!opt,dup:have.has(name.toLowerCase())})));};
+  const pick=x=>{const names=[...new Set(x.tasks.map(t=>t[1]))];setT(x);setOwners({});setGrps(names.map((n,i)=>({id:'g'+i,name:n})));
+    setRows(x.tasks.map(([name,cat,dm,day,months,rev,opt],i)=>({key:i,name,g:'g'+names.indexOf(cat),dm:day===0?'eom':dm,day:day||'',months,rev:!!rev,on:!opt&&!have.has(name.toLowerCase()),opt:!!opt,dup:have.has(name.toLowerCase())})));};
   const upd=(k,patch)=>setRows(rs=>rs.map(r=>r.key===k?{...r,...patch}:r));
-  const addRow=cat=>setRows(rs=>[...rs,{key:'n'+Date.now(),name:'',cat,dm:'day',day:T.mode==='next'?5:25,months:null,rev:false,on:true,opt:false,dup:false,fresh:true}]);
-  const groups=[...new Set(rows.map(r=>r.cat))];
+  const addRow=(g,focus=true)=>setRows(rs=>[...rs,{key:'n'+Date.now(),name:'',g,dm:'day',day:T.mode==='next'?5:25,months:null,rev:false,on:true,opt:false,dup:false,fresh:focus}]);
+  const addGroup=()=>{const id='g'+Date.now();setGrps(gs=>[...gs,{id,name:'',fresh:true}]);addRow(id,false);};
+  const renameGroup=(id,name)=>setGrps(gs=>gs.map(x=>x.id===id?{...x,name}:x));
+  const catOf=id=>((grps.find(x=>x.id===id)||{}).name||'').trim()||'General';
   const picked=rows.filter(r=>r.on&&r.name.trim());
-  const ownerOf=c=>owners[c]??(me?.id||'');
+  const ownerOf=g=>owners[g]??(me?.id||'');
   const apply=async()=>{
     setBusy(true);
     try{
-      const list=picked.map(r=>{const ownerId=ownerOf(r.cat)||null;
+      const list=picked.map(r=>{const ownerId=ownerOf(r.g)||null;
         const day=r.dm==='eom'?0:Math.min(31,Math.max(1,parseInt(r.day)||1));
-        return{name:r.name.trim(),category:r.cat,ownerId,reviewerId:r.rev&&reviewer&&reviewer!==ownerId?reviewer:null,startDay:1,
+        return{name:r.name.trim(),category:catOf(r.g),ownerId,reviewerId:r.rev&&reviewer&&reviewer!==ownerId?reviewer:null,startDay:1,
           deadlineDay:day,dueMode:r.dm==='wd'?'wd':'day',...(r.months?{months:r.months}:{})};});
       await onApply([...new Set(list.map(t=>t.category))],list);
     }finally{setBusy(false);}
@@ -2551,7 +2556,7 @@ function TemplatePicker({org,members,me,cats,tasks,onClose,onApply,onImport}){
   const mismatch=T.mode!==(org.deadlineMode==='next'?'next':'same');
   const nx=org.deadlineMode==='next';
   return(
-    <Modal wide onClose={onClose} title={T.title} sub="Untick what you don’t do, click any task to rename it, and change due days as you like. Then choose who does each group."
+    <Modal wide onClose={onClose} title={T.title} sub="Untick what you don’t do. Click any group or task name to rename it, change due days, and choose who does each group."
       footer={<>
         <button className="btn btn-ghost" style={{marginRight:'auto'}} onClick={()=>setT(null)}><Icon name="left" size={16}/>Templates</button>
         <button className="btn btn-outline" onClick={onClose}>Skip for now</button>
@@ -2561,12 +2566,13 @@ function TemplatePicker({org,members,me,cats,tasks,onClose,onApply,onImport}){
       <Field label="Reviewer for key tasks (optional)" hint={`Tasks marked “review” get a second check by this person. Leave empty to skip reviews.`}>
         <select className="select" style={{maxWidth:420}} value={reviewer} onChange={e=>setReviewer(e.target.value)}><option value="">No reviewer</option>{members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select>
       </Field>
-      {groups.map(g=>(
+      {grps.map(({id:g,name:gn,fresh})=>(
         <div key={g} className="tpl-group">
-          <div className="row" style={{gap:10}}><b className="grow">{g}</b>
+          <div className="row" style={{gap:10}}>
+            <input className="tpl-input tpl-gname grow" value={gn} placeholder="Group name, e.g. Payroll" autoFocus={!!fresh} onChange={e=>renameGroup(g,e.target.value)} aria-label="Group name"/>
             <label className="row" style={{gap:6,fontSize:13}}><span className="muted">Done by</span>
               <select className="select select-sm" style={{width:'auto'}} value={ownerOf(g)} onChange={e=>setOwners(p=>({...p,[g]:e.target.value}))}><option value="">Nobody yet</option>{members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label></div>
-          {rows.filter(r=>r.cat===g).map(r=>(
+          {rows.filter(r=>r.g===g).map(r=>(
             <div key={r.key} className={`tpl-task ${r.on?'':'off'} ${r.dup?'dup':''}`}>
               <input type="checkbox" checked={r.on} disabled={r.dup} onChange={()=>upd(r.key,{on:!r.on})} aria-label={`Include ${r.name||'task'}`}/>
               <span className="grow tpl-name">
@@ -2582,8 +2588,9 @@ function TemplatePicker({org,members,me,cats,tasks,onClose,onApply,onImport}){
                 {nx&&<span className="faint" style={{fontSize:12}}>next month</span>}
               </span>
             </div>))}
-          <button className="link-btn tpl-add" onClick={()=>addRow(g)}><Icon name="plus" size={14}/> Add a task to {g}</button>
+          <button className="link-btn tpl-add" onClick={()=>addRow(g)}><Icon name="plus" size={14}/> Add a task{gn.trim()?` to ${gn.trim()}`:''}</button>
         </div>))}
+      <button className="btn btn-outline btn-sm" onClick={addGroup}><Icon name="plus" size={15}/>Add a group</button>
       {ways}
     </Modal>
   );
