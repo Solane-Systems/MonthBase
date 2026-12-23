@@ -726,19 +726,21 @@ function planTaskChange({cur,next,mtasks,tpl,scope,selKey}){
 }
 
 // ── Use cases offered at sign-up ──────────────────────────────────────────────
+// What a company tracks. Four clearly different choices; 'hr' and 'projects' are kept only for
+// accounts that chose them before (hidden from new sign-ups).
 const USE_CASES=[
-  {id:'accounting',dept:'Finance',icon:'calc',title:'Finance & accounting',desc:'Month-end close, bills, invoices and reporting',mode:'next',
+  {id:'accounting',dept:'Finance',icon:'calc',title:'Our own finances',desc:'Month-end close, bills, invoices and payroll for your company',mode:'next',
    cats:['Bank & Cash','Sales & Invoicing','Bills & Expenses','Payroll','Month-end entries','Reporting','Tax & Filings']},
-  {id:'bookkeeping',dept:'Clients',icon:'building',title:'Bookkeeping or accounting firm',desc:'Monthly books for each of your clients',mode:'next',
+  {id:'bookkeeping',dept:'Clients',icon:'building',title:'Our clients’ books',desc:'You’re an accounting or bookkeeping firm: one checklist per client',mode:'next',
    cats:['Client','Bookkeeping','Reporting','Tax & Filings']},
-  {id:'hr',dept:'People',icon:'users',title:'Payroll & HR',desc:'Payroll, starters and leavers, filings',mode:'same',
-   cats:['Payroll','People','Tax & Filings']},
-  {id:'operations',dept:'Operations',icon:'layers',title:'Operations & admin',desc:'Suppliers, checks, renewals and office admin',mode:'same',
-   cats:['Admin','Suppliers','IT','Compliance','Reporting']},
-  {id:'projects',dept:'Projects',icon:'briefcase',title:'Client & project work',desc:'Monthly deliverables and client reporting',mode:'same',
-   cats:['Planning','Delivery','Client Reporting','Admin']},
-  {id:'other',dept:'General',icon:'grid',title:'Something else',desc:'Any checklist that repeats every month',mode:'same',
+  {id:'operations',dept:'Operations',icon:'layers',title:'Operations, HR & admin',desc:'People, suppliers, renewals, checks and office routines',mode:'same',
+   cats:['People','Admin','Suppliers','IT','Compliance']},
+  {id:'other',dept:'General',icon:'grid',title:'Something else',desc:'Any other list of tasks that repeats every month',mode:'same',
    cats:['General','Admin','Follow-ups']},
+  {id:'hr',dept:'People',icon:'users',title:'Payroll & HR',desc:'Payroll, starters and leavers, filings',mode:'same',hidden:true,
+   cats:['Payroll','People','Tax & Filings']},
+  {id:'projects',dept:'Projects',icon:'briefcase',title:'Client & project work',desc:'Monthly deliverables and client reporting',mode:'same',hidden:true,
+   cats:['Planning','Delivery','Client Reporting','Admin']},
 ];
 const dueLabel=(d,mode)=>d===0?(mode==='next'?'end of the following month':'end of month'):`day ${d}${mode==='next'?' of the following month':''}`;
 const CAT_COLORS=['#1170F3','#0A4488','#12B76A','#F79009','#7A5AF8','#E5484D','#0BA5EC','#DD2590','#15B79E','#6172F3','#667085','#B54708'];
@@ -1472,7 +1474,7 @@ function SetupWizard({user,onDone,onCancel,onSignOut}){
             <Field label="Company name"><input className="input" value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. Acme Inc." autoFocus/></Field>
             <div className="field"><span className="label">What will you track in MonthBase?</span>
               <div className="choice-grid">
-                {USE_CASES.map(u=>(
+                {USE_CASES.filter(u=>!u.hidden).map(u=>(
                   <button key={u.id} className={`choice ${useCase===u.id?'on':''}`} onClick={()=>pickUse(u.id)}>
                     <span className="ic"><Icon name={u.icon} size={18}/></span><span><b>{u.title}</b><small>{u.desc}</small></span>
                   </button>
@@ -3410,7 +3412,7 @@ function WorkspaceSettings({org,setOrg,isAdmin,onExport,onOrgDeleted,me,guard}){
     <div className="card card-pad stack">
       <div><div className="card-title">Company</div><div className="card-sub">{isAdmin?'Company details and deadline rules for every entity.':'Only the owner can change these settings.'}</div></div>
       <Field label="Name"><div className="row"><input className="input" value={name} disabled={!isAdmin} onChange={e=>setName(e.target.value)}/>{isAdmin&&name.trim()&&name!==org.name&&<button className="btn btn-primary" onClick={()=>upd({name:name.trim()})}>Save</button>}</div></Field>
-      <Field label="What you track"><select className="select" value={org.useCase||'other'} disabled={!isAdmin} onChange={e=>upd({useCase:e.target.value})}>{USE_CASES.map(u=><option key={u.id} value={u.id}>{u.title}</option>)}</select></Field>
+      <Field label="What you track"><select className="select" value={org.useCase||'other'} disabled={!isAdmin} onChange={e=>upd({useCase:e.target.value})}>{USE_CASES.filter(u=>!u.hidden||u.id===org.useCase).map(u=><option key={u.id} value={u.id}>{u.title}</option>)}</select></Field>
       <div className="field"><span className="label">Deadlines fall in</span>
         <div className="choice-grid">
           <button className={`choice ${org.deadlineMode!=='next'?'on':''}`} disabled={!isAdmin} onClick={()=>upd({deadlineMode:'same'})}><span className="ic"><Icon name="calendar" size={18}/></span><span><b>The same month</b><small>March tasks are due in March.</small></span></button>
