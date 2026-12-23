@@ -1590,11 +1590,12 @@ function Tour({steps,onClose}){
     setRect({x:r.left-pad,y:top,w:r.width+pad*2,h:Math.max(bottom-top,24)});
   },[findEl]);
   useLayoutEffect(()=>{
+    if(step.go)step.go();
     const el=findEl();
     if(el){const r=el.getBoundingClientRect();if(r.top<70||r.bottom>window.innerHeight-20)el.scrollIntoView({block:r.height>window.innerHeight*.6?'start':'center',behavior:'smooth'});}
-    measure();const t=setTimeout(measure,400);
+    measure();const t=setTimeout(()=>{const el2=findEl();if(el2){const r=el2.getBoundingClientRect();if(r.top<70||r.bottom>window.innerHeight-20)el2.scrollIntoView({block:r.height>window.innerHeight*.6?'start':'center'});}measure();},450);const t2=setTimeout(measure,900);
     window.addEventListener('resize',measure);window.addEventListener('scroll',measure,true);
-    return()=>{clearTimeout(t);window.removeEventListener('resize',measure);window.removeEventListener('scroll',measure,true);};
+    return()=>{clearTimeout(t);clearTimeout(t2);window.removeEventListener('resize',measure);window.removeEventListener('scroll',measure,true);};
   },[i,findEl,measure]);
   useEffect(()=>{
     const h=e=>{if(e.key==='Escape')onClose(false);if(e.key==='ArrowRight')next();if(e.key==='ArrowLeft')setI(x=>Math.max(0,x-1));};
@@ -1875,20 +1876,28 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
   };
 
   // ── Tour steps ─────────────────────────────────────────────────────────────
+  const goView=(v,tab)=>()=>{setView(v);if(tab)setTimeout(()=>window.dispatchEvent(new CustomEvent('mw:dashTab',{detail:tab})),60);};
   const tourSteps=[
-    {icon:'sparkle',title:`Welcome to ${org.name}!`,body:'This one-minute tour shows you how MonthBase works. Use the arrow keys or the buttons below — press Esc to leave at any time.'},
-    {target:'dept',title:'Entities',body:`You’re in ${dept?dept.name:'your first entity'}. Each entity, a department, a company in your group or a client, has its own checklist, categories and people. Switch entities here${isAdmin?'; add more in Settings → Entities':''}.`},
-    {target:'month',title:'Every month is its own checklist',body:org.deadlineMode==='next'?`You’re looking at the month you are closing. Its deadlines fall in the following month — e.g. closing ${MONTHS[mi]}, due in ${MONTHS[dl.m]}. Use the arrows, or tap the month to jump anywhere.`:'Each month gets a fresh copy of your checklist. Use the arrows, or tap the month to jump anywhere — past months keep their history.'},
-    {target:'add-task',title:'Add a task once — it repeats monthly',body:'Give it a name, an owner, an optional reviewer and a due day. New months copy your task list automatically.'},
-    {target:'list',title:'Work through the checklist',body:'Tick the box to complete a task. Open Status for reviewer sign-off, completion dates, a one-off deadline change or notes.'},
-    {target:'stats',title:'Progress at a glance',body:'See what’s done, in review, in progress, overdue and still to do — plus your overall completion.'},
-    {target:'filters',title:'Focus on what matters',body:'Filter by category, person or status. Tip: choose your own name to see just your tasks.'},
-    {target:'nav-dashboard',title:'Dashboard',body:'Year-at-a-glance progress, workload per person and everything overdue or late — perfect for managers.'},
-    {target:'nav-team',title:'Bring your team',body:'Invite teammates now or later. You can also add people without a login just to assign them tasks.'},
-    {target:'nav-settings',title:'Make it yours',body:'Entities, categories, holidays, deadline rules, billing and your account all live in Settings.'},
-    ...(acc.state==='trial'?[{target:'trial',title:'Your first month is free',body:`Your trial runs until ${fmtDate(new Date(org.trialEndsAt),{month:'long',day:'numeric'})}. No card needed — choose a plan whenever you’re ready.`}]:[]),
-    {target:'help',title:'Help is always one tap away',body:'Replay this tour, open the getting-started checklist or read quick guides from the ? menu. Now, let’s add your first task!'},
+    {icon:'sparkle',title:`Welcome to ${org.name}!`,body:'This tour walks you through every screen: the checklist, the dashboard, time off, your team and settings. Use the buttons or arrow keys, and press Esc to leave at any time.',go:goView('checklist')},
+    {target:'dept',title:'Entities',body:`You’re in ${dept?dept.name:'your first entity'}. An entity is a department, a company in your group or a client, each with its own checklist and people. ${isOwner?'Switch between them here, and add more in Settings → Entities.':'You only see the entities you’ve been given.'}`},
+    {target:'month',title:'Every month is its own checklist',body:org.deadlineMode==='next'?`You’re looking at the month you are closing. Its deadlines fall in the following month: closing ${MONTHS[mi]}, due in ${MONTHS[(mi+1)%12]}. Use the arrows to go back to earlier months; they stay exactly as they were.`:`Each month has its own copy of the task list. Use the arrows to move between months; earlier months stay exactly as they were.`},
+    {target:'stats',title:'Progress at a glance',body:'How much of this month is done, plus how many tasks are in review, in progress, overdue and still to do.'},
+    {target:'list',title:'Work through the list',body:'Each task shows its owner, its deadline and its status. Click Mark done when your part is finished. If the task has a reviewer, they then see Approve and Send back. Open Details for notes, the completion date, a one-off deadline change and the full history.'},
+    {target:'filters',title:'Find your own tasks',body:'Filter by category, person or status. Choose “My tasks” to see only yours.'},
+    ...(isAdmin?[{target:'add-task',title:'Add and change tasks',body:'Add a task once and it repeats every month. Use Templates for a ready-made checklist, Import to bring in a spreadsheet, or the pencil on any task to change it. Choose whether a change applies from this month on or only to this month.'}]:[]),
+    {target:'dash-kpis',title:'Dashboard: the month in numbers',body:'Completion, on-time rate (finished by the deadline), what’s overdue right now and what’s waiting for review.',go:goView('dashboard','overview')},
+    {target:'dash-year',title:'The whole year at a glance',body:'Each month’s progress. Amber means it was finished with some late tasks. Click any month to open it.'},
+    {target:'dash-tabs',title:'Manager view',body:'A card for each person with their tasks, how many are done and what’s overdue, and below it a table of every task they own this month: due date, status, reviewer, completion date and notes. Click a card to show one person, or a row to open the task.',go:goView('dashboard','manager')},
+    {target:'dash-tabs',title:'Team by month',body:'Every person across every month of the year, so you can spot who keeps running late. The Year column counts only months that are already due.',go:goView('dashboard','people')},
+    {target:'off-cal',title:'Time off',body:'A shared calendar of vacations, sick days, personal days and working remote. Pending requests are shown dashed. If someone is away when one of their tasks is due, the checklist warns you and shows who’s covering.',go:goView('timeoff')},
+    {target:'off-add',title:isAdmin?'Add and approve time off':'Request time off',body:isAdmin?'Add time off for anyone in your team; it’s approved straight away. Requests from your team appear at the top with Approve and Decline, and a number on the Time off tab.':'Pick the type and dates, and choose a backup to cover your tasks. Your manager approves it, and it shows dashed on the calendar until then. Working remote needs no backup.'},
+    {target:'team-table',title:'Your team',body:`Everyone in ${org.name}, their role and the entities they can see. Owner: runs the whole account and billing. Admin: manages the tasks and people of their entities. Member: works on their own tasks.`,go:goView('team')},
+    ...(isAdmin?[{target:'team-add',title:'Invite people',body:isOwner?'Add someone by name and email to send an invite. Choose their role and which entities they can see. People can also be added without an email, just to be given tasks.':'Add members to your entities by name and email; they get an invite to sign in.'}]:[]),
+    {target:'nav-settings',title:'Settings and your emails',body:`${isOwner?'Company details, entities, holidays, your financial year end and billing live here. ':isAdmin?'Your entities’ categories live here. ':''}In Settings → Account everyone chooses their email update: daily, weekly or monthly, with buttons to tick tasks off straight from the email.`,go:goView('checklist')},
+    ...(acc.state==='trial'&&isOwner?[{target:'trial',title:'Your first month is free',body:`Your trial runs until ${fmtDate(new Date(org.trialEndsAt),{month:'long',day:'numeric'})}. No card needed; choose a plan whenever you’re ready.`}]:[]),
+    {target:'help',title:'Help is always here',body:'Open Learn for short lessons on each feature, the key terms and who can do what. You can replay this tour from the same menu.'},
   ];
+
   const closeTour=finished=>{setTour(false);prefs.set('tour:'+user.id,true);if(tasks.length===0&&!ro&&isAdmin){prefs.set('tplOffer:'+orgId,true);setTimeout(()=>setTplOpen(true),250);}};
   // A brand-new, empty checklist: offer the templates once, so nobody starts from a blank page.
   useEffect(()=>{if(ready&&!tour&&isAdmin&&!ro&&deptId&&tasks.length===0&&tpl.length===0&&!prefs.get('tplOffer:'+orgId,false)){prefs.set('tplOffer:'+orgId,true);setTplOpen(true);}},[ready,tour,deptId,tasks.length,tpl.length]);
@@ -2797,6 +2806,7 @@ function MonthPicker({year,mi,mode,onClose,onPick}){
 // ── Dashboard ─────────────────────────────────────────────────────────────────
 function Dashboard({org,tasks,tasksFor,mtasks,statuses,year,mi,members,byId,cats,holidays,getSt,effD,stateOf,today,counts,pct,goMonth,onStatus,depts,allTasks,conf,deptId,onPickDept}){
   const [dashTab,setDashTabS]=useState(()=>prefs.get('dashTab:'+org.id,'overview'));
+  useEffect(()=>{const h=e=>setDashTabS(e.detail);window.addEventListener('mw:dashTab',h);return()=>window.removeEventListener('mw:dashTab',h);},[]);
   const setDashTab=k=>{setDashTabS(k);prefs.set('dashTab:'+org.id,k);};
   const [dashWho,setDashWho]=useState(null);
   const skipW=org.skipWeekends!==false;
@@ -2852,13 +2862,13 @@ function Dashboard({org,tasks,tasksFor,mtasks,statuses,year,mi,members,byId,cats
   </>);
   const overview=(<>
     {deptCard}
-    <div className="kpis">
+    <div className="kpis" data-tour="dash-kpis">
       <div className="card kpi row" style={{gap:14}}><Ring pct={pct} size={56} stroke={6}/><div><div className="section-title">Completion</div><div style={{fontSize:13}} className="muted">{doneAll} of {tasks.length} tasks</div></div></div>
       <div className="card kpi"><div className="section-title">On-time rate</div><div className="v" style={{color:onTime==null?'var(--faint)':onTime>=90?'var(--ok)':onTime>=70?'var(--warn)':'var(--bad)'}}>{onTime==null?'—':onTime+'%'}</div></div>
       <div className="card kpi"><div className="section-title">Overdue now</div><div className="v" style={{color:counts.overdue?'var(--bad)':'var(--faint)'}}>{counts.overdue}</div></div>
       <div className="card kpi"><div className="section-title">Awaiting review</div><div className="v" style={{color:counts.review?'var(--violet)':'var(--faint)'}}>{counts.review}</div></div>
     </div>
-    <div className="card card-pad">
+    <div className="card card-pad" data-tour="dash-year">
       <div className="row" style={{marginBottom:14}}><div className="card-title grow">{year} at a glance</div><span className="hint">Tap a month to open it</span></div>
       <div className="year-grid">
         {months.map((x,i)=>(
@@ -2985,7 +2995,7 @@ function Dashboard({org,tasks,tasksFor,mtasks,statuses,year,mi,members,byId,cats
       </div>);})}
   </>);
   return(<>
-    <div className="seg" style={{marginBottom:16}}>
+    <div className="seg" style={{marginBottom:16}} data-tour="dash-tabs">
       {[['overview','Overview'],['manager','Manager view'],['people','Team by month']].map(([k,l])=><button key={k} className={dashTab===k?'on':''} onClick={()=>setDashTab(k)}>{l}</button>)}
     </div>
     {dashTab==='manager'?managerView:dashTab==='people'?teamByMonth:overview}
@@ -3054,7 +3064,7 @@ function TimeOffView({orgId,members,me,isAdmin,byId,holidays,today,guard,onChang
       <div className="row wrap">
         <div className="grow"><h1 style={{fontSize:24,fontWeight:800,letterSpacing:'-.02em'}}>Time off</h1>
           <p className="muted">Who’s away or working remotely, so nobody’s tasks are forgotten.{!isAdmin&&' Your requests go to an owner or admin to approve.'}</p></div>
-        <button className="btn btn-primary" onClick={()=>guard()&&setEdit({})}><Icon name="plus" size={16}/>{isAdmin?'Add time off':'Request time off'}</button>
+        <button className="btn btn-primary" data-tour="off-add" onClick={()=>guard()&&setEdit({})}><Icon name="plus" size={16}/>{isAdmin?'Add time off':'Request time off'}</button>
       </div>
 
       {isAdmin&&pending.length>0&&<div className="card card-pad stack" style={{gap:4}}>
@@ -3064,7 +3074,7 @@ function TimeOffView({orgId,members,me,isAdmin,byId,holidays,today,guard,onChang
           <button className="btn btn-primary btn-sm" onClick={()=>decide(t,'approved')}><Icon name="check" size={15}/>Approve</button></>}/>)}
       </div>}
 
-      <div className="card">
+      <div className="card" data-tour="off-cal">
         <div className="row wrap" style={{padding:'14px 16px',borderBottom:'1px solid var(--line)',gap:8}}>
           <button className="icon-btn" onClick={()=>nav(-1)} aria-label="Previous month"><Icon name="left"/></button>
           <b style={{fontSize:16,minWidth:140,textAlign:'center'}}>{MONTHS[ym.m]} {ym.y}</b>
@@ -3286,7 +3296,7 @@ function TeamView({org,members,depts,deptId,me,isAdmin,isOwner,ro,seatsUsed,seat
     <div className="stack" style={{gap:16}}>
       <div className="row wrap">
         <div className="grow"><h1 style={{fontSize:24,fontWeight:800,letterSpacing:'-.02em'}}>Team</h1><p className="muted">Everyone in {org.name}{multi?', across all entities':''}.</p></div>
-        {isAdmin&&<button className="btn btn-primary" onClick={()=>guard()&&setEdit(false)}><Icon name="plus" size={16}/>Add person</button>}
+        {isAdmin&&<button className="btn btn-primary" data-tour="team-add" onClick={()=>guard()&&setEdit(false)}><Icon name="plus" size={16}/>Add person</button>}
       </div>
       <div className="card card-pad row wrap" style={{gap:16}}>
         <div className="grow" style={{minWidth:200}}>
@@ -3296,7 +3306,7 @@ function TeamView({org,members,depts,deptId,me,isAdmin,isOwner,ro,seatsUsed,seat
         </div>
         {isAdmin&&<button className="btn btn-outline btn-sm" onClick={openBilling}>Plans & seats</button>}
       </div>
-      <div className="card" style={{overflowX:'auto'}}>
+      <div className="card" style={{overflowX:'auto'}} data-tour="team-table">
         <table className="tbl">
           <thead><tr><th>Name</th><th className="hide-sm">Email</th>{multi&&<th className="hide-sm">Entities</th>}<th>Role</th><th>Status</th><th className="hide-sm">Tasks</th><th/></tr></thead>
           <tbody>
