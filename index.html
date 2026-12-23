@@ -1036,7 +1036,6 @@ function Landing({onStart,onSignIn}){
               <div className="ic"><Icon name="layers" size={22}/></div>
               <h3>Start from a ready-made checklist</h3>
               <p>Pick month-end close, bookkeeping client, payroll & HR, operations or a tax calendar. Every task comes with its due date and its place in the order. Untick what you don’t do, choose who does what, done.</p>
-              <ul><li><Icon name="check" size={15}/>Dates like “3rd working day” already filled in</li><li><Icon name="check" size={15}/>Quarterly and yearly tasks set up for you</li></ul>
             </div>
             <div className="setup-card hl">
               <span className="chip chip-blue" style={{alignSelf:'flex-start'}}>Most popular</span>
@@ -1049,13 +1048,11 @@ function Landing({onStart,onSignIn}){
                 <div><span>Run payroll</span><span>Lee</span><span>25</span></div>
                 <div><span>Pay supplier bills</span><span></span><span></span></div>
               </div>
-              <ul><li><Icon name="check" size={15}/>Only the task name is required</li><li><Icon name="check" size={15}/>Due days are plain numbers, like 5 or 25</li></ul>
             </div>
             <div className="setup-card">
               <div className="ic"><Icon name="users" size={22}/></div>
               <h3>Bring your team in one go</h3>
-              <p>Add everyone by name and email and they get an invite. People who never need to sign in can still be given tasks. Managers only see the teams or companies they run.</p>
-              <ul><li><Icon name="check" size={15}/>One price for the whole team</li><li><Icon name="check" size={15}/>People without a login are free</li></ul>
+              <p>Add everyone by name and email and they get an invite to sign in. Each person sees their own tasks, and managers see the teams or companies they run.</p>
             </div>
           </div>
         </div>
@@ -2420,7 +2417,7 @@ function ImportModal({org,cats,tasks,members,dept,onClose,onApply}){
           </>}
         </>}
         {!rows&&!err&&<a className="link-btn" href="assets/monthbase-sample-checklist.csv" download style={{alignSelf:'flex-start'}}><Icon name="download" size={14}/> Download a simple example</a>}
-        {!rows&&!err&&<div className="hint">All you need is a column of <b>task names</b>. You can also include <b>who does it</b>, the <b>due day</b> as a plain number (like 5 or 25, or “end of month”) and <b>how often</b> (monthly, quarterly, once a year). Anything missing can be filled in afterwards.</div>}
+        {!rows&&!err&&<div className="hint">All you need is a column of <b>task names</b>. You can also include <b>who does it</b>, the <b>due day</b> (a date in the month, or “end of month”) and <b>how often</b> (monthly, quarterly, once a year). Anything missing can be filled in afterwards.</div>}
       </div>
     </Modal>
   );
