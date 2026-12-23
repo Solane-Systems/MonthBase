@@ -40,13 +40,13 @@ window.MONTHWISE_CONFIG = {
     },
     {
       id: 'team', name: 'Team', monthly: 79, yearly: 790, seats: 30, departments: 3, popular: true,
-      blurb: 'For several departments, or a small group of companies.',
+      blurb: 'For several departments, or a second business.',
       quote: 'Say goodbye to “did you do it yet?” meetings.',
       features: ['Up to 3 entities', 'Up to 30 people', 'All-entities overview for owners'],
     },
     {
       id: 'firm', name: 'Firm', monthly: 199, yearly: 1990, seats: 50, departments: 5,
-      blurb: 'For larger teams and groups of companies.',
+      blurb: 'For larger teams with more departments or businesses.',
       quote: 'Cheaper than hiring someone to chase everyone.',
       features: ['Up to 5 entities', 'Up to 50 people', 'All-entities overview', 'Priority email support'],
     },
