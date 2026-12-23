@@ -103,7 +103,7 @@
   // ════════════════════════════════════════════════════════════════════════════
   function createLocal() {
     const KEY = 'monthwise:v1';
-    const blank = () => ({ v: 2, users: [], session: null, orgs: [], members: [], departments: [], config: {}, monthTasks: {}, statuses: {}, history: [], timeOff: [], goals: [] });
+    const blank = () => ({ v: 2, users: [], session: null, orgs: [], members: [], departments: [], config: {}, monthTasks: {}, statuses: {}, history: [], requests: [], timeOff: [], goals: [] });
     let memory = null; // fallback when storage is blocked (private mode etc.)
     // Demo data saved before departments existed: move each company's tasks into a "General" department.
     const migrate = db => {
@@ -219,6 +219,15 @@
         off(sam, 'remote', 0, 2, 'approved', null, 'Working from home'),
         off(sam, 'personal', 16, 17, 'pending', null, 'Moving house'),
         off(alex, 'vacation', 22, 26, 'approved', priya),
+      ];
+      // Requests from finance to people outside it, for the close in progress.
+      const rq = (to, title, dueIn, status, extra) => ({ id: uuid(), orgId: org.id, deptId: acc.id, fromMember: alex.id, toMember: to.id, title, details: '',
+        dueDate: day(dueIn), taskId: null, taskYear: cur.getFullYear(), taskMonth: cur.getMonth(), status, answerNote: '', answerLink: '', backNote: '',
+        createdAt: iso(addDays(now, -4)), ...(extra || {}) });
+      db.requests = [
+        rq(sam, 'Signed customer contracts for the month', -2, 'open', { details: 'All contracts signed this month, so we can bill them.', taskId: String(tplAcc[3].id) }),
+        rq(jamie, 'Expense claims and receipts', 2, 'open', { taskId: String(tplAcc[1].id) }),
+        rq(priya, 'Updated cost report for the Riverside project', 0, 'answered', { answerNote: 'Attached the updated report.', answerLink: 'https://example.com/cost-report', answeredAt: iso(addDays(now, -1)) }),
       ];
       const goal = (member, period, start, title, done) => ({ id: uuid(), orgId: org.id, memberId: member.id, period, periodStart: dIso(start), title, done: !!done,
         note: '', sortOrder: 0, createdAt: iso(addDays(now, -2)) });
@@ -489,6 +498,41 @@
           });
         },
       },
+      // Requests to anyone in the company for what the close needs. Managers of the asking entity
+      // create, accept, send back or cancel them; the person asked answers.
+      requests: {
+        async list(orgId) {
+          const db = read(); const me = meIn(db, orgId);
+          return (db.requests || []).filter(r => r.orgId === orgId && (me && (me.role === 'owner' || r.toMember === me.id || r.fromMember === me.id
+            || (isAdm(me) && (!(me.departments || []).length || me.departments.includes(r.deptId)))))).map(r => ({ ...r }));
+        },
+        async add(orgId, rec) {
+          return tx(db => {
+            const me = meIn(db, orgId); if (!isAdm(me)) throw new Error('Only owners and admins can send requests');
+            if (!rec.title || !rec.title.trim()) throw new Error('Say what you need');
+            if (!rec.toMember) throw new Error('Choose who to ask');
+            const r = { id: uuid(), orgId, deptId: rec.deptId, fromMember: me.id, toMember: rec.toMember, title: rec.title.trim(), details: rec.details || '',
+              dueDate: rec.dueDate, taskId: rec.taskId || null, taskYear: rec.taskYear ?? null, taskMonth: rec.taskMonth ?? null, status: 'open',
+              answerNote: '', answerLink: '', backNote: '', createdAt: new Date().toISOString() };
+            (db.requests = db.requests || []).push(r); return { ...r };
+          });
+        },
+        async update(id, patch) {
+          tx(db => {
+            const r = (db.requests || []).find(x => x.id === id); if (!r) return;
+            const me = meIn(db, r.orgId); const mgr = isAdm(me);
+            if (!mgr) {
+              if (!me || r.toMember !== me.id) throw new Error('You can only answer requests sent to you');
+              if (r.status !== 'open') throw new Error('This request has already been answered');
+              if (patch.status !== 'answered') throw new Error('You can only answer this request');
+            }
+            Object.assign(r, patch);
+            if (patch.status === 'answered') r.answeredAt = new Date().toISOString();
+            if (patch.status === 'done') r.doneAt = new Date().toISOString();
+          });
+        },
+        async remove(id) { tx(db => { db.requests = (db.requests || []).filter(x => x.id !== id); }); },
+      },
       notifications: {
         async setPrefs(orgId, prefs) {
           tx(db => { const me = db.members.find(x => x.orgId === orgId && x.userId === db.session); if (me) Object.assign(me, Object.fromEntries(Object.entries(prefs).filter(([, v]) => v != null).map(([k, v]) => [k === 'every' ? 'remindEvery' : k, v]))); });
@@ -526,7 +570,7 @@
       db.members = db.members.filter(m => m.orgId !== orgId);
       db.departments = db.departments.filter(d => d.orgId !== orgId);
       delete db.config[orgId]; delete db.monthTasks[orgId]; delete db.statuses[orgId];
-      db.timeOff = (db.timeOff || []).filter(t => t.orgId !== orgId); db.goals = (db.goals || []).filter(g => g.orgId !== orgId);
+      db.timeOff = (db.timeOff || []).filter(t => t.orgId !== orgId); db.requests = (db.requests || []).filter(r => r.orgId !== orgId); db.goals = (db.goals || []).filter(g => g.orgId !== orgId);
     }
   }
 
@@ -548,6 +592,10 @@
     const ST = { ownerStatus: 'owner_status', reviewerStatus: 'reviewer_status', completionDate: 'completion_date', adjustedDeadline: 'adjusted_deadline', notes: 'notes', reviewNote: 'review_note' };
     const statusFromRow = r => { const o = {}; Object.entries(ST).forEach(([k, c]) => { o[k] = r[c]; }); return o; };
     const OFF = { memberId: 'member_id', kind: 'kind', start: 'start_date', end: 'end_date', note: 'note', status: 'status', backupId: 'backup_id' };
+    const RQ = { toMember: 'to_member', title: 'title', details: 'details', dueDate: 'due_date', status: 'status', answerNote: 'answer_note', answerLink: 'answer_link', backNote: 'back_note', taskId: 'task_id', taskYear: 'task_year', taskMonth: 'task_month' };
+    const rqFromRow = r => ({ id: r.id, orgId: r.org_id, deptId: r.dept_id, fromMember: r.from_member, toMember: r.to_member, title: r.title, details: r.details || '',
+      dueDate: r.due_date, taskId: r.task_id, taskYear: r.task_year, taskMonth: r.task_month, status: r.status, answerNote: r.answer_note || '', answerLink: r.answer_link || '',
+      backNote: r.back_note || '', answeredAt: r.answered_at, doneAt: r.done_at, createdAt: r.created_at });
     const offFromRow = r => ({ id: r.id, orgId: r.org_id, memberId: r.member_id, kind: r.kind, start: r.start_date, end: r.end_date, note: r.note || '', status: r.status,
       backupId: r.backup_id, decidedAt: r.decided_at, createdAt: r.created_at });
     const goalFromRow = r => ({ id: r.id, orgId: r.org_id, memberId: r.member_id, period: r.period, periodStart: r.period_start, title: r.title, done: r.done,
@@ -708,6 +756,26 @@
           check(await sb.from('goals').update(row).eq('id', id));
         },
         async remove(id) { check(await sb.from('goals').delete().eq('id', id)); },
+      },
+      requests: {
+        async list(orgId) { return check(await sb.from('requests').select('*').eq('org_id', orgId).order('due_date')).map(rqFromRow); },
+        async add(orgId, rec) {
+          const r = rqFromRow(check(await sb.from('requests').insert({ org_id: orgId, dept_id: rec.deptId, to_member: rec.toMember, title: rec.title.trim(),
+            details: rec.details || null, due_date: rec.dueDate, task_id: rec.taskId || null, task_year: rec.taskYear ?? null, task_month: rec.taskMonth ?? null })
+            .select().single()));
+          // Email the person straight away (best effort: the daily update reminds them too).
+          try {
+            const { data } = await sb.auth.getSession();
+            await fetch(`${CFG.supabaseUrl}/functions/v1/daily-reminders`, { method: 'POST', body: JSON.stringify({ notifyRequest: r.id }),
+              headers: { 'Content-Type': 'application/json', apikey: CFG.supabaseAnonKey, Authorization: `Bearer ${data.session?.access_token || ''}` } });
+          } catch (e) { console.warn('request email', e); }
+          return r;
+        },
+        async update(id, patch) {
+          const row = {}; for (const [k, c] of Object.entries(RQ)) if (k in patch) row[c] = patch[k];
+          check(await sb.from('requests').update(row).eq('id', id));
+        },
+        async remove(id) { check(await sb.from('requests').delete().eq('id', id)); },
       },
       notifications: {
         async setPrefs(orgId, { reminders, digest, every }) { check(await sb.rpc('set_my_email_prefs', { p_org: orgId, p_reminders: reminders ?? null, p_digest: digest ?? null, p_every: every ?? null })); },

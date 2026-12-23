@@ -15,6 +15,8 @@
 //        confirmed on monthbase.org/action.html. Links are signed and expire after 14 days; the
 //        change runs as that person through email_task_action(), so the app's rules apply.
 //   POST {unsub, k, t}               → unsubscribe confirmed on monthbase.org/action.html
+//   POST {notifyRequest:id} + JWT    → email the person a request was sent to (caller must be its sender)
+//   POST {rq, s, op:'peek'|'answer', note, link} → answer a request from the email, no login needed
 //
 // Secrets: RESEND_API_KEY (Resend → API Keys, "Sending access"). Optional: APP_URL, REMINDER_FROM.
 // Deploy:  supabase functions deploy daily-reminders --no-verify-jwt
@@ -198,12 +200,14 @@ async function buildForOrg(org: any, today: Date) {
 
 async function runOrg(org: any, today: Date, opts: { onlyUser?: string; force?: boolean }) {
   const { members, per, digest, closeIdx } = await buildForOrg(org, today);
+  const { data: rqRows } = await db.from('requests').select('*').eq('org_id', org.id).in('status', ['open', 'answered']);
+  const deptName = new Map(((await db.from('departments').select('id,name').eq('org_id', org.id)).data || []).map((d: any) => [d.id, d.name]));
   const isMonday = today.getUTCDay() === 1, weekday = today.getUTCDay() >= 1 && today.getUTCDay() <= 5;
   const out: string[] = [];
   for (const m of members) {
-    if (!m.email || !m.user_id) continue;                                  // no login → no email
+    if (!m.email) continue;
     if (opts.onlyUser && m.user_id !== opts.onlyUser) continue;
-    const b = per.get(m.id);
+    const b = m.user_id ? per.get(m.id) : undefined;                       // no login → only requests are emailed
     const count = b ? b.today.length + b.soon.length + b.overdue.length + b.back.length + b.review.length : 0;
     // Test email with nothing due: still send one, so the setup can be checked.
     if (opts.force && !count) {
@@ -220,21 +224,34 @@ async function runOrg(org: any, today: Date, opts: { onlyUser?: string; force?: 
     const until = new Date(today.getTime() + (every === 'weekly' ? 6 : every === 'monthly' ? 35 : 1) * 864e5);
     const ahead = b ? (every === 'daily' || opts.force ? [] : b.later.filter(i => i.due <= until)) : [];
     const upcoming = b ? [...b.today, ...b.soon, ...ahead] : [];
-    const total = b ? b.back.length + b.overdue.length + upcoming.length + b.review.length : 0;
-    if (isDay && (m.reminders || opts.force) && b && total) {
+    // Requests: ones you still need to answer (overdue or due within this update's window) and answers waiting for you to check.
+    const rqFor: Item[] = [], rqCheck: Item[] = [];
+    for (const r of rqRows || []) {
+      const due = r.due_date ? new Date(r.due_date + 'T00:00:00Z') : today;
+      const sender = members.find((x: any) => x.id === r.from_member), who = members.find((x: any) => x.id === r.to_member);
+      if (r.status === 'open' && r.to_member === m.id && due <= until)
+        rqFor.push({ name: r.title, dept: deptName.get(r.dept_id) || '', due, note: sender ? `from ${sender.name}` : undefined, html: btn(await rqUrl(r.id), 'Answer', '#1170F3') });
+      if (r.status === 'answered' && r.from_member === m.id)
+        rqCheck.push({ name: r.title, dept: deptName.get(r.dept_id) || '', due, note: who ? `answered by ${who.name}` : undefined });
+    }
+    const total = (b ? b.back.length + b.overdue.length + upcoming.length + b.review.length : 0) + rqFor.length + rqCheck.length;
+    if (isDay && (m.reminders || opts.force) && total) {
       if (opts.force || await claim(m, org, 'daily', today)) {
         const n = total;
-        for (const list of [b.back, b.overdue, upcoming, b.review]) for (const i of list) i.html = await buttons(m.id, i.act);
+        const B = b || { back: [], overdue: [], today: [], soon: [], review: [], later: [] } as any;
+        for (const list of [B.back, B.overdue, upcoming, B.review]) for (const i of list) i.html = await buttons(m.id, i.act);
         const plan = every === 'daily' || opts.force
-          ? section('Due today', '#B54708', b.today) + section('Due tomorrow', '#1170F3', b.soon)
+          ? section('Due today', '#B54708', B.today) + section('Due tomorrow', '#1170F3', B.soon)
           : section(every === 'weekly' ? 'Due this week' : 'Coming up this month', '#1170F3', upcoming.sort((x, y) => +x.due - +y.due));
-        const body = section('Sent back to you', '#B42318', b.back)
-          + section('Overdue', '#B42318', b.overdue, 'Was due')
+        const body = section('Sent back to you', '#B42318', B.back)
+          + section('Overdue', '#B42318', B.overdue, 'Was due')
+          + section('Requests for you', '#1170F3', rqFor, 'Needed by')
           + plan
-          + section('Waiting for your review', '#6941C6', b.review);
+          + section('Waiting for your review', '#6941C6', B.review)
+          + section('Answers to check', '#067647', rqCheck, 'Was due');
         const unsub = await unsubUrl(m.id, 'reminders');
         const when = every === 'weekly' && !opts.force ? 'this week' : every === 'monthly' && !opts.force ? 'this month' : 'today';
-        const subj = b.overdue.length ? `${b.overdue.length} overdue · ${n} task${n > 1 ? 's' : ''} need you — ${org.name}` : `${n} task${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} you ${when} — ${org.name}`;
+        const subj = B.overdue.length ? `${B.overdue.length} overdue · ${n} task${n > 1 ? 's' : ''} need you — ${org.name}` : `${n} task${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} you ${when} — ${org.name}`;
         const label = every === 'weekly' ? 'weekly' : every === 'monthly' ? 'monthly' : 'daily';
         try { await send(m.email, subj, layout(`Good morning, ${m.name.split(' ')[0]}`, `Here’s what needs you in <b>${esc(org.name)}</b> ${when}.`, body,
           `You get this ${label} update because you own or review tasks in ${esc(org.name)}. <a href="${await unsubPage(m.id, 'reminders')}" style="color:#98a2b3">Turn off checklist updates</a> or choose daily, weekly or monthly in Settings → Account.`), unsub); }
@@ -243,7 +260,7 @@ async function runOrg(org: any, today: Date, opts: { onlyUser?: string; force?: 
       }
     }
     // Monday summary for owners and admins
-    if ((isMonday || opts.force) && (m.digest || opts.force) && (m.role === 'owner' || m.role === 'admin') && digest.size) {
+    if (m.user_id && (isMonday || opts.force) && (m.digest || opts.force) && (m.role === 'owner' || m.role === 'admin') && digest.size) {
       if (opts.force || await claim(m, org, 'digest', today)) {
         const rows = [...digest.values()].map(g => {
           const pct = g.total ? Math.round(g.done / g.total * 100) : 0;
@@ -273,6 +290,74 @@ async function claim(m: any, org: any, kind: string, today: Date) {
     { onConflict: 'member_id,kind,sent_on', ignoreDuplicates: true }).select('member_id');
   if (error) throw error;
   return (data || []).length > 0;
+}
+
+// ── Requests: finance asks anyone in the company for something the close needs ──
+const rqUrl = async (id: string) => `${ACTION_URL}?rq=${id}&s=${await hmac('rq:' + id)}`;
+async function rqContext(r: any) {
+  const [{ data: org }, { data: mem }, { data: dept }] = await Promise.all([
+    db.from('organizations').select('name').eq('id', r.org_id).single(),
+    db.from('members').select('id,name,email,user_id').in('id', [r.from_member, r.to_member]),
+    r.dept_id ? db.from('departments').select('name').eq('id', r.dept_id).single() : Promise.resolve({ data: null }),
+  ]);
+  const from = (mem || []).find((x: any) => x.id === r.from_member), to = (mem || []).find((x: any) => x.id === r.to_member);
+  return { org: org?.name || '', dept: (dept as any)?.name || '', from, to };
+}
+const rqDue = (r: any) => r.due_date ? fmt(new Date(r.due_date + 'T00:00:00Z')) : '';
+async function notifyRequest(body: any, req: Request) {
+  const token = (req.headers.get('Authorization') || '').replace(/^Bearer /, '');
+  const { data: u } = await db.auth.getUser(token);
+  if (!u?.user) return json({ error: 'Sign in first.' }, 401);
+  const { data: r } = await db.from('requests').select('*').eq('id', String(body.notifyRequest)).single();
+  if (!r || r.status !== 'open') return json({ sent: false });
+  const c = await rqContext(r);
+  if (!c.from || c.from.user_id !== u.user.id) return json({ error: 'Only the sender can send this email.' }, 403);
+  if (!c.to?.email) return json({ sent: false, reason: 'no-email' });
+  if (!RESEND_KEY) return json({ sent: false, reason: 'email-off' });
+  // At most one email per request per day, even if it's edited several times.
+  const { data: fresh } = await db.from('email_log').upsert({ member_id: c.to.id, org_id: r.org_id, kind: 'rq:' + r.id, sent_on: iso(new Date()) },
+    { onConflict: 'member_id,kind,sent_on', ignoreDuplicates: true }).select('member_id');
+  if (!(fresh || []).length) return json({ sent: false, reason: 'already-sent-today' });
+  const first = c.from.name.split(' ')[0];
+  const body2 = `<div style="border:1px solid #e4e7ec;border-radius:10px;padding:14px 16px;margin:0 0 6px">
+      <div style="font-weight:700;font-size:15px">${esc(r.title)}</div>
+      ${r.details ? `<div style="color:#475467;font-size:13.5px;margin-top:6px;white-space:pre-wrap">${esc(r.details)}</div>` : ''}
+      <div style="color:#667085;font-size:12.5px;margin-top:8px">${c.dept ? esc(c.dept) + ' · ' : ''}${r.due_date ? 'Needed by <b>' + rqDue(r) + '</b>' : ''}</div>
+    </div>` + btn(await rqUrl(r.id), 'Answer this request', '#1170F3');
+  await send(c.to.email, `${first} needs something from you${r.due_date ? ' by ' + rqDue(r) : ''} — ${c.org}`,
+    layout(`${first} asked you for something`, `${esc(c.from.name)} at <b>${esc(c.org)}</b> needs this for the month-end close. You can answer straight from the button below, no login needed.`, body2,
+      `You get this because ${esc(c.from.name)} sent you a request in MonthBase. Reply to this email if it isn’t yours to answer.`),
+    await unsubUrl(c.to.id, 'reminders'));
+  return json({ sent: true });
+}
+async function requestAction(body: any) {
+  const id = String(body.rq || '');
+  if (!id || body.s !== await hmac('rq:' + id)) return json({ error: 'This link is not valid.' }, 400);
+  const { data: r } = await db.from('requests').select('*').eq('id', id).single();
+  if (!r) return json({ error: 'This request was removed.' }, 404);
+  const c = await rqContext(r);
+  const view = { title: r.title, details: r.details, due: r.due_date ? rqDue(r) : '', from: c.from?.name || '', to: c.to?.name || '',
+    org: c.org, dept: c.dept, status: r.status, backNote: r.back_note, note: r.answer_note, link: r.answer_link };
+  if (body.op !== 'answer') return json(view);
+  if (r.status !== 'open') return json({ ...view, error: r.status === 'cancelled' ? 'This request was cancelled.' : 'This request was already answered.' }, 409);
+  const note = String(body.note || '').trim().slice(0, 2000), link = String(body.link || '').trim().slice(0, 1000);
+  if (!note && !link) return json({ error: 'Add a note or a link.' }, 400);
+  if (link && !/^https?:\/\//i.test(link)) return json({ error: 'The link must start with http:// or https://' }, 400);
+  const nowIso = new Date().toISOString();
+  const { error } = await db.from('requests').update({ status: 'answered', answer_note: note || null, answer_link: link || null, answered_at: nowIso })
+    .eq('id', id).eq('status', 'open');
+  if (error) return json({ error: error.message }, 400);
+  // Let the sender know (best effort).
+  try {
+    if (c.from?.email && RESEND_KEY) await send(c.from.email, `${(c.to?.name || 'Someone').split(' ')[0]} answered: ${r.title}`,
+      layout('Your request was answered', `<b>${esc(c.to?.name || '')}</b> answered your request in <b>${esc(c.org)}</b>.`,
+        `<div style="border:1px solid #e4e7ec;border-radius:10px;padding:14px 16px"><div style="font-weight:700">${esc(r.title)}</div>
+         ${note ? `<div style="color:#475467;font-size:13.5px;margin-top:6px;white-space:pre-wrap">${esc(note)}</div>` : ''}
+         ${link ? `<div style="margin-top:6px;font-size:13.5px"><a href="${esc(link)}">${esc(link)}</a></div>` : ''}</div>
+         <p style="font-size:13.5px;color:#475467">Open Requests in MonthBase to mark it received or send it back.</p>`,
+        `You get this because you sent this request in MonthBase.`), await unsubUrl(c.from.id, 'reminders'));
+  } catch (e) { console.error('answer mail', e); }
+  return json({ ...view, status: 'answered', note, link, ok: true });
 }
 
 // A button from an email, confirmed on monthbase.org/action.html.
@@ -310,6 +395,8 @@ Deno.serve(async (req) => {
   try {
     const body = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
     if (body.p) return await emailAction(body);
+    if (body.rq) return await requestAction(body);
+    if (body.notifyRequest) return await notifyRequest(body, req);
     if (body.unsub) {                                   // unsubscribe confirmed on the website
       const kind = body.k === 'digest' ? 'digest' : 'reminders';
       if (typeof body.unsub !== 'string' || body.t !== await sign(body.unsub, kind)) return json({ error: 'This link is not valid.' }, 400);
