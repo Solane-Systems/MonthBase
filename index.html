@@ -2517,9 +2517,16 @@ function TemplatePicker({org,members,me,cats,tasks,onClose,onApply,onImport}){
   const [reviewer,setReviewer]=useState('');
   const [busy,setBusy]=useState(false);
   const have=new Set(tasks.map(t=>t.name.trim().toLowerCase()));
+  const endKind=(day,months)=>day!==0?null:months&&months.length===1&&months[0]===11?'ye':months&&months.length===4&&months.every((m,i)=>m===Q_END[i])?'qe':'eom';
   const pick=x=>{const names=[...new Set(x.tasks.map(t=>t[1]))];setT(x);setOwners({});setGrps(names.map((n,i)=>({id:'g'+i,name:n})));
-    setRows(x.tasks.map(([name,cat,dm,day,months,rev,opt],i)=>({key:i,name,g:'g'+names.indexOf(cat),dm:day===0?'eom':dm,day:day||'',months,rev:!!rev,on:!opt&&!have.has(name.toLowerCase()),opt:!!opt,dup:have.has(name.toLowerCase())})));};
+    setRows(x.tasks.map(([name,cat,dm,day,months,rev,opt],i)=>({key:i,name,g:'g'+names.indexOf(cat),dm:endKind(day,months)||dm,day:day||'',months,rev:!!rev,on:!opt&&!have.has(name.toLowerCase()),opt:!!opt,dup:have.has(name.toLowerCase())})));};
   const upd=(k,patch)=>setRows(rs=>rs.map(r=>r.key===k?{...r,...patch}:r));
+  // Quarter end and year end are end-of-month deadlines that only come round in those months.
+  const setDue=(r,dm)=>{
+    const was=r.dm==='qe'||r.dm==='ye';
+    upd(r.key,{dm,day:['eom','qe','ye'].includes(dm)?'':(r.day||5),
+      months:dm==='qe'?[...Q_END]:dm==='ye'?[11]:was?null:r.months});
+  };
   const addRow=(g,focus=true)=>setRows(rs=>[...rs,{key:'n'+Date.now(),name:'',g,dm:'day',day:T.mode==='next'?5:25,months:null,rev:false,on:true,opt:false,dup:false,fresh:focus}]);
   const addGroup=()=>{const id='g'+Date.now();setGrps(gs=>[...gs,{id,name:'',fresh:true}]);addRow(id,false);};
   const renameGroup=(id,name)=>setGrps(gs=>gs.map(x=>x.id===id?{...x,name}:x));
@@ -2530,7 +2537,7 @@ function TemplatePicker({org,members,me,cats,tasks,onClose,onApply,onImport}){
     setBusy(true);
     try{
       const list=picked.map(r=>{const ownerId=ownerOf(r.g)||null;
-        const day=r.dm==='eom'?0:Math.min(31,Math.max(1,parseInt(r.day)||1));
+        const day=['eom','qe','ye'].includes(r.dm)?0:Math.min(31,Math.max(1,parseInt(r.day)||1));
         return{name:r.name.trim(),category:catOf(r.g),ownerId,reviewerId:r.rev&&reviewer&&reviewer!==ownerId?reviewer:null,startDay:1,
           deadlineDay:day,dueMode:r.dm==='wd'?'wd':'day',...(r.months?{months:r.months}:{})};});
       await onApply([...new Set(list.map(t=>t.category))],list);
@@ -2577,13 +2584,13 @@ function TemplatePicker({org,members,me,cats,tasks,onClose,onApply,onImport}){
               <span className="grow tpl-name">
                 <input className="tpl-input" value={r.name} disabled={r.dup} placeholder="Task name" autoFocus={!!r.fresh} onChange={e=>upd(r.key,{name:e.target.value,on:true})} aria-label="Task name"/>
                 {r.opt&&<span className="chip">optional</span>}{r.rev&&<span className="chip chip-violet">review</span>}{r.dup&&<span className="faint" style={{fontSize:12}}>already on your list</span>}
-                {tplFreq(r.months)&&<span className="chip chip-blue">{tplFreq(r.months)}</span>}
+                {tplFreq(r.months)&&r.dm!=='qe'&&r.dm!=='ye'&&<span className="chip chip-blue">{tplFreq(r.months)}</span>}
               </span>
               <span className="tpl-due">
-                <select className="select select-sm" value={r.dm} disabled={r.dup} onChange={e=>upd(r.key,{dm:e.target.value,day:e.target.value==='eom'?'':(r.day||5)})} aria-label="Due">
-                  <option value="day">Day</option><option value="wd">Working day</option><option value="eom">End of month</option>
+                <select className="select select-sm" value={r.dm} disabled={r.dup} onChange={e=>setDue(r,e.target.value)} aria-label="Due">
+                  <option value="day">Day</option><option value="wd">Working day</option><option value="eom">End of month</option><option value="qe">Quarter end</option><option value="ye">Year end (Dec)</option>
                 </select>
-                {r.dm!=='eom'&&<input className="input input-sm tpl-day" type="number" min="1" max={r.dm==='wd'?23:31} value={r.day} disabled={r.dup} onChange={e=>upd(r.key,{day:e.target.value})} aria-label="Due day"/>}
+                {!['eom','qe','ye'].includes(r.dm)&&<input className="input input-sm tpl-day" type="number" min="1" max={r.dm==='wd'?23:31} value={r.day} disabled={r.dup} onChange={e=>upd(r.key,{day:e.target.value})} aria-label="Due day"/>}
                 {nx&&<span className="faint" style={{fontSize:12}}>next month</span>}
               </span>
             </div>))}
