@@ -39,7 +39,7 @@
 <header><div class="in"><a href="./"><img src="assets/logo-full.png" alt="MonthBase"/></a></div></header>
 <main id="box"><div class="spin" aria-label="Loading"></div></main>
 <script>
-// Confirms a button from a MonthBase email (Mark done / Approve / Send back / Unsubscribe).
+// Confirms a button from a MonthBase email (Mark done / Approve / Send back / Answer a request / Unsubscribe).
 // Nothing happens until the person taps the button here — email scanners that open links can't
 // change anything. The signed link is checked and the change is made by the daily-reminders function.
 (function () {
@@ -75,6 +75,36 @@
         show('ok', 'You’re unsubscribed', 'You won’t get ' + what + ' anymore.');
       });
     };
+    return;
+  }
+
+  // ── Answer a request (no login) ──
+  if (q.get('rq')) {
+    var rq = q.get('rq'), rs = q.get('s');
+    call({ rq: rq, s: rs, op: 'peek' }).then(function (r) {
+      if (r.error) return fail(r.error);
+      var ctx = '<div class="ctx">' + esc(r.org) + (r.dept ? ' · ' + esc(r.dept) : '') + '</div>';
+      var head = ctx + '<h1>' + esc(r.title) + '</h1>'
+        + '<p class="muted">' + esc(r.from) + ' asked ' + esc(r.to) + (r.due ? ' · needed by <b>' + esc(r.due) + '</b>' : '') + '</p>'
+        + (r.details ? '<p style="white-space:pre-wrap">' + esc(r.details) + '</p>' : '');
+      if (r.status === 'cancelled') return show('info', ctx + 'This request was cancelled', 'Nothing to do.');
+      if (r.status !== 'open') return show('ok', ctx + '“' + esc(r.title) + '” is already answered', 'Thanks — ' + esc(r.from) + ' has it.');
+      box.innerHTML = head
+        + (r.backNote ? '<p style="background:#FEF3F2;color:#B42318;border-radius:10px;padding:10px 12px;font-size:14px"><b>Sent back:</b> ' + esc(r.backNote) + '</p>' : '')
+        + '<label for="note">Your answer</label><textarea id="note" maxlength="2000" placeholder="e.g. All 4 signed contracts are in the shared folder."></textarea>'
+        + '<label for="link">Link (optional)</label><textarea id="link" style="min-height:44px" maxlength="1000" placeholder="https://… (shared folder, file, document)"></textarea>'
+        + '<div class="row"><button class="btn primary" id="go" disabled>Send answer</button>' + openApp + '</div>';
+      var go = document.getElementById('go'), note = document.getElementById('note'), link = document.getElementById('link');
+      var upd = function () { go.disabled = !(note.value.trim() || link.value.trim()); };
+      note.oninput = upd; link.oninput = upd; note.focus();
+      go.onclick = function () {
+        go.disabled = true; go.textContent = 'Sending…';
+        call({ rq: rq, s: rs, op: 'answer', note: note.value, link: link.value.trim() }).then(function (d) {
+          if (d.error) { go.disabled = false; go.textContent = 'Send answer'; return alert(d.error); }
+          show('ok', ctx + 'Answer sent', esc(r.from) + ' has been told and will mark it received.');
+        });
+      };
+    });
     return;
   }
 

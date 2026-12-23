@@ -117,20 +117,22 @@
     /* ── App shell ───────────────────────────────────────── */
     .topbar{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
     .topbar-in{display:flex;align-items:center;gap:14px;height:60px;padding:0 20px;max-width:1320px;margin:0 auto}
-    .brand{display:flex;align-items:center;gap:10px;min-width:0}
+    .brand{display:flex;align-items:center;gap:10px;min-width:0;flex-shrink:1}.brand>*{min-width:0}
     .brand img{height:30px;width:auto}
-    .org-btn{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:9px;font-weight:700;font-size:14px;min-width:0;max-width:220px}
+    .org-btn{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:9px;font-weight:700;font-size:14px;min-width:0;max-width:220px;overflow:hidden}
     .org-btn:hover{background:var(--line-2)}
     .org-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .org-lines{display:flex;flex-direction:column;line-height:1.15;text-align:left;min-width:0}
     .org-lines small{font-size:11px;color:var(--muted);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .org-lines b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .tabs{display:flex;gap:2px;margin-left:8px}
-    .tab{display:flex;align-items:center;gap:7px;height:36px;padding:0 12px;border-radius:9px;font-weight:600;color:var(--muted);font-size:14px}
+    .tabs{display:flex;gap:2px;margin-left:8px;flex-shrink:0}
+    .tab{display:flex;align-items:center;gap:7px;height:36px;padding:0 11px;white-space:nowrap;border-radius:9px;font-weight:600;color:var(--muted);font-size:14px}
+    @media (max-width:1240px){.tab{padding:0 8px;gap:5px}.tabs{margin-left:2px}}
+    @media (max-width:1180px){.tab>svg{display:none}.tabs{margin-left:10px}}
     .tab:hover{color:var(--ink);background:var(--line-2)}
     .tab.on{color:var(--blue);background:var(--blue-50)}
     .topbar-right{margin-left:auto;display:flex;align-items:center;gap:6px}
-    .trial-chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:999px;font-size:12.5px;font-weight:700;background:var(--blue-50);color:var(--navy-2);border:1px solid var(--blue-100)}
+    .trial-chip{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:999px;font-size:12.5px;font-weight:700;background:var(--blue-50);color:var(--navy-2);border:1px solid var(--blue-100)}
     .trial-chip.warn{background:var(--warn-50);color:var(--warn-ink);border-color:#fedf89}
     .trial-chip.bad{background:var(--bad-50);color:var(--bad-ink);border-color:#fcd2cf}
     .demo-bar{position:sticky;top:0;z-index:60;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;padding:6px 16px;background:#3b2a87;color:#fff;font-size:12.5px}
@@ -421,6 +423,9 @@
     .show-tabs button{display:flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:9px;font-weight:700;font-size:13.5px;color:var(--muted)}
     .show-tabs button.on{background:var(--navy);color:#fff}
     .show-card{animation:fadeUp .35s ease}
+    .rq-line{flex-wrap:wrap}.rq-info{flex:1 1 240px;min-width:0}
+    .rq-answer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:4px;font-size:13px;color:var(--ink-2)}.rq-answer a{color:var(--blue);font-weight:600}
+    @media (max-width:560px){.rq-act{width:100%;justify-content:flex-end}}
     .setup-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:40px;align-items:stretch}
     .setup-card{padding:24px;border-radius:18px;border:1px solid var(--line);background:#fff;display:flex;flex-direction:column;gap:10px}
     .setup-card.hl{border:2px solid var(--blue);box-shadow:0 20px 40px -24px rgba(17,112,243,.45)}
@@ -534,12 +539,14 @@
       .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
       .year-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
     }
-    @media (max-width:900px){
+    @media (max-width:1040px){
       .tabs{display:none}
       .bottom-nav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:60;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
       .bottom-nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:var(--muted);padding:6px 0;border-radius:10px}
       .bottom-nav button.on{color:var(--blue)}
       .main{padding:16px 14px 110px}
+    }
+    @media (max-width:900px){
       .monthbar-in{padding:12px 14px;gap:14px}
       .mb-actions{margin-left:0;width:100%}
       .settings{grid-template-columns:1fr}
@@ -1672,6 +1679,8 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
   const byId=useMemo(()=>Object.fromEntries(members.map(m=>[m.id,m])),[members]);
   // Time off around today: for the "Away" warning on tasks and the approvals badge.
   const [off,setOff]=useState([]);const [offVer,setOffVer]=useState(0);
+  const [rqs,setRqs]=useState([]);const [rqVer,setRqVer]=useState(0);
+  useEffect(()=>{let live=true;MW.requests.list(orgId).then(r=>{if(live)setRqs(r);}).catch(()=>{});return()=>{live=false;};},[orgId,rqVer]);
   useEffect(()=>{let live=true;const t0=localDateStr(today);
     MW.timeOff.list(orgId,addIso(t0,-62),addIso(t0,400)).then(r=>{if(live)setOff(r);}).catch(()=>{});
     return()=>{live=false;};},[orgId,offVer,today]);
@@ -1889,6 +1898,8 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
     {target:'dash-year',title:'The whole year at a glance',body:'Each month’s progress. Amber means it was finished with some late tasks. Click any month to open it.'},
     {target:'dash-tabs',title:'Manager view',body:'A card for each person with their tasks, how many are done and what’s overdue, and below it a table of every task they own this month: due date, status, reviewer, completion date and notes. Click a card to show one person, or a row to open the task.',go:goView('dashboard','manager')},
     {target:'dash-tabs',title:'Team by month',body:'Every person across every month of the year, so you can spot who keeps running late. The Year column counts only months that are already due.',go:goView('dashboard','people')},
+    {target:'dash-holdups',title:'What’s holding up the close',body:'Open requests to people outside your team, oldest and late ones first, with the checklist task each one is holding up.',go:goView('dashboard','overview')},
+    {target:isAdmin?'rq-add':'nav-requests',title:'Requests',body:isAdmin?'Need contracts, a cost report or receipts from someone? Ask them here. They get an email and can answer straight from it, without logging in, and they get reminders until they do. Link it to a task and the checklist shows “Waiting on” them. When they answer, check it and click Received or Send back.':'When finance needs something from you, it shows here and in your email. Answer with a note or a link: it goes straight back to them.',go:goView('requests')},
     {target:'off-cal',title:'Time off',body:'A shared calendar of vacations, sick days, personal days and working remote. Pending requests are shown dashed. If someone is away when one of their tasks is due, the checklist warns you and shows who’s covering.',go:goView('timeoff')},
     {target:'off-add',title:isAdmin?'Add and approve time off':'Request time off',body:isAdmin?'Add time off for anyone in your team; it’s approved straight away. Requests from your team appear at the top with Approve and Decline, and a number on the Time off tab.':'Pick the type and dates, and choose a backup to cover your tasks. Your manager approves it, and it shows dashed on the calendar until then. Working remote needs no backup.'},
     {target:'team-table',title:'Your team',body:`Everyone in ${org.name}, their role and the entities they can see. Owner: runs the whole account and billing. Admin: manages the tasks and people of their entities. Member: works on their own tasks.`,go:goView('team')},
@@ -1905,8 +1916,9 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
 
   if(!ready||!dept) return <BootSplash/>;
 
+  const rqMine=rqs.filter(r=>r.toMember===me.id&&r.status==='open').length+(isAdmin?rqs.filter(r=>r.status==='answered'&&(me.role==='owner'||r.fromMember===me.id||!(me.departments||[]).length||(me.departments||[]).includes(r.deptId))).length:0);
   const offPending=isAdmin?off.filter(t=>t.status==='pending'&&managesMember(me,byId[t.memberId])).length:0;
-  const navItems=[['checklist','list','Checklist'],['dashboard','chart','Dashboard'],['timeoff','calendar','Time off'],...(GOALS_ON?[['goals','flag','Goals']]:[]),['team','users','Team'],['settings','sliders','Settings']];
+  const navItems=[['checklist','list','Checklist'],['dashboard','chart','Dashboard'],['requests','mail','Requests'],['timeoff','calendar','Time off'],...(GOALS_ON?[['goals','flag','Goals']]:[]),['team','users','Team'],['settings','sliders','Settings']];
   const trialCls=acc.state==='expired'?'bad':(acc.state==='trial'&&acc.daysLeft<=7)?'warn':'';
   return(
     <div>
@@ -1928,14 +1940,14 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
             </Menu>
           </div>
           <nav className="tabs">
-            {navItems.map(([v,i,l])=><button key={v} data-tour={'nav-'+v} className={`tab ${view===v?'on':''}`} onClick={()=>setView(v)}><Icon name={i} size={17}/>{l}{v==='timeoff'&&offPending>0&&<span className="tab-badge" aria-label={`${offPending} waiting for approval`}>{offPending}</span>}</button>)}
+            {navItems.map(([v,i,l])=><button key={v} data-tour={'nav-'+v} className={`tab ${view===v?'on':''}`} onClick={()=>setView(v)}><Icon name={i} size={17}/>{l}{v==='requests'&&rqMine>0&&<span className="tab-badge" aria-label={`${rqMine} requests need you`}>{rqMine}</span>}{v==='timeoff'&&offPending>0&&<span className="tab-badge" aria-label={`${offPending} waiting for approval`}>{offPending}</span>}</button>)}
           </nav>
           <div className="topbar-right">
             {MW.mode==='local'&&<span className="demo-chip hide-sm" title="Data is stored only in this browser">Demo</span>}
             {acc.state!=='active'&&acc.state!=='past_due'&&(
               <button data-tour="trial" className={`trial-chip ${trialCls}`} onClick={()=>{setSettingsTab('billing');setView('settings');}}>
                 <Icon name={acc.state==='expired'?'lock':'sparkle'} size={14}/>
-                {acc.state==='trial'?<span>{acc.daysLeft}<span className="hide-sm"> days left in trial</span><span className="sm-only">d left</span></span>:acc.state==='canceling'?`Ends in ${acc.daysLeft}d`:'Trial ended'}
+                {acc.state==='trial'?<span>{acc.daysLeft}<span className="hide-sm"> days left</span><span className="sm-only">d left</span></span>:acc.state==='canceling'?`Ends in ${acc.daysLeft}d`:'Trial ended'}
               </button>
             )}
             <Menu button={(t)=><button data-tour="help" className="icon-btn" onClick={t} aria-label="Help"><Icon name="help" size={20}/></button>}>
@@ -2032,12 +2044,13 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
                   <button className="btn btn-outline btn-lg" onClick={openTour}><Icon name="play" size={16}/>Take the tour</button>
                 </div>
               </div>
-              :<Checklist off={off} tasks={filtered} allCount={tasks.length} cats={cfg.cats} byId={byId} getSt={getSt} effD={effD} stateOf={stateOf} dl={dl} ro={ro} patch={patch} me={me} isAdmin={isAdmin}
+              :<Checklist off={off} rqs={rqs.filter(r=>(r.status==='open'||r.status==='answered')&&r.taskId&&r.taskYear===year&&r.taskMonth===mi)} tasks={filtered} allCount={tasks.length} cats={cfg.cats} byId={byId} getSt={getSt} effD={effD} stateOf={stateOf} dl={dl} ro={ro} patch={patch} me={me} isAdmin={isAdmin}
                   onStatus={(t,start)=>setStatusTask(start?{...t,_start:start}:t)} onEdit={t=>guard()&&setEditTask(t)} clearFilters={()=>{setFCat('All');setFPerson('All');setFState('All');}}/>}
           </div>
         </>}
-        {view==='dashboard'&&<Dashboard org={org} tasks={tasks} tasksFor={tasksFor} mtasks={mtasks} statuses={statuses} year={year} mi={mi} members={deptMembers}
+        {view==='dashboard'&&<Dashboard rqs={rqs.filter(r=>visibleDepts.some(d=>d.id===r.deptId))} onRequests={()=>setView('requests')} org={org} tasks={tasks} tasksFor={tasksFor} mtasks={mtasks} statuses={statuses} year={year} mi={mi} members={deptMembers}
           depts={visibleDepts} allTasks={allTasks} conf={conf} deptId={deptId} onPickDept={id=>{switchDept(id);setView('checklist');}} byId={byId} cats={cfg.cats} holidays={holidays} getSt={getSt} effD={effD} stateOf={stateOf} today={today} counts={counts} pct={pct} goMonth={(m)=>{goMonth(year,m);setView('checklist');}} onStatus={setStatusTask}/>}
+        {view==='requests'&&<RequestsView orgId={orgId} members={members} me={me} isAdmin={isAdmin} byId={byId} depts={visibleDepts} deptId={deptId} tasks={tasks} year={year} mi={mi} rqs={rqs} reload={()=>setRqVer(v=>v+1)} guard={guard} today={today}/>}
         {view==='timeoff'&&<TimeOffView orgId={orgId} members={members} me={me} isAdmin={isAdmin} byId={byId} holidays={holidays} today={today} guard={guard} onChanged={()=>setOffVer(v=>v+1)}/>}
         {view==='learn'&&<LearnView me={me} isAdmin={isAdmin} goTo={(v,t)=>{if(t)setSettingsTab(t);setView(v);window.scrollTo(0,0);}}/>}
         {GOALS_ON&&view==='goals'&&<GoalsView orgId={orgId} members={members} me={me} isAdmin={isAdmin} byId={byId} today={today} guard={guard}/>}
@@ -2095,7 +2108,7 @@ function rightsOf(t,me,isAdmin){
   const isOwner=!!me&&me.id===t.ownerId,isRev=!!me&&me.id===t.reviewerId;
   return{isOwner,isRev,owner:!t.ownerId||isOwner||isAdmin,review:!!t.reviewerId&&!isOwner&&(isRev||isAdmin)};
 }
-function Checklist({off,tasks,allCount,cats,byId,getSt,effD,stateOf,dl,ro,patch,onStatus,onEdit,clearFilters,me,isAdmin}){
+function Checklist({rqs=[],off,tasks,allCount,cats,byId,getSt,effD,stateOf,dl,ro,patch,onStatus,onEdit,clearFilters,me,isAdmin}){
   const order=[...cats.map(c=>c.name),...tasks.map(t=>t.category||'')];
   const groups={};tasks.forEach(t=>{(groups[t.category||'']=groups[t.category||'']||[]).push(t);});
   const colorOf=c=>cats.find(x=>x.name===c)?.color||'#98A2B3';
@@ -2150,6 +2163,7 @@ function Checklist({off,tasks,allCount,cats,byId,getSt,effD,stateOf,dl,ro,patch,
                   </div>
                   <div className="task-meta">
                     <Avatar m={owner} size={20}/><span>{owner?owner.name:'Unassigned'}</span>
+                    {(()=>{const w=rqs.filter(r=>r.taskId===String(t.id));if(!w.length)return null;const p=byId[w[0].toMember];return <span className={`chip ${w.some(r=>r.status==='answered')&&w.every(r=>r.status!=='open')?'chip-violet':'chip-warn'}`} title={w.map(r=>`${r.title} (${byId[r.toMember]?.name||'someone'})`).join('\n')}><Icon name="mail" size={12}/>{w.every(r=>r.status==='answered')?'Answer to check':`Waiting on ${p?p.name.split(' ')[0]:'someone'}${w.length>1?` +${w.length-1}`:''}`}</span>;})()}
                     {!ownerDone&&(()=>{const aw=awayOn(off,t.ownerId,localDateStr(ed));const bk=aw&&byId[aw.backupId];
                       return aw&&<span className="chip chip-warn" title={`${owner?owner.name:"The owner"} is away ${fmtRange(aw.start,aw.end)}${bk?`; ${bk.name} is the backup`:''}`}><Icon name="calendar" size={12}/>Away{bk?` · backup ${bk.name.split(' ')[0]}`:''}</span>;})()}
                     {rev&&<><Icon name="right" size={12}/><Avatar m={rev} size={20}/><span className="hide-sm">{rev.name} <span className="faint">(review)</span></span></>}
@@ -2804,7 +2818,7 @@ function MonthPicker({year,mi,mode,onClose,onPick}){
 }
 
 // ── Dashboard ─────────────────────────────────────────────────────────────────
-function Dashboard({org,tasks,tasksFor,mtasks,statuses,year,mi,members,byId,cats,holidays,getSt,effD,stateOf,today,counts,pct,goMonth,onStatus,depts,allTasks,conf,deptId,onPickDept}){
+function Dashboard({rqs=[],onRequests,org,tasks,tasksFor,mtasks,statuses,year,mi,members,byId,cats,holidays,getSt,effD,stateOf,today,counts,pct,goMonth,onStatus,depts,allTasks,conf,deptId,onPickDept}){
   const [dashTab,setDashTabS]=useState(()=>prefs.get('dashTab:'+org.id,'overview'));
   useEffect(()=>{const h=e=>setDashTabS(e.detail);window.addEventListener('mw:dashTab',h);return()=>window.removeEventListener('mw:dashTab',h);},[]);
   const setDashTab=k=>{setDashTabS(k);prefs.set('dashTab:'+org.id,k);};
@@ -2861,6 +2875,7 @@ function Dashboard({org,tasks,tasksFor,mtasks,statuses,year,mi,members,byId,cats
     <div className="card empty"><div className="empty-art"><Icon name="chart" size={36}/></div><h2>Nothing to report yet</h2><p>Once you add tasks to your checklist, this dashboard shows progress, workload per person, and anything overdue.</p></div>
   </>);
   const overview=(<>
+    <HoldUps rqs={rqs} byId={byId} tasks={tasks} today={today} onOpen={onRequests}/>
     {deptCard}
     <div className="kpis" data-tour="dash-kpis">
       <div className="card kpi row" style={{gap:14}}><Ring pct={pct} size={56} stroke={6}/><div><div className="section-title">Completion</div><div style={{fontSize:13}} className="muted">{doneAll} of {tasks.length} tasks</div></div></div>
@@ -3019,6 +3034,117 @@ function workdaysIn(a,b,holidays){
 // The approved time off a person has on a date (yyyy-mm-dd), if any.
 // Working remote isn't time off: those people are still working, so their tasks get no "Away" warning.
 const awayOn=(off,memberId,iso)=>memberId?(off||[]).find(t=>t.memberId===memberId&&t.kind!=='remote'&&t.status==='approved'&&t.start<=iso&&t.end>=iso)||null:null;
+
+// ── Requests: finance asks anyone in the company for what the close needs ─────
+const RQ_STATE={open:['Waiting','chip-warn'],answered:['Answered','chip-violet'],done:['Done','chip-ok'],cancelled:['Cancelled','']};
+const rqLate=(r,todayIso)=>r.status==='open'&&r.dueDate<todayIso;
+function RequestLine({r,byId,depts,todayIso,actions,showTo=true}){
+  const who=byId[showTo?r.toMember:r.fromMember];const late=rqLate(r,todayIso);const [l,c]=RQ_STATE[r.status]||RQ_STATE.open;
+  const dn=(depts.find(d=>d.id===r.deptId)||{}).name;
+  return(
+    <div className="list-row rq-line" style={{alignItems:'flex-start'}}>
+      <Avatar m={who} size={30}/>
+      <div className="grow rq-info">
+        <b>{r.title}</b> <span className={`chip ${late?'chip-bad':c}`} style={{marginLeft:4}}>{late?'Overdue':l}</span>
+        <div className="muted" style={{fontSize:13}}>{showTo?'Asked of':'From'} {who?who.name:'someone'}{dn?` · for ${dn}`:''} · due {fmtShort(r.dueDate)}</div>
+        {r.details&&<div className="faint" style={{fontSize:13}}>{r.details}</div>}
+        {r.backNote&&r.status==='open'&&<div style={{fontSize:13,color:'var(--bad-ink)'}}>Sent back: “{r.backNote}”</div>}
+        {(r.answerNote||r.answerLink)&&r.status!=='open'&&<div className="rq-answer">{r.answerNote&&<span>“{r.answerNote}”</span>}{r.answerLink&&<a href={r.answerLink} target="_blank" rel="noopener noreferrer"><Icon name="link" size={13}/> Open the file or link</a>}</div>}
+      </div>
+      {actions&&<div className="row rq-act" style={{gap:6}}>{actions}</div>}
+    </div>);
+}
+function RequestsView({orgId,members,me,isAdmin,byId,depts,deptId,tasks,year,mi,rqs,reload,guard,today}){
+  const [edit,setEdit]=useState(null);const [answer,setAnswer]=useState(null);const [back,setBack]=useState(null);const [tab,setTab]=useState('waiting');
+  const todayIso=localDateStr(today);
+  const mine=rqs.filter(r=>r.toMember===me?.id&&r.status==='open');
+  const sent=rqs.filter(r=>r.toMember!==me?.id||r.fromMember===me?.id);
+  const mgr=r=>isAdmin&&(me.role==='owner'||!(me.departments||[]).length||(me.departments||[]).includes(r.deptId));
+  const lists={waiting:sent.filter(r=>r.status==='open').sort((a,b)=>a.dueDate.localeCompare(b.dueDate)),answered:sent.filter(r=>r.status==='answered'),done:sent.filter(r=>r.status==='done'||r.status==='cancelled').slice(-30).reverse()};
+  const act=async(fn,msg)=>{if(!guard())return;try{await fn();ui.toast(msg,'success');reload();}catch(e){ui.toast(e.message,'error');}};
+  return(
+    <div className="stack" style={{gap:16}}>
+      <div className="row wrap" style={{alignItems:'flex-end',gap:12}}>
+        <div className="grow"><h1 style={{fontSize:24,fontWeight:800,letterSpacing:'-.02em'}}>Requests</h1>
+          <p className="muted">{isAdmin?'Ask anyone in the company for what the close needs: a cost report, signed contracts, expense claims. They get an email and can answer without signing in.':'Things your finance team needs from you. Answer here or from the email.'}</p></div>
+        {isAdmin&&<button className="btn btn-primary" data-tour="rq-add" onClick={()=>guard()&&setEdit({})}><Icon name="plus" size={16}/>New request</button>}
+      </div>
+      {(mine.length>0||!isAdmin)&&<div className="card card-pad stack" style={{gap:4}}>
+        <div className="row"><div className="card-title grow">Asked of you</div>{mine.length>0&&<span className="chip chip-warn">{mine.length}</span>}</div>
+        {mine.map(r=><RequestLine key={r.id} r={r} byId={byId} depts={depts} todayIso={todayIso} showTo={false} actions={<button className="btn btn-primary btn-sm" onClick={()=>setAnswer(r)}>Answer</button>}/>)}
+        {!mine.length&&<div className="hint">Nothing waiting on you.</div>}
+      </div>}
+      {isAdmin&&<div className="card card-pad stack" style={{gap:4}}>
+        <div className="row wrap" style={{gap:8}}><div className="card-title grow">Sent by your team</div>
+          <div className="seg">{[['waiting','Waiting'],['answered','To check'],['done','Done']].map(([k,l])=><button key={k} className={tab===k?'on':''} onClick={()=>setTab(k)}>{l}{lists[k].length>0&&k!=='done'?` · ${lists[k].length}`:''}</button>)}</div></div>
+        {lists[tab].map(r=><RequestLine key={r.id} r={r} byId={byId} depts={depts} todayIso={todayIso} actions={mgr(r)&&(r.status==='answered'?<>
+            <button className="btn btn-outline btn-sm" onClick={()=>setBack(r)}>Send back</button>
+            <button className="btn btn-primary btn-sm" onClick={()=>act(()=>MW.requests.update(r.id,{status:'done'}),'Marked as received')}><Icon name="check" size={15}/>Received</button></>
+          :r.status==='open'?<button className="btn btn-ghost btn-sm" onClick={()=>setEdit(r)}>Edit</button>:null)}/>)}
+        {!lists[tab].length&&<div className="hint" style={{padding:'8px 0'}}>{tab==='waiting'?'No open requests. Use “New request” to ask someone for something the close needs.':tab==='answered'?'Nothing to check.':'Nothing here yet.'}</div>}
+      </div>}
+      {edit&&<RequestModal item={edit} orgId={orgId} members={members} me={me} depts={depts} deptId={deptId} tasks={tasks} year={year} mi={mi} guard={guard} onClose={()=>setEdit(null)} onSaved={()=>{setEdit(null);reload();}}/>}
+      {answer&&<Modal small onClose={()=>setAnswer(null)} title={answer.title} sub={`From ${byId[answer.fromMember]?.name||'finance'} · due ${fmtShort(answer.dueDate)}`}
+        footer={<><button className="btn btn-outline" onClick={()=>setAnswer(null)}>Cancel</button><button className="btn btn-primary" onClick={()=>act(()=>MW.requests.update(answer.id,{status:'answered',answerNote:answer._note||'',answerLink:answer._link||''}),'Sent').then(()=>setAnswer(null))}><Icon name="check" size={15}/>Send</button></>}>
+        {answer.details&&<p className="muted">{answer.details}</p>}
+        <Field label="Note (optional)"><textarea className="input" rows={3} maxLength={2000} onChange={e=>answer._note=e.target.value} placeholder="e.g. All done. Two contracts are still with the customer."/></Field>
+        <Field label="Link to the file (optional)" hint="Paste a link to the file in Google Drive, OneDrive, Dropbox or your accounting system."><input className="input" maxLength={1000} onChange={e=>answer._link=e.target.value} placeholder="https://"/></Field>
+      </Modal>}
+      {back&&<Modal small onClose={()=>setBack(null)} title="Send it back?" sub={back.title}
+        footer={<><button className="btn btn-outline" onClick={()=>setBack(null)}>Cancel</button><button className="btn btn-primary" onClick={()=>{const n=(back._n||'').trim();if(!n)return ui.toast('Say what’s missing','error');act(()=>MW.requests.update(back.id,{status:'open',backNote:n}),'Sent back').then(()=>setBack(null));}}>Send back</button></>}>
+        <Field label="What’s missing?"><textarea className="input" rows={3} maxLength={1000} onChange={e=>back._n=e.target.value} placeholder="e.g. The report for the Riverside project is missing."/></Field>
+      </Modal>}
+    </div>);
+}
+function RequestModal({item,orgId,members,me,depts,deptId,tasks,year,mi,guard,onClose,onSaved}){
+  const isNew=!item.id;const todayIso=localDateStr();
+  const [f,setF]=useState(isNew?{toMember:'',title:'',details:'',dueDate:addIso(todayIso,3),taskId:'',deptId:deptId}:{...item,taskId:item.taskId||''});
+  const [busy,setBusy]=useState(false);
+  const people=members.filter(m=>m.id!==me?.id);
+  const to=members.find(m=>m.id===f.toMember);
+  const save=async()=>{
+    if(!f.toMember)return ui.toast('Choose who to ask','error');if(!f.title.trim())return ui.toast('Say what you need','error');if(!guard())return;
+    setBusy(true);
+    try{
+      const rec={deptId:f.deptId||deptId,toMember:f.toMember,title:f.title,details:f.details,dueDate:f.dueDate,taskId:f.taskId||null,taskYear:f.taskId?year:null,taskMonth:f.taskId?mi:null};
+      if(isNew)await MW.requests.add(orgId,rec);else await MW.requests.update(item.id,{toMember:rec.toMember,title:rec.title.trim(),details:rec.details,dueDate:rec.dueDate,taskId:rec.taskId,taskYear:rec.taskYear,taskMonth:rec.taskMonth});
+      ui.toast(isNew?(to&&to.email?`Request sent to ${to.name}`:'Request saved'):'Saved','success');onSaved();
+    }catch(e){ui.toast(e.message,'error');}finally{setBusy(false);}
+  };
+  const cancel=async()=>{if(!guard())return;try{await MW.requests.update(item.id,{status:'cancelled'});ui.toast('Request cancelled');onSaved();}catch(e){ui.toast(e.message,'error');}};
+  return(
+    <Modal onClose={onClose} title={isNew?'New request':'Edit request'} sub={isNew?'They get an email straight away, can answer without signing in, and get reminders until they do.':null}
+      footer={<>{!isNew&&<button className="btn btn-ghost" style={{marginRight:'auto',color:'var(--bad-ink)'}} onClick={cancel}>Cancel request</button>}
+        <button className="btn btn-outline" onClick={onClose}>Close</button><button className="btn btn-primary" disabled={busy} onClick={save}>{busy?'Saving…':isNew?'Send request':'Save'}</button></>}>
+      <Field label="Ask"><select className="select" value={f.toMember} onChange={e=>setF(p=>({...p,toMember:e.target.value}))}><option value="">Choose a person…</option>{people.map(m=><option key={m.id} value={m.id}>{m.name}{m.email?'':' (no email)'}</option>)}</select></Field>
+      {to&&!to.email&&<div className="info-box">{to.name} has no email in MonthBase, so they won’t be emailed. Add their email on the Team page.</div>}
+      <Field label="What do you need?"><input className="input" maxLength={200} value={f.title} onChange={e=>setF(p=>({...p,title:e.target.value}))} placeholder="e.g. Project cost reports for the month"/></Field>
+      <Field label="Details (optional)"><textarea className="input" rows={3} maxLength={2000} value={f.details} onChange={e=>setF(p=>({...p,details:e.target.value}))} placeholder="Anything that helps them get it right"/></Field>
+      <div className="grid-2">
+        <Field label="Needed by"><input type="date" className="input" value={f.dueDate} onChange={e=>setF(p=>({...p,dueDate:e.target.value}))}/></Field>
+        {depts.length>1&&<Field label="For"><select className="select" value={f.deptId} onChange={e=>setF(p=>({...p,deptId:e.target.value}))}>{depts.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></Field>}
+      </div>
+      {(f.deptId||deptId)===deptId&&tasks.length>0&&<Field label="Holds up this task (optional)" hint="The task shows “Waiting on …” until this request is done.">
+        <select className="select" value={f.taskId} onChange={e=>setF(p=>({...p,taskId:e.target.value}))}><option value="">No task</option>{tasks.map(t=><option key={t.id} value={String(t.id)}>{t.name}</option>)}</select></Field>}
+    </Modal>);
+}
+// What's holding up the close: open requests, latest first, with the task they hold up.
+function HoldUps({rqs,byId,tasks,today,onOpen}){
+  const todayIso=localDateStr(today);
+  const open=rqs.filter(r=>r.status==='open').sort((a,b)=>a.dueDate.localeCompare(b.dueDate)).slice(0,6);
+  if(!open.length)return null;
+  return(
+    <div className="card card-pad" style={{marginBottom:16}} data-tour="dash-holdups">
+      <div className="row" style={{marginBottom:6}}><div className="card-title grow">What’s holding up the close</div><button className="link-btn" onClick={onOpen}>All requests</button></div>
+      {open.map(r=>{const who=byId[r.toMember];const late=rqLate(r,todayIso);const t=r.taskId&&tasks.find(x=>String(x.id)===r.taskId);const days=Math.round((pDate(todayIso)-pDate(r.dueDate))/864e5);return(
+        <div key={r.id} className="bar-row" style={{borderBottom:'1px solid var(--line-2)'}}>
+          <Avatar m={who} size={26}/>
+          <span className="grow"><b style={{fontSize:13.5}}>{who?who.name:'Someone'}</b><span className="muted" style={{fontSize:13}}> · {r.title}</span>
+            {t&&<span className="faint" style={{fontSize:12.5,display:'block'}}>Holding up: {t.name}</span>}</span>
+          <span className={`chip ${late?'chip-bad':'chip-warn'}`}>{late?`${days} day${days===1?'':'s'} late`:`due ${fmtShort(r.dueDate)}`}</span>
+        </div>);})}
+    </div>);
+}
 
 function TimeOffView({orgId,members,me,isAdmin,byId,holidays,today,guard,onChanged}){
   const [ym,setYm]=useState({y:today.getFullYear(),m:today.getMonth()});
@@ -3728,6 +3854,13 @@ const LESSONS=[
     'The buttons only work for you and expire after 14 days.',
     'Turn the emails off in Settings → Account, or with the link at the bottom of any email.',
   ],['settings','account','Open my email settings']],
+  ['requests','mail','Ask someone for what the close needs',2,'all','Requests: chase contracts, receipts and reports without chasing.',[
+    'Owners and admins: open Requests and click New request. Choose the person, what you need and the date you need it by.',
+    'Link it to a checklist task if the task can’t be finished without it. The task then shows “Waiting on” that person.',
+    'They get an email with an Answer button and can reply with a note or a link, without logging in. Until they answer, it’s in their reminder emails.',
+    'When they answer, it moves to To check. Click Received to close it, or Send back with a reason.',
+    'The Dashboard shows everything still open under “What’s holding up the close”.',
+  ],['requests',null,'Open Requests']],
   ['timeoff','calendar','Request time off',1,'all','Tell the team when you’re away and who covers for you.',[
     'Open Time off and click Request time off.',
     'Pick the type (vacation, sick, personal, working remote, other) and your first and last day. It counts working days for you.',
