@@ -735,7 +735,7 @@ function planTaskChange({cur,next,mtasks,tpl,scope,selKey}){
 const USE_CASES=[
   {id:'accounting',dept:'Finance',icon:'calc',title:'Our own finances',desc:'Month-end close, bills, invoices and payroll for your company',mode:'next',
    cats:['Bank & Cash','Sales & Invoicing','Bills & Expenses','Payroll','Month-end entries','Reporting','Tax & Filings']},
-  {id:'bookkeeping',dept:'Clients',icon:'building',title:'Our clients’ books',desc:'You’re an accounting or bookkeeping firm: one checklist per client',mode:'next',
+  {id:'bookkeeping',dept:'Clients',icon:'building',title:'Our clients’ books',desc:'You’re an accounting or bookkeeping firm doing monthly books',mode:'next',
    cats:['Client','Bookkeeping','Reporting','Tax & Filings']},
   {id:'operations',dept:'Operations',icon:'layers',title:'Operations, HR & admin',desc:'People, suppliers, renewals, checks and office routines',mode:'same',
    cats:['People','Admin','Suppliers','IT','Compliance']},
@@ -957,7 +957,7 @@ function Landing({onStart,onSignIn}){
     ['chart','Month-end close','Bank recs, accruals, payroll journals, the management pack.'],
     ['users','Payroll & HR','Timesheets in, payroll run, pension upload, new-starter checks.'],
     ['shield','Tax & compliance','VAT and sales tax returns, filings, quarterly and yearly deadlines.'],
-    ['building','Client work','Bookkeeping and reporting for every client, each with its own list.'],
+    ['building','Client work','Monthly bookkeeping, client reports and the deadlines that come with them.'],
     ['sliders','Operations','Stock counts, inspections, renewals, monthly supplier reviews.'],
   ];
   const features=[
@@ -985,7 +985,7 @@ function Landing({onStart,onSignIn}){
     ['How does the free month work?',`Every new company account gets ${CFG.trialDays||30} days of full access, with every feature. No credit card is needed to start. Pick a plan any time before the trial ends; your data stays exactly where it is.`],
     ['Is it only for accounting?','No. It was built inside a real month-end close, so it handles the hard deadline rules accountants need. But any team with work that repeats every month uses it the same way: payroll, HR, compliance, client reporting, operations. Give each team or company its own entity.'],
     ['Do you charge per user?','No. You pay one price for the whole team. Plans differ only by how many entities and people you have, and every feature is in every plan.'],
-    ['What counts as an entity?','Whatever you want a separate checklist for: a department (Finance, Payroll, HR), a company in your group, or, for firms, a client. Every entity gets its own checklist, categories and people, and you choose who can see each one.'],
+    ['What counts as an entity?','Whatever you want a separate checklist for: a department (Finance, Payroll, HR) or a company in your group. Every entity gets its own checklist, categories and people, and you choose who can see each one.'],
     ['Does every task need a reviewer?','No. A task can simply have an owner who ticks it off. Add a reviewer only where a second check matters; MonthBase then tracks the sign-off for you.'],
     ['Can I add people who don’t need a login?','Yes. Add anyone just to assign them tasks, and invite them to sign in later. Only people with an email count toward your plan.'],
     ['What happens if I don’t subscribe?','Your account becomes read-only. Nothing is deleted, you can still view and export everything, and you can subscribe whenever you’re ready.'],
@@ -1281,7 +1281,7 @@ function HeroShowcase(){
     ['mail','Reminders',<MockEmail/>,'Daily, weekly or monthly: each person chooses. They tick tasks off without signing in.'],
     ['calendar','Time off',<MockTimeOff/>,'See who’s away, approve requests, and know who’s covering their tasks.'],
     ['chart','Dashboard',<MockDashboard/>,'See the month, the year and who needs help at a glance.'],
-    ['grid','Entities',<MockDepartments/>,'Run each department, company or client as its own list, from one account.'],
+    ['grid','Entities',<MockDepartments/>,'Run each department or company as its own list, from one account.'],
   ];
   const [v,setV]=useState(0);const [paused,setPaused]=useState(false);
   useEffect(()=>{if(paused)return;const t=window.setInterval(()=>setV(x=>(x+1)%views.length),6000);return()=>window.clearInterval(t);},[paused]);
@@ -1485,7 +1485,7 @@ function SetupWizard({user,onDone,onCancel,onSignOut}){
                 ))}
               </div>
             </div>
-            {useCase&&<Field label="Your first entity" hint="Your company, or a department like Finance. Leave blank to use the company name. Add more departments, companies or clients later in Settings → Entities.">
+            {useCase&&<Field label="Your first entity" hint="Your company, or a department like Finance. Leave blank to use the company name. Add more departments or companies later in Settings → Entities.">
               <input className="input" value={deptName} onChange={e=>{deptTouched.current=true;setDeptName(e.target.value);}} placeholder={name.trim()||'e.g. Acme Inc.'}/>
             </Field>}
           </div>
@@ -1879,7 +1879,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
   const goView=(v,tab)=>()=>{setView(v);if(tab)setTimeout(()=>window.dispatchEvent(new CustomEvent('mw:dashTab',{detail:tab})),60);};
   const tourSteps=[
     {icon:'sparkle',title:`Welcome to ${org.name}!`,body:'This tour walks you through every screen: the checklist, the dashboard, time off, your team and settings. Use the buttons or arrow keys, and press Esc to leave at any time.',go:goView('checklist')},
-    {target:'dept',title:'Entities',body:`You’re in ${dept?dept.name:'your first entity'}. An entity is a department, a company in your group or a client, each with its own checklist and people. ${isOwner?'Switch between them here, and add more in Settings → Entities.':'You only see the entities you’ve been given.'}`},
+    {target:'dept',title:'Entities',body:`You’re in ${dept?dept.name:'your first entity'}. An entity is a department or a company in your group, each with its own checklist and people. ${isOwner?'Switch between them here, and add more in Settings → Entities.':'You only see the entities you’ve been given.'}`},
     {target:'month',title:'Every month is its own checklist',body:org.deadlineMode==='next'?`You’re looking at the month you are closing. Its deadlines fall in the following month: closing ${MONTHS[mi]}, due in ${MONTHS[(mi+1)%12]}. Use the arrows to go back to earlier months; they stay exactly as they were.`:`Each month has its own copy of the task list. Use the arrows to move between months; earlier months stay exactly as they were.`},
     {target:'stats',title:'Progress at a glance',body:'How much of this month is done, plus how many tasks are in review, in progress, overdue and still to do.'},
     {target:'list',title:'Work through the list',body:'Each task shows its owner, its deadline and its status. Click Mark done when your part is finished. If the task has a reviewer, they then see Approve and Send back. Open Details for notes, the completion date, a one-off deadline change and the full history.'},
@@ -2466,7 +2466,7 @@ const TEMPLATES=[
     ['Year-end pack for the accountant','Reporting','wd',15,[11],true,true],
    ]},
   {id:'client',icon:'building',title:'Bookkeeping client',use:['bookkeeping'],mode:'next',
-   desc:'One client’s monthly books, from documents in to report out. Add one entity per client.',
+   desc:'Monthly bookkeeping, from documents in to the report out.',
    tasks:[
     ['Request statements and receipts','Client','wd',1,null],
     ['Categorise all transactions','Bookkeeping','wd',3,null],
@@ -3488,13 +3488,13 @@ function DepartmentSettings({orgId,depts,deptId,switchDept,isAdmin,limits,conf,m
     {isAdmin&&<div className="card card-pad stack">
       <div className="row wrap">
         <div className="grow"><div className="card-title">Add an entity</div>
-          <div className="card-sub">A department, a company in your group or, for firms, a client. Each entity gets its own checklist, categories and people.</div></div>
+          <div className="card-sub">A department or a company in your group. Each entity gets its own checklist, categories and people.</div></div>
         <span className="chip chip-blue">{depts.length} of {max==null?'unlimited':max} used</span>
       </div>
       {full
         ?<div className="info-box row wrap"><span className="grow">Your plan includes {max} {max>1?'entities':'entity'}. Upgrade to add more.</span><button className="btn btn-primary btn-sm" onClick={openBilling}>See plans</button></div>
         :<>
-          <div className="row"><input ref={inputRef} className="input" value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. Payroll, Acme UK Ltd or a client name" onKeyDown={e=>e.key==='Enter'&&add()} aria-label="New entity name"/><button className="btn btn-primary" onClick={()=>add()} disabled={busy}><Icon name="plus" size={16}/>Add entity</button></div>
+          <div className="row"><input ref={inputRef} className="input" value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. Payroll or Acme UK Ltd" onKeyDown={e=>e.key==='Enter'&&add()} aria-label="New entity name"/><button className="btn btn-primary" onClick={()=>add()} disabled={busy}><Icon name="plus" size={16}/>Add entity</button></div>
         </>}
     </div>}
     <div className="card card-pad stack">
@@ -3754,8 +3754,8 @@ const LESSONS=[
     'Choose which entities each member can see. Admins see all of them.',
     'Your plan sets how many people can sign in. Team shows how many seats are used.',
   ],['team',null,'Open Team']],
-  ['entities','grid','Entities: departments and companies',2,'admin','Give each department, company or client its own checklist.',[
-    'An entity is anything that needs its own checklist: a department (Finance, Payroll), a company in your group, or a client.',
+  ['entities','grid','Entities: departments and companies',2,'admin','Give each department or company its own checklist.',[
+    'An entity is anything that needs its own checklist: a department (Finance, Payroll) or a company in your group.',
     'Add entities in Settings → Entities. Each one gets its own tasks, categories and people.',
     'Switch between entities with the menu at the top left.',
     'The Dashboard shows all entities side by side, so you can see which one is behind.',
@@ -3780,7 +3780,7 @@ const LESSONS=[
 const TERMS=[
   ['Close','The work to finish a month’s books: reconciliations, accruals, reports and reviews. MonthBase gives each month its own checklist.'],
   ['Closing month / due month','The month you’re closing, and the month its tasks are due. With “following month” deadlines, closing November means tasks are due in December.'],
-  ['Entity','Anything that needs its own checklist: a department, a company in your group, or a client. Each entity has its own tasks, categories and people.'],
+  ['Entity','Anything that needs its own checklist: a department or a company in your group. Each entity has its own tasks, categories and people.'],
   ['Category','A group of related tasks, like Cash & Banking or Payroll. Used to sort the checklist and the dashboard.'],
   ['Task owner','The person responsible for doing a task and marking it done. (Not the same as the Owner role.)'],
   ['Reviewer','The person who checks a task after its owner marks it done, and approves it or sends it back.'],
@@ -3895,7 +3895,7 @@ function HelpCenter({org,onClose,onTour,onLearn}){
     ['alert','Overdue vs. late','“Overdue” means the deadline passed and the task still isn’t done. “Late” means it was completed, but after its deadline. The dashboard tracks both, plus your on-time rate.'],
     ['users','Team, roles and invites','Add people from the Team page. With an email they get an invite link — or they can simply sign up with that email and join automatically. Without an email they can still be assigned tasks. The owner sees every entity and manages billing and settings. Admins manage the entities they’re given. Members work on their own tasks.'],
     ['calendar','Time off','Plan holidays, sick days and days working remotely in Time off. Anyone can request days off; owners and admins approve them (what they add is approved straight away). Pick a backup to cover your close tasks: tasks due while you’re away show an “Away” warning on the checklist. Working days exclude weekends and your company holidays.'],
-    ['grid','Entities','An entity is anything that needs its own checklist: a department, a company in your group or, for firms, a client. Each has its own checklist, categories and people. Switch entities from the top-left menu. Admins add entities in Settings → Entities and choose which entities each member can see on the Team page.'],
+    ['grid','Entities','An entity is anything that needs its own checklist: a department or a company in your group. Each has its own checklist, categories and people. Switch entities from the top-left menu. Admins add entities in Settings → Entities and choose which entities each member can see on the Team page.'],
     ['download','Exporting','Use Export (on the checklist or in Settings → Workspace) to download the month plus a full-year summary as an Excel workbook.'],
     ['card','Trial and billing',`Every company account starts with ${CFG.trialDays||30} days free. Choose a plan in Settings → Plan & billing. If the trial ends without a plan, the account turns read-only — nothing is deleted.`],
   ];
