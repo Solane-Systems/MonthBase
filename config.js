@@ -29,7 +29,7 @@ window.MONTHWISE_CONFIG = {
   currencySymbol: '$',
   // One price per company account, never per user. Plans differ only by how many entities and
   // people they allow — every plan gets every feature. An entity is a separate checklist: a company,
-  // subsidiary or (for firms) a client. In the app each entity is a department.
+  // subsidiary. In the app each entity is a department.
   // Yearly = 10 months (2 months free).
   plans: [
     {
@@ -46,7 +46,7 @@ window.MONTHWISE_CONFIG = {
     },
     {
       id: 'firm', name: 'Firm', monthly: 199, yearly: 1990, seats: 50, departments: 5,
-      blurb: 'For larger teams, groups of companies, or firms closing for clients.',
+      blurb: 'For larger teams and groups of companies.',
       quote: 'Cheaper than hiring someone to chase everyone.',
       features: ['Up to 5 entities', 'Up to 50 people', 'All-entities overview', 'Priority email support'],
     },
