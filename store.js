@@ -538,7 +538,7 @@
     const MEMBER_COLS = 'id,org_id,user_id,name,email,initials,color,role,departments,reminders,digest,created_at';
     const check = ({ data, error }) => { if (error) throw error; return data; };
     const orgFromRow = r => r && ({
-      id: r.id, name: r.name, useCase: r.use_case, deadlineMode: r.deadline_mode, skipWeekends: r.skip_weekends,
+      id: r.id, name: r.name, useCase: r.use_case, deadlineMode: r.deadline_mode, skipWeekends: r.skip_weekends, yearEnd: r.year_end_month ?? 11,
       plan: r.plan, subscriptionStatus: r.subscription_status, trialEndsAt: r.trial_ends_at, currentPeriodEnd: r.current_period_end, createdAt: r.created_at,
     });
     const memberFromRow = r => ({ id: r.id, orgId: r.org_id, userId: r.user_id, name: r.name, email: r.email, initials: r.initials, color: r.color, role: r.role, departments: r.departments || [], reminders: r.reminders !== false, digest: r.digest !== false, remindEvery: r.remind_every || 'daily', createdAt: r.created_at });
@@ -595,6 +595,7 @@
           if ('useCase' in patch) row.use_case = patch.useCase;
           if ('deadlineMode' in patch) row.deadline_mode = patch.deadlineMode;
           if ('skipWeekends' in patch) row.skip_weekends = patch.skipWeekends;
+          if ('yearEnd' in patch) row.year_end_month = patch.yearEnd;
           check(await sb.from('organizations').update(row).eq('id', orgId));
         },
         async get(orgId) { return orgFromRow(check(await sb.from('organizations').select('*').eq('id', orgId).single())); },

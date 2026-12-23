@@ -657,11 +657,15 @@ function calcEffDay(baseDay,adjDay,year,mi,holidays,skipWeekends=true,mode='day'
 // The task's own deadline in words: "5th", "End of month", "3rd working day", "Last working day".
 const fmtTaskDue=t=>t.dueMode==='wd'?(t.deadlineDay===0?'Last working day':`${ord(t.deadlineDay)} working day`):fmtDue(t.deadlineDay);
 // Frequency: t.months = closing months (0–11) the task belongs to; empty/null = every month.
-const QUARTER_ENDS=[2,5,8,11];
+// The company's financial year end (month 0–11, set in Settings → Company). Quarters end every
+// three months back from it. Set by the workspace when the company loads.
+let YEAR_END=11;
+const qEnds=()=>[0,3,6,9].map(k=>(YEAR_END+12-k)%12).sort((a,b)=>a-b);
+const sameMonths=(a,b)=>!!a&&!!b&&a.length===b.length&&a.every((m,i)=>m===b[i]);
 const appliesIn=(t,m)=>!t.months||!t.months.length||t.months.includes(m);
 function freqOf(months){
   if(!months||!months.length||months.length===12) return 'monthly';
-  if(months.length===4&&QUARTER_ENDS.every(m=>months.includes(m))) return 'quarterly';
+  if(months.length===4&&qEnds().every(m=>months.includes(m))) return 'quarterly';
   if(months.length===1) return 'yearly';
   return 'custom';
 }
@@ -1633,6 +1637,7 @@ function Workspace({user,mship,mships,onSwitchOrg,onNewOrg,onSignOut,startTour,o
   const orgId=mship.org.id;
   const today=useMemo(()=>new Date(),[]);
   const [org,setOrg]=useState(mship.org);
+  YEAR_END=org.yearEnd??11;   // quarter and year ends follow the company's financial year
   const [members,setMembers]=useState([]);
   const [conf,setConf]=useState({});          // org_config: 'holidays' + per-department 'cats:<id>' / 'template:<id>'
   const [allTasks,setAllTasks]=useState({});  // { [deptId]: { 'YYYY-M': [tasks] } }
@@ -2315,9 +2320,9 @@ function parseImportDue(v){
 function parseImportFreq(v){
   const t=String(v??'').trim().toLowerCase();if(!t||/month/.test(t)&&!/\b\d|,/.test(t))return null;
   const named=MONTHS.map((m,i)=>new RegExp('\\b'+m.slice(0,3).toLowerCase()).test(t)?i:-1).filter(i=>i>=0);
-  if(/quarter|qtr|\bq\b/.test(t))return named.length===4?named:[...QUARTER_ENDS];
+  if(/quarter|qtr|\bq\b/.test(t))return named.length===4?named:qEnds();
   if(/semi|half|bi-?annual|twice/.test(t))return named.length===2?named:[5,11];
-  if(/year|annual|once/.test(t))return named.length?[named[0]]:[11];
+  if(/year|annual|once/.test(t))return named.length?[named[0]]:[YEAR_END];
   return named.length?named:null;
 }
 function ImportModal({org,cats,tasks,members,dept,onClose,onApply}){
@@ -2505,7 +2510,7 @@ function tplDue(t,mode){
 }
 function tplFreq(months){
   if(!months)return null;
-  if(months.length===4&&months.every((m,i)=>m===Q_END[i]))return 'Quarterly';
+  if(sameMonths(months,qEnds()))return 'Quarterly';
   return months.map(m=>MONTHS[m].slice(0,3)).join(', ')+' only';
 }
 function TemplatePicker({org,members,me,cats,tasks,onClose,onApply,onImport}){
@@ -2517,15 +2522,17 @@ function TemplatePicker({org,members,me,cats,tasks,onClose,onApply,onImport}){
   const [reviewer,setReviewer]=useState('');
   const [busy,setBusy]=useState(false);
   const have=new Set(tasks.map(t=>t.name.trim().toLowerCase()));
-  const endKind=(day,months)=>day!==0?null:months&&months.length===1&&months[0]===11?'ye':months&&months.length===4&&months.every((m,i)=>m===Q_END[i])?'qe':'eom';
+  // Template quarter-end / December markers follow the company's own year end.
+  const fit=months=>sameMonths(months,Q_END)?qEnds():months&&months.length===1&&months[0]===11?[YEAR_END]:months;
+  const endKind=(day,months)=>day!==0?null:months&&months.length===1&&months[0]===YEAR_END?'ye':sameMonths(months,qEnds())?'qe':'eom';
   const pick=x=>{const names=[...new Set(x.tasks.map(t=>t[1]))];setT(x);setOwners({});setGrps(names.map((n,i)=>({id:'g'+i,name:n})));
-    setRows(x.tasks.map(([name,cat,dm,day,months,rev,opt],i)=>({key:i,name,g:'g'+names.indexOf(cat),dm:endKind(day,months)||dm,day:day||'',months,rev:!!rev,on:!opt&&!have.has(name.toLowerCase()),opt:!!opt,dup:have.has(name.toLowerCase())})));};
+    setRows(x.tasks.map(([name,cat,dm,day,m0,rev,opt],i)=>{const months=fit(m0);return{key:i,name,g:'g'+names.indexOf(cat),dm:endKind(day,months)||dm,day:day||'',months,rev:!!rev,on:!opt&&!have.has(name.toLowerCase()),opt:!!opt,dup:have.has(name.toLowerCase())};}));};
   const upd=(k,patch)=>setRows(rs=>rs.map(r=>r.key===k?{...r,...patch}:r));
   // Quarter end and year end are end-of-month deadlines that only come round in those months.
   const setDue=(r,dm)=>{
     const was=r.dm==='qe'||r.dm==='ye';
     upd(r.key,{dm,day:['eom','qe','ye'].includes(dm)?'':(r.day||5),
-      months:dm==='qe'?[...Q_END]:dm==='ye'?[11]:was?null:r.months});
+      months:dm==='qe'?qEnds():dm==='ye'?[YEAR_END]:was?null:r.months});
   };
   const addRow=(g,focus=true)=>setRows(rs=>[...rs,{key:'n'+Date.now(),name:'',g,dm:'day',day:T.mode==='next'?5:25,months:null,rev:false,on:true,opt:false,dup:false,fresh:focus}]);
   const addGroup=()=>{const id='g'+Date.now();setGrps(gs=>[...gs,{id,name:'',fresh:true}]);addRow(id,false);};
@@ -2588,7 +2595,7 @@ function TemplatePicker({org,members,me,cats,tasks,onClose,onApply,onImport}){
               </span>
               <span className="tpl-due">
                 <select className="select select-sm" value={r.dm} disabled={r.dup} onChange={e=>setDue(r,e.target.value)} aria-label="Due">
-                  <option value="day">Day</option><option value="wd">Working day</option><option value="eom">End of month</option><option value="qe">Quarter end</option><option value="ye">Year end (Dec)</option>
+                  <option value="day">Day</option><option value="wd">Working day</option><option value="eom">End of month</option><option value="qe">Quarter end</option><option value="ye">Year end ({MONTHS[YEAR_END].slice(0,3)})</option>
                 </select>
                 {!['eom','qe','ye'].includes(r.dm)&&<input className="input input-sm tpl-day" type="number" min="1" max={r.dm==='wd'?23:31} value={r.day} disabled={r.dup} onChange={e=>upd(r.key,{day:e.target.value})} aria-label="Due day"/>}
                 {nx&&<span className="faint" style={{fontSize:12}}>next month</span>}
@@ -2688,7 +2695,7 @@ function TaskModal({task,members,me,cats,defaultCat,org,mi,year,dl,holidays,skip
   const valid=f.name.trim()&&(f.deadlineDay===0||(f.deadlineDay>=1&&f.deadlineDay<=maxDay))&&!(custom&&!(f.months||[]).length);
   const here=appliesIn(f,mi);
   const e=valid?calcEffDay(f.deadlineDay,null,dl.y,dl.m,holidays,skipW,f.dueMode):null;
-  const setFreq=v=>setF(p=>({...p,months:v==='monthly'?null:v==='quarterly'?[...QUARTER_ENDS]:v==='yearly'?[11]:(freqOf(p.months)==='monthly'?[mi]:[...p.months])}));
+  const setFreq=v=>setF(p=>({...p,months:v==='monthly'?null:v==='quarterly'?qEnds():v==='yearly'?[YEAR_END]:(freqOf(p.months)==='monthly'?[mi]:[...p.months])}));
   const freqUi=custom?'custom':freq;
   const save=async()=>{
     if(!valid)return;setBusy(true);
@@ -2745,7 +2752,7 @@ function TaskModal({task,members,me,cats,defaultCat,org,mi,year,dl,holidays,skip
           </div>
         </Field>
       </div>
-      <Field label="Repeats" hint={freqUi==='quarterly'?`In the March, June, September and December ${org.deadlineMode==='next'?'closes':'checklists'}.`:freqUi==='yearly'?'Pick the month it belongs to.':freqUi==='custom'?'Pick every month it belongs to.':null}>
+      <Field label="Repeats" hint={freqUi==='quarterly'?`In the ${qEnds().map(m=>MONTHS[m]).join(', ').replace(/, ([^,]*)$/,' and $1')} ${org.deadlineMode==='next'?'closes':'checklists'} (your quarter ends).`:freqUi==='yearly'?'Pick the month it belongs to.':freqUi==='custom'?'Pick every month it belongs to.':null}>
         <div className="seg" style={{flexWrap:'wrap'}}>
           {[['monthly','Every month'],['quarterly','Quarterly'],['yearly','Once a year'],['custom','Chosen months']].map(([v,l])=>
             <button type="button" key={v} className={freqUi===v?'on':''} onClick={()=>{setCustom(v==='custom');setFreq(v);}}>{l}</button>)}
@@ -3426,6 +3433,9 @@ function WorkspaceSettings({org,setOrg,isAdmin,onExport,onOrgDeleted,me,guard}){
           <button className={`choice ${org.deadlineMode==='next'?'on':''}`} disabled={!isAdmin} onClick={()=>upd({deadlineMode:'next'})}><span className="ic"><Icon name="calc" size={18}/></span><span><b>The following month</b><small>Closing March? Due in April.</small></span></button>
         </div>
       </div>
+      <Field label="Financial year ends in" hint="Year-end tasks fall in this month, and quarterly tasks in every third month back from it.">
+        <select className="select" style={{maxWidth:260}} value={org.yearEnd??11} disabled={!isAdmin} onChange={e=>upd({yearEnd:Number(e.target.value)})}>{MONTHS.map((m,i)=><option key={m} value={i}>{m}</option>)}</select>
+      </Field>
       <div className="row"><div className="grow"><b>Skip weekends</b><div className="hint">Deadlines on Saturday or Sunday move to the next working day.</div></div><Toggle on={org.skipWeekends!==false} disabled={!isAdmin} onChange={v=>upd({skipWeekends:v})}/></div>
     </div>
     <div className="card card-pad row wrap">
@@ -3871,7 +3881,7 @@ function HelpCenter({org,onClose,onTour,onLearn}){
     ['plus','Adding and editing tasks','Tap “Add task”. Give it a name, category, owner, optional reviewer, start day and due day. When editing, choose whether the change applies to this month and later months, or only this month. Earlier months are never changed.'],
     ['check','Completing tasks & reviews','Tick the box to mark a task done (owner and reviewer). For a two-step sign-off, open Status: the owner marks their part Done, and the task shows “In review” until the reviewer marks it Done too. The completion date is filled in automatically and can be changed.'],
     ['calendar','How deadlines work',`${org.deadlineMode==='next'?'This company uses “following month” deadlines: when you close March, tasks are due in April.':'This company uses “same month” deadlines: March tasks are due in March.'} Due dates on weekends or holidays move to the next working day. Choose “End of month” to always use the last day, or “Working day” to set a deadline like the 3rd working day (weekends and your holidays don’t count). Need a one-off change? Open Details and set a deadline for this month only.`],
-    ['refresh','Quarterly and yearly tasks','In the task form, “Repeats” sets how often a task comes up: every month, quarterly (the March, June, September and December checklists), once a year in a month you pick, or any months you choose. In other months the task is simply not on the checklist.'],
+    ['refresh','Quarterly and yearly tasks','In the task form, “Repeats” sets how often a task comes up: every month, quarterly (the last month of each quarter, following your financial year end in Settings → Company), once a year in a month you pick, or any months you choose. In other months the task is simply not on the checklist.'],
     ['alert','Overdue vs. late','“Overdue” means the deadline passed and the task still isn’t done. “Late” means it was completed, but after its deadline. The dashboard tracks both, plus your on-time rate.'],
     ['users','Team, roles and invites','Add people from the Team page. With an email they get an invite link — or they can simply sign up with that email and join automatically. Without an email they can still be assigned tasks. The owner sees every entity and manages billing and settings. Admins manage the entities they’re given. Members work on their own tasks.'],
     ['calendar','Time off','Plan holidays, sick days and days working remotely in Time off. Anyone can request days off; owners and admins approve them (what they add is approved straight away). Pick a backup to cover your close tasks: tasks due while you’re away show an “Away” warning on the checklist. Working days exclude weekends and your company holidays.'],
